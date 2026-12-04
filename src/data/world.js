@@ -128,8 +128,12 @@ export const ROUTES_FROM = {
 // Parked aircraft in 1965 (owner 2026-12-04: the owner's front views of the F-86, F-6,
 // F-104 and B-57, a mix at their bases, "don't overdo it, don't underdo it"): each base's
 // own jets in rows (parkedGroups: from, count, gapM, shelters), the modern apron row,
-// squadron boards, emblem billboards and trophies taken away (modern squadrons and jets).
-const ERA_1965_APRON = { parked: null, boards: [], billboards: [], trophies: [] };
+// boards, billboards and trophies replaced. Squadron boards (owner: "proper 1965 squadron
+// boards"; my reading of the 1965-71 order of battle): Sargodha No. 5 Falcons and No. 11
+// Arrows (F-86), No. 9 Griffins (F-104); Peshawar No. 7 Bandits (B-57), No. 19 Sherdils
+// (F-86); Mauripur No. 8 Haiders (B-57), No. 25 Eagles (F-6, from 1966). Emblem billboards
+// where the owner's emblem art exists (5, 9, 11, 8).
+const ERA_1965_APRON = { parked: null, boards: [], billboards: [], trophies: [], boardColor: '#1d3a2a', boardTrim: '#e8d9a8' };
 export const ERA_BASES = {
   '1965': {
     // The academy: a few Sabres on the line (my pick: no trainer front view yet).
@@ -138,20 +142,27 @@ export const ERA_BASES = {
     // Mauripur: the F-6's home, and the B-57s of the bomber wing.
     masroor: { name: 'PAF Base Mauripur', city: 'Karachi', short: 'MAURIPUR', ...ERA_1965_APRON,
       parkedGroups: [
-        { sprite: 'f6_front_body', from: -40, count: 6 },
-        { sprite: 'b57_front_body', from: 70, count: 2, gapM: 26, shelters: false },
-      ] },
+        { sprite: 'f6_front_body', from: -40, count: 6, board: 'NO. 25 SQN|EAGLES' },
+        { sprite: 'b57_front_body', from: 82, count: 2, gapM: 26, shelters: false, board: 'NO. 8 SQN|HAIDERS' },
+      ],
+      billboards: [{ sprite: 'emblem_no8_body', board: 'NO. 8 SQN|HAIDERS' }] },
     // Sargodha: Sabres and Starfighters.
     mushaf: { name: 'PAF Base Sargodha', short: 'SARGODHA', welcome: ['WELCOME TO SARGODHA', 'THE HOME OF EAGLES'], ...ERA_1965_APRON,
       parkedGroups: [
-        { sprite: 'f86_front_body', from: 30, count: 6 },
-        { sprite: 'f104_front_body', from: 130, count: 4, gapM: 13 },
+        { sprite: 'f86_front_body', from: 30, count: 3, board: 'NO. 11 SQN|ARROWS' },
+        { sprite: 'f86_front_body', from: 105, count: 3, board: 'NO. 5 SQN|FALCONS' },
+        { sprite: 'f104_front_body', from: 180, count: 4, gapM: 13, board: 'NO. 9 SQN|GRIFFINS' },
+      ],
+      billboards: [
+        { sprite: 'emblem_no11_body', board: 'NO. 11 SQN|ARROWS' },
+        { sprite: 'emblem_no5_body', board: 'NO. 5 SQN|FALCONS' },
+        { sprite: 'emblem_no9_body', board: 'NO. 9 SQN|GRIFFINS' },
       ] },
     // Peshawar: the B-57s' home, with a few Sabres.
     kamra: { name: 'PAF Base Peshawar', city: 'Peshawar', short: 'PESHAWAR', ...ERA_1965_APRON,
       parkedGroups: [
-        { sprite: 'b57_front_body', from: -20, count: 3, gapM: 26, shelters: false },
-        { sprite: 'f86_front_body', from: 66, count: 3 },
+        { sprite: 'b57_front_body', from: -20, count: 3, gapM: 26, shelters: false, board: 'NO. 7 SQN|BANDITS' },
+        { sprite: 'f86_front_body', from: 76, count: 3, board: 'NO. 19 SQN|SHERDILS' },
       ] },
     shahbaz: { name: 'PAF Base Jacobabad', short: 'JACOBABAD', ...ERA_1965_APRON,
       parkedGroups: [{ sprite: 'f86_front_body', from: -20, count: 5 }] },

@@ -32,6 +32,12 @@ export const ATTACK_CAM = {
   lookFactor: 0.5,  // look-ahead x this, so the ground behind (where bombs land) stays in view
   leadFactor: 0.5,  // vertical lead x this, so climbs and dives show as movement on screen
 };
+// Rocket run (owner 2026-12-04: "the plane on the left so the user has a lot to aim for"):
+// the jet at jetAtW of the screen width, the ground at groundAtH of the height, zoomed so
+// the next target (or the rockets' landing point, if further) fits up to reachAtW, and the
+// jet stays below jetTopH (clear of the top HUD). Zoom between minZoom and ATTACK_CAM.zoom;
+// only for targets within maxM. blendS: easing in and out of this framing.
+export const ROCKET_CAM = { jetAtW: 0.17, groundAtH: 0.86, reachAtW: 0.9, jetTopH: 0.24, minZoom: 0.09, maxM: 3500, marginM: 120, blendS: 1.2 };
 // Air-to-ground combat drawing (owner, 2026-11-19).
 // Next-target marker at the screen edge (air to ground): margin, colours, distance under
 // which it blinks.
@@ -249,6 +255,9 @@ export class Renderer {
     // ground leaves the frame when it climbs high (owner, 2026-11-19). The old
     // zoom = 42 / altitude kept the jet at one screen height whatever it did.
     if (attack) z = ATTACK_CAM.zoom;
+    // Rocket run: zoom to fit the jet (left), the ground and the next target ahead.
+    const rf = attack ? this.rocketFrame(flight, st) : null;
+    if (rf) z = rf.zoom;
     // Dogfight: frame both jets (centre between them, zoom to fit).
     const pair = flight && flight.df && !flight.ac.crashed && !flight.eject && this.camB;
     let midX = st.x, midY = st.y;
@@ -295,7 +304,34 @@ export class Renderer {
     // moves on screen; higher up the camera follows the jet and the ground drops away.
     const minY = (0.24 * v.H) / v.S;
     c.y = Math.max(st.y + c.lead, minY);
+    // Rocket run: blend toward the jet-left framing (see ROCKET_CAM).
+    const rk = rf ? 1 : 0;
+    c.rk = (c.rk ?? 0) + clamp(rk - (c.rk ?? 0), -dt / ROCKET_CAM.blendS, dt / ROCKET_CAM.blendS);
+    if (c.rk > 0) {
+      const R = ROCKET_CAM, e = c.rk * c.rk * (3 - 2 * c.rk);
+      const rx = st.x + (0.5 - R.jetAtW) * v.W / v.S;
+      const ry = Math.max((R.groundAtH - 0.5) * v.H / v.S, st.y - (0.5 - R.jetTopH) * v.H / v.S);
+      c.x += (rx - c.x) * e;
+      c.y += (ry - c.y) * e;
+      c.look = (c.x - st.x) * v.S;
+    }
     c.shake = Math.max(0, c.shake - dt * 1.8);
+  }
+
+  // Rocket-run framing: the zoom that fits the next target (or the aim point, if further)
+  // ahead of the jet and the jet's height; null when there's nothing to frame.
+  rocketFrame(flight, st) {
+    const d = flight.data, a = flight.ac, R = ROCKET_CAM, v = this.view;
+    if (!d.rocket || a.bombsLeft <= 0 || flight.revealed) return null;
+    let tx = null;
+    for (const t of flight.targets) if (t.alive && t.objective && t.x > st.x + 50 && (tx == null || t.x < tx)) tx = t.x;
+    if (tx == null || tx - st.x > R.maxM) return null;
+    const aim = flight.bombImpact();
+    const reach = Math.max(tx, aim && aim.x - st.x < R.maxM ? aim.x : tx) - st.x + R.marginM;
+    const base = (v.H / 720) * 7.2;
+    const fitW = (R.reachAtW - R.jetAtW) * v.W / reach;
+    const fitH = (R.groundAtH - R.jetTopH) * v.H / Math.max(st.y, 1);
+    return { zoom: clamp(Math.min(fitW, fitH) / base, R.minZoom, ATTACK_CAM.zoom) };
   }
 
   updateDisplayCam(dt, st) {
@@ -1073,22 +1109,29 @@ export class Renderer {
     const S = v.S;
     // Ground impact marker: a sighting aid for guided bombs only (as in Godot: the
     // Mirage's unguided bombs get just the release cue; the HARM gets the LOCK box).
-    // Rockets (1965/71 fighters): an aiming cross where the next salvo would land, green
-    // when it sits on a target (owner 2026-12-04).
+    // Rockets (1965/71 fighters, owner 2026-12-04): a reticle on the ground where the next
+    // salvo would land: amber, green on a target ("FIRE"); its range above it.
     if (flight.data.rocket) {
       const ri = flight.bombImpact();
       if (ri && ri.rangeM < ROCKET_AIM.showM) {
-        const u = Math.max(1, v.H / 360);
-        const x = v.sx(ri.x), y = v.groundY - 3 * u, r = 7 * u;
-        const col = ri.onTarget ? 'rgba(110,255,120,0.95)' : 'rgba(255,200,80,0.9)';
-        ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 3.2 * u;
-        const cross = () => { ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x - r * 0.35, y); ctx.moveTo(x + r * 0.35, y); ctx.lineTo(x + r, y);
-          ctx.moveTo(x, y - r); ctx.lineTo(x, y - r * 0.35); ctx.moveTo(x, y + r * 0.35); ctx.lineTo(x, y + r); ctx.stroke(); };
-        cross();
-        ctx.strokeStyle = col; ctx.lineWidth = 1.6 * u; cross();
-        ctx.fillStyle = col; ctx.fillRect(x - 0.8 * u, y - 0.8 * u, 1.6 * u, 1.6 * u);
-        ctx.font = `600 ${Math.round(5 * u)}px "Chakra Petch"`; ctx.textAlign = 'center';
-        ctx.fillText(ri.onTarget ? 'FIRE' : `${(ri.rangeM / 1000).toFixed(1)}`, x, y - r - 4 * u);
+        const u = Math.max(1, v.H / 720);
+        const r = Math.max(ROCKET_AIM.reticleM * S, ROCKET_AIM.minPx * u);
+        const x = v.sx(ri.x), y = v.groundY - 1 * u;
+        const col = ri.onTarget ? 'rgba(110,255,120,0.98)' : 'rgba(255,205,80,0.95)';
+        const ring = () => {
+          ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(x - r * 1.6, y); ctx.lineTo(x - r * 0.55, y); ctx.moveTo(x + r * 0.55, y); ctx.lineTo(x + r * 1.6, y);
+          ctx.moveTo(x, y - r * 1.9); ctx.lineTo(x, y - r * 0.6);
+          ctx.stroke();
+        };
+        ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 4 * u; ring();
+        ctx.strokeStyle = col; ctx.lineWidth = 2 * u; ring();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, 1.8 * u, 0, Math.PI * 2); ctx.fill();
+        ctx.font = `700 ${Math.round(12 * u)}px "Chakra Petch"`; ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 4 * u;
+        ctx.fillText(ri.onTarget ? 'FIRE' : `${(ri.rangeM / 1000).toFixed(1)} KM`, x, y - r * 1.9 - 6 * u);
+        ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
       }
     }
     const imp = flight.data.bombGuided ? flight.bombImpact() : null;
@@ -1109,7 +1152,8 @@ export class Renderer {
     }
     // Gun pipper: where rounds fired now would hit the ground (they keep the jet's
     // velocity and follow real ballistics), shown within 3 s of flight.
-    const gi = flight.cb.gunImpact();
+    // (Hidden while rockets are left: one ground marker at a time, the rocket reticle.)
+    const gi = flight.data.rocket && flight.ac.bombsLeft > 0 ? null : flight.cb.gunImpact();
     if (gi && gi.rangeM < 2500) {
       const u = Math.max(1, v.H / 360);
       const x = v.sx(gi.x), y = v.groundY;
@@ -1358,33 +1402,19 @@ export class Renderer {
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  // Rocket pods (F-6, F-104) or rails with the rockets left (F-86), at the hardpoints, in
-  // texture px (the art is drawn ~2x true size, so sizes in m x 2 / texM).
+  // One rocket pod under the near wing (owner 2026-12-04: "just one canister"), at the
+  // lowest hardpoint, in texture px (the art is ~2x true size: m x 2 / texM).
   drawRocketStores(ctx, d, left, light) {
     const R = ROCKETS[d.rocket], px = 2 / d.texM, dark = light < 0.7;
-    const hps = d.hardpoints;
-    for (let i = 0; i < hps.length; i++) {
-      const [hx, hy] = hps[i];
-      if (R.mount === 'pods') {
-        const L = R.podLen * px, D = R.podDia * px;
-        ctx.fillStyle = dark ? '#2c3029' : '#5d6552';
-        ctx.fillRect(hx - 3, hy - 3, 6, 4); // pylon
-        ctx.beginPath(); ctx.roundRect(hx - L / 2, hy, L, D, D / 2); ctx.fill();
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(hx - L / 2 + D * 0.3, hy + D * 0.62, L - D * 0.6, D * 0.25);
-        ctx.fillStyle = '#1b1d1a'; ctx.beginPath(); ctx.ellipse(hx + L / 2 - 1, hy + D / 2, 2, D * 0.38, 0, 0, Math.PI * 2); ctx.fill();
-      } else {
-        // Rails: this hardpoint's rockets, stacked a little (far wing slightly higher).
-        const n = Math.ceil(Math.max(0, left - i) / hps.length);
-        const L = R.len * px, D = Math.max(3, R.dia * px);
-        for (let k = 0; k < Math.min(n, 4); k++) {
-          const x0 = hx - L / 2 + k * 6, y0 = hy + k * 3;
-          ctx.fillStyle = '#3a3d40'; ctx.fillRect(x0 + L * 0.2, y0 - 2, L * 0.5, 2);
-          ctx.fillStyle = dark ? '#5a5c58' : '#b9bdb6'; ctx.fillRect(x0, y0, L - D, D);
-          ctx.fillStyle = '#7a2a22'; ctx.beginPath(); ctx.moveTo(x0 + L - D, y0); ctx.lineTo(x0 + L, y0 + D / 2); ctx.lineTo(x0 + L - D, y0 + D); ctx.fill();
-          ctx.fillStyle = '#3a3d40'; ctx.fillRect(x0 - 2, y0 - 2, 5, D + 4);
-        }
-      }
-    }
+    const [hx, hy] = d.hardpoints.reduce((p, q) => (q[1] > p[1] ? q : p));
+    const L = R.podLen * px, D = R.podDia * px;
+    ctx.fillStyle = '#3a3d38';
+    ctx.fillRect(hx - 6, hy - 4, 12, 5); // pylon
+    ctx.fillStyle = dark ? '#2c3029' : '#5d6552';
+    ctx.beginPath(); ctx.roundRect(hx - L / 2, hy, L, D, D / 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(hx - L / 2 + D * 0.4, hy + D * 0.15, L - D * 0.8, D * 0.18);
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(hx - L / 2 + D * 0.3, hy + D * 0.65, L - D * 0.6, D * 0.22);
+    ctx.fillStyle = '#1b1d1a'; ctx.beginPath(); ctx.ellipse(hx + L / 2 - 2, hy + D / 2, 3, D * 0.38, 0, 0, Math.PI * 2); ctx.fill();
   }
 
   drawWeapons(ctx, v, flight) {

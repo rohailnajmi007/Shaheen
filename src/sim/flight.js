@@ -444,10 +444,10 @@ export class Flight {
     return out;
   }
 
-  // Bomb sight wanted (guided bombs, F-16s; rockets, 1965/71 fighters): airborne on the target run with weapons left or in the air.
+  // Bomb sight wanted (guided bombs, F-16s; not rockets: owner wants just the reticle): airborne on the target run with weapons left or in the air.
   sightWanted() {
     const a = this.ac;
-    return this.mode === 'strike' && !this.revealed && (this.data.bombGuided || !!this.data.rocket) && !a.crashed && !a.onGround
+    return this.mode === 'strike' && !this.revealed && this.data.bombGuided && !a.crashed && !a.onGround
       && (a.bombsLeft > 0 || this.weapons.length > 0);
   }
 
@@ -660,7 +660,7 @@ export class Flight {
     if (!this.said.has('targets') && !this.revealed && !a.onGround && !a.crashed && dist < 3000) {
       const km = (dist / 1000).toFixed(1);
       if (d.weaponIsMissile) this.say(`Targets ${km} km! Wait for LOCK, then FIRE! Space!`, false, 'targets');
-      else if (d.rocket) this.say(`Targets ${km} km! Climb, then dive at them. Cross on the target, FIRE! Space!`, false, 'targets');
+      else if (d.rocket) this.say(`Targets ${km} km! Climb, then dive at them. Reticle on the target, FIRE! Space!`, false, 'targets');
       else if (d.bombGuided) this.say(`Targets ${km} km! Down to 300 ft. Target in the bracket, then FIRE!`, false, 'targets');
       else this.say(`Targets ${km} km! Down to 300 ft. Watch the RELEASE CUE, drop on DROP!`, false, 'targets');
     }

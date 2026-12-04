@@ -483,9 +483,9 @@ export const AIRCRAFT = [
       { sprite: 'f86_gear_main', kind: 'leg', hinge: [185.4, 83.8], deg: -90 },
     ],
     pivot: [180, 125], nozzle: [38, 77], flameLength: 120, flameWidth: 20,
-    // Rockets, not bombs (owner 2026-12-04): 16 x 5 in HVAR on rails (ROCKETS in src/data/combat.js).
-    strikeCapable: true, rocket: 'hvar', bombCount: 16, hardpoints: [[160, 100], [200, 100]],
-    weaponSprite: null, weaponName: '5 IN HVAR', weaponLabel: 'Unguided rocket', storeMassKg: 64,
+    // Rockets, not bombs (owner 2026-12-04): 32 x 5 in HVAR (ROCKETS in src/data/combat.js).
+    strikeCapable: true, rocket: 'hvar', bombCount: 32, hardpoints: [[160, 100], [200, 100]],
+    weaponSprite: null, weaponName: '5 IN HVAR', weaponLabel: 'Unguided rocket', storeMassKg: 30,
     aam: { type: 'aim9b', count: 2, points: [[165, 96], [200, 96]] },
     gun: { name: '6 x M3 .50 CAL', rps: 66, muzzleMs: 880, dragK: 0.0004, spreadMrad: 6, dmg: 2.2, rounds: 540, port: [318, 72], tracerEvery: 5 },
     countermeasures: 12,
@@ -511,7 +511,7 @@ export const AIRCRAFT = [
       { sprite: 'f6_gear_main', kind: 'leg', hinge: [175.2, 94.1], deg: -85 },
     ],
     pivot: [174, 122], nozzle: [28, 70], flameLength: 200, flameWidth: 24,
-    // Rockets, not bombs (owner 2026-12-04): 2 UB-16 pods, 32 x S-5 57 mm.
+    // Rockets, not bombs (owner 2026-12-04): 32 x S-5 57 mm.
     strikeCapable: true, rocket: 's5', bombCount: 32, hardpoints: [[150, 100], [205, 100]],
     weaponSprite: null, weaponName: 'S-5 57 MM', weaponLabel: 'Unguided rocket', storeMassKg: 12,
     gun: { name: '3 x NR-30 30MM', rps: 36, muzzleMs: 780, dragK: 0.0003, spreadMrad: 5, dmg: 7, rounds: 210, port: [300, 78], tracerEvery: 4 },
@@ -537,8 +537,8 @@ export const AIRCRAFT = [
       { sprite: 'f104_gear_main', kind: 'leg', hinge: [212.1, 109.8], deg: -90 },
     ],
     pivot: [209, 161], nozzle: [32, 93], flameLength: 360, flameWidth: 30,
-    // Rockets, not bombs (owner 2026-12-04): 2 LAU-3 pods, 38 x 2.75 in FFAR.
-    strikeCapable: true, rocket: 'ffar', bombCount: 38, hardpoints: [[191, 123], [263, 125]],
+    // Rockets, not bombs (owner 2026-12-04): 25 x 2.75 in FFAR (fewer than the F-86 and F-6).
+    strikeCapable: true, rocket: 'ffar', bombCount: 25, hardpoints: [[191, 123], [263, 125]],
     weaponSprite: null, weaponName: '2.75 IN FFAR', weaponLabel: 'Unguided rocket', storeMassKg: 14,
     aam: { type: 'aim9b', count: 2, points: [[164, 109], [180, 109]] },
     gun: { name: 'M61 VULCAN 20MM', rps: 100, muzzleMs: 1030, dragK: 0.00036, spreadMrad: 4, dmg: 3, rounds: 420, port: [350, 109], tracerEvery: 5 },

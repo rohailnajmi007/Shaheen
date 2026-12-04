@@ -201,7 +201,7 @@ export class Hud {
         const imp = a.onGround ? null : f.bombImpact();
         if (a.onGround) state = 'ARMED';
         else if (imp && imp.onTarget) { state = d.bombGuided ? 'IN RANGE · FIRE' : 'ON TARGET · FIRE'; hot = true; }
-        else state = d.bombGuided ? 'PUT TARGET IN THE BRACKET' : d.rocket ? 'DIVE · PUT THE CROSS ON IT' : 'WATCH THE RELEASE CUE';
+        else state = d.bombGuided ? 'PUT TARGET IN THE BRACKET' : d.rocket ? 'DIVE · RETICLE ON THE TARGET' : 'WATCH THE RELEASE CUE';
       }
       this.set('wstate', this.el.wstate, state);
       this.cls('wstate', this.el.weapon, 'hot', hot);
@@ -242,6 +242,8 @@ export class Hud {
 
     // Refuelling from the tanker (owner 2026-12-04): a clear screen, instruments only.
     this.cls('clear', this.root, 'clear', !!(f.scr && f.scr.tanker && !f.scr.refuelled && !a.crashed));
+    // Rocket run (owner 2026-12-04): no radar; the target arrow and the ground reticle are enough.
+    this.cls('rk', this.root, 'rk', !!(f.mode === 'strike' && f.data.rocket && !f.revealed && !a.onGround && !a.crashed && f.ac.bombsLeft > 0));
     // Tutorial (owner 2026-12-04): only its orders; no warnings, instructor or wings tag.
     this.cls('tut', this.root, 'tutorial', !!f.tut);
     // Phase and distance.

@@ -130,7 +130,7 @@ body.era1965 .w { border-radius: 2px; }
 .instructor.talk .itext { animation: fadein 0.3s ease; }
 @keyframes fadein { from { opacity: 0; transform: translateY(4px); } }
 /* Tanker refuelling: radar, weapon card, name tag and key strip go. */
-#hud.clear .radar { visibility: hidden; }
+#hud.clear .radar, #hud.rk .radar { visibility: hidden; }
 #hud.clear .weapon, #hud.clear .nameplate, #hud.clear .keys { display: none !important; }
 
 .radar { padding: 8px 10px 8px; }

@@ -417,7 +417,7 @@ function shelter(time, R) {
     x.beginPath(); x.moveTo(4 * R, H); x.quadraticCurveTo(4 * R, 3 * R, W / 2, 3 * R); x.quadraticCurveTo(W - 4 * R, 3 * R, W - 4 * R, H); x.fill();
   });
 }
-function board(time, R, text, bg = '#16365c', trim = '#e8c25a') {
+function board(time, R, text, bg = '#16365c', trim = '#e8c25a', withNumber = false) {
   const [l1, l2] = text.split('|');
   return sprite(14, 7, R, (x, W, H, R) => {
     x.fillStyle = shade('#666', time.light); x.fillRect(2 * R, 3 * R, 0.6 * R, 4 * R); x.fillRect(W - 2.6 * R, 3 * R, 0.6 * R, 4 * R);
@@ -425,10 +425,16 @@ function board(time, R, text, bg = '#16365c', trim = '#e8c25a') {
     x.fillStyle = shade(bg, time.light); x.fillRect(0.25 * R, 0.25 * R, W - 0.5 * R, 3.3 * R);
     x.textAlign = 'center'; x.textBaseline = 'middle';
     // Owner 2026-11-21: the squadron name only, big (the number is on the billboard).
+    // No billboard for it (some 1965 squadrons): the number small above the name.
     const name = l2 || l1;
-    x.font = `700 ${1.9 * R}px "Chakra Petch", sans-serif`;
+    if (withNumber && l2) {
+      x.font = `600 ${1.05 * R}px "Chakra Petch", sans-serif`;
+      x.fillStyle = shade(trim, time.light); x.fillText(l1, W / 2, 1.05 * R);
+    }
+    const big = withNumber && l2 ? 1.45 : 1.9;
+    x.font = `700 ${big * R}px "Chakra Petch", sans-serif`;
     const fit = Math.min(1, (W - 1.2 * R) / x.measureText(name).width);
-    x.save(); x.translate(W / 2, 1.95 * R); x.scale(fit, 1);
+    x.save(); x.translate(W / 2, withNumber && l2 ? 2.55 * R : 1.95 * R); x.scale(fit, 1);
     x.fillStyle = shade(trim, time.light); x.fillText(name, 0, 0);
     x.restore();
   });
@@ -766,7 +772,8 @@ export function buildBase(base, time, R) {
   const boardSpots = [];
   const boardAt = {}; // board text -> its centre (m from the threshold)
   const addBoard = (text, bx) => {
-    add(board(boardTime, R, text, base.boardColor || '#16365c', base.boardTrim || '#e8c25a'), bx);
+    const billed = (base.billboards || []).some((b) => b.board === text);
+    add(board(boardTime, R, text, base.boardColor || '#16365c', base.boardTrim || '#e8c25a', !billed), bx);
     boardSpots.push(base.x + bx + 7);
     boardAt[text] = bx + 7;
   };
