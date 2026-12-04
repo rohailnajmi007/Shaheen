@@ -165,6 +165,24 @@ CONFIGS = {
                      "poly_src": [(690, 231), (760, 231), (800, 232), (812, 229), (830, 228), (832, 234), (818, 240),
                                   (800, 243), (770, 248), (745, 250), (715, 248), (695, 240)]},
     },
+    "il78": {
+        # Owner's IL-78 Midas tanker (R09-001, 2026-12-04) for the scramble mission. Nose LEFT
+        # (flipped); always airborne: the gear goes to its own layer (not drawn). The boom
+        # under the tail is the "elevator" layer here (saved as il78_elevator.png; the F-16
+        # takes it; drawn fixed, the extension is drawn in code). Coordinates: unflipped source.
+        "src": "docs/reference/il78_tanker_source.jpg", "flip": True, "src_unflipped": True,
+        "erase": [(0, 1170, 2752, 1536)],  # caption (flipped coordinates; full width)
+        "unflip": [(340, 840, 540, 900), (2225, 465, 2355, 565)],  # R09-001, flag
+        "display_width": 357,  # world px: 46.6 m at the fighters' scale (F-16 15 m = 115)
+        "gear_regions": [(1200, 1470, 1035, 1035), (540, 690, 1058, 1058)],
+        "gear_cut_y": 1035,
+        "prop": None,
+        "points": {"pod_tail": (1700, 890), "boom_root": (2230, 940), "boom_tip": (2612, 1142), "tail": (2700, 780)},
+        "elevator": {"inpaint_lerp": True, "under_erase": [(0, 1170, 2752, 1536)],
+                     "poly_src": [(2222, 918), (2262, 914), (2322, 933), (2332, 955), (2418, 984), (2424, 972), (2472, 972),
+                                  (2474, 996), (2458, 1036), (2622, 1138), (2622, 1162), (2588, 1164), (2418, 1077),
+                                  (2238, 988), (2214, 952)]},
+    },
     "k8": {
         # Owner's K-8 Karakoram art (822, 2026-11-21), gear down, nose LEFT (flipped).
         # Only the picture WITH the tailplane: the body under it is made by continuing
