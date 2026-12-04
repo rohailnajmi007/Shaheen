@@ -193,7 +193,7 @@ export class Dogfight {
     const D = this.D;
     const f = this.f;
     const a = f.ac;
-    this.ahead = Math.random() < 0.5;
+    this.ahead = f.lesson ? true : Math.random() < 0.5; // tutorial: always ahead of you
     const gap = rand(D.spawnGapM[0], D.spawnGapM[1]);
     const v = Math.max(a.speed, D.spawnMinKt / KT);
     const b = new Aircraft(this.opp);

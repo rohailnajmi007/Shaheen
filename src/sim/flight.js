@@ -220,7 +220,7 @@ export class Flight {
   say(text, urgent = false, key = null) {
     if (!urgent && this.data.instructorLines !== 'full') return; // fighters: the minimum
     if (this.disp && !this.disp.over) return; // display: commands are written on screen (Display.cue)
-    if (this.tut && !/^tut/.test(key || '') && (!urgent || this.tut.complete)) return; // tutorial: its own lines only (and warnings till it's done)
+    if (this.tut) return; // tutorial (owner 2026-12-04): only its orders on screen, no talk
     if (key) {
       if (this.said.has(key)) return;
       this.said.add(key);

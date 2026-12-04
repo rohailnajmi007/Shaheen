@@ -242,6 +242,8 @@ export class Hud {
 
     // Refuelling from the tanker (owner 2026-12-04): a clear screen, instruments only.
     this.cls('clear', this.root, 'clear', !!(f.scr && f.scr.tanker && !f.scr.refuelled && !a.crashed));
+    // Tutorial (owner 2026-12-04): only its orders; no warnings, instructor or wings tag.
+    this.cls('tut', this.root, 'tutorial', !!f.tut);
     // Phase and distance.
     this.set('phase', this.el.phase, f.phase);
     // Taxi prompt (owner 2026-11-21): taxi to the holding point, stop, cleared.

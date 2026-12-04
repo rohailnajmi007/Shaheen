@@ -645,6 +645,7 @@ export class Result {
       row('ROUTE', `${r.from} > ${r.dest}`.toUpperCase()),
       recovery,
     ].join('');
+    if (tut?.wings) { this.showWings(opts); return; }
     this.root.innerHTML = `
       <div class="modal debrief ${tone}">
         <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${tut ? 'TUTORIAL' : show ? 'DISPLAY REPORT' : strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
@@ -661,6 +662,27 @@ export class Result {
         </div>
       </div>`;
     $('.retry', this.root).onclick = this.onRetry;
+    $('.tomenu', this.root).onclick = this.onMenu;
+    this.root.classList.add('show');
+  }
+
+  // All tutorial lessons done (owner 2026-12-04): the wings, and you're ready for combat.
+  showWings(opts) {
+    const W = TUTORIAL.wings, base = import.meta.env.BASE_URL;
+    const name = (opts.name || 'Shaheen').toUpperCase();
+    this.root.innerHTML = `
+      <div class="modal debrief ok wingsbox">
+        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>TUTORIAL COMPLETE</span></div>
+        <div class="wingshead">${esc(W.head)}</div>
+        <div class="nameplate wingsplate"><img class="wings" src="${base}sprites/paf_pilot_wings_${W.badge}.png" alt="" /><div class="tagname">${esc(name)}</div></div>
+        ${W.lines.map((l) => `<p class="wingsline">${esc(l)}</p>`).join('')}
+        <div class="dfoot">
+          <div></div>
+          <div class="mbtns">
+            <button class="tomenu">Main menu <kbd>Enter</kbd></button>
+          </div>
+        </div>
+      </div>`;
     $('.tomenu', this.root).onclick = this.onMenu;
     this.root.classList.add('show');
   }

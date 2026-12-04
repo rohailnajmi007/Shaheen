@@ -151,7 +151,12 @@ Original reference layout (TU-95), kept for the intent; positions superseded by 
   in the air 6.5 km out), air to ground (F-16A, laser-guided bombs, 2 targets, no defences;
   rearmed / brought round if stuck), air to air (J-10C, one MiG-21). Always flown by day:
   no time of day on the lesson briefing. Tutorial is the first card on the home page. Each step: order big at the top (`do`), the key under it
-  (`how`), one instructor line (`say`), a check (`src/sim/tutorial.js`). GOOD! between steps.
-  Other instructor lines are muted except urgent warnings.
+  (`how`: just the key, or live text such as where the bandit is), a check
+  (`src/sim/tutorial.js`). GOOD! between steps. Owner 2026-12-04: keep it simple, so no
+  instructor talk, no warning boxes and no wings tag during lessons (`#hud.tutorial`); the
+  air-to-air bandit always appears ahead of you.
+- All four lessons done (first time): the wings screen instead of the debrief: CONGRATULATIONS,
+  PILOT, the PAF wings with your name, "You have earned your wings. You're now ready for
+  combat." (`TUTORIAL.wings`, `settings.wings`).
 - Debrief: LESSON COMPLETE / TRY AGAIN, steps done; the main button is Next lesson. Done
   lessons (`settings.tutDone`) show DONE on the lesson page.

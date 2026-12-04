@@ -602,3 +602,11 @@ body.era1965 .w { border-radius: 2px; }
 .mcards.lessons .ldone { display: none; font-size: 11px; letter-spacing: 0.24em; color: #7ee08f; }
 .mcards.lessons .mcard.done .ldone { display: block; }
 .btime[hidden] { display: none; } /* tutorial: always day */
+#hud.tutorial .warnings, #hud.tutorial .instructor, #hud.tutorial .nameplate { display: none !important; }
+/* Wings earned (all lessons done). */
+.wingsbox { align-items: center; text-align: center; }
+.wingshead { font-size: clamp(22px, 2.6vw, 32px); letter-spacing: 0.16em; color: #7ee08f; margin: 14px 22px 0; }
+.nameplate.wingsplate { position: static; margin: 10px auto 4px; width: 300px; padding: 14px 18px; }
+.wingsplate .wings { width: 100%; }
+.wingsplate .tagname { font-size: 24px; text-align: center; }
+.wingsline { margin: 2px 22px; font-size: 17px; letter-spacing: 0.06em; color: #f1ead2; }

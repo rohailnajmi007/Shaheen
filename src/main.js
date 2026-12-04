@@ -75,6 +75,7 @@ const pause = new Pause(document.getElementById('pause'), settings, {
 // Debrief's main button: fly again, or (tutorial, lesson done) the next lesson.
 function retry() {
   const t = flight?.result?.tutorial;
+  if (t?.wings) { toMenu(true); return; } // the wings screen: Enter = main menu
   const n = t && t.complete ? nextLesson(t.id) : null;
   if (n) { settings.lesson = n.id; saveSettings(settings); startFlight({ ...flightOpts, lesson: n.id }); }
   else startFlight(flightOpts);
@@ -288,6 +289,8 @@ function frame(now) {
       const r = flight.result;
       // Tutorial progress: the lessons done (ticked on the lesson page).
       if (r.tutorial?.complete && !(settings.tutDone || []).includes(r.tutorial.id)) { settings.tutDone = [...(settings.tutDone || []), r.tutorial.id]; saveSettings(settings); }
+      // All lessons done, the first time: the wings screen.
+      if (r.tutorial?.complete && !settings.wings && TUTORIAL.lessons.every((l) => settings.tutDone.includes(l.id))) { settings.wings = true; saveSettings(settings); r.tutorial.wings = true; }
       const nb = setBest(flightOpts, r.score);
       result.show(r, flightOpts, nb && r.score > 0, getBest(flightOpts));
     }

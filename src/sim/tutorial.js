@@ -80,7 +80,7 @@ export class Tutorial {
       if (goal) this.i = this.count - 1;
       this.i += 1; this.t = 0; this.holdT = 0;
       f.emit('tutStep', { n: this.i });
-      if (this.i >= this.count) { f.say('Shabash! Lesson done.', true, 'tutdone'); this.complete = true; this.doneAt = f.time; f.emit('tutDone'); }
+      if (this.i >= this.count) { this.complete = true; this.doneAt = f.time; f.emit('tutDone'); }
       else this.okT = TUTORIAL.goodS;
     }
   }
@@ -91,27 +91,39 @@ export class Tutorial {
     const f = this.f, a = f.ac, L = this.lesson.air;
     const live = f.objectives.filter((t) => t.alive);
     if (!live.length || f.weapons.length) return;
-    if (a.bombsLeft <= 0) { a.bombsLeft = f.data.bombCount; f.say('Rearmed. Go again!', true); }
+    if (a.bombsLeft <= 0) { a.bombsLeft = f.data.bombCount; this.flashCue('REARMED', 'GO AGAIN'); }
     const lastX = Math.max(...live.map((t) => t.x)), firstX = Math.min(...live.map((t) => t.x));
     if (L && a.pos.x > lastX + TUTORIAL.strikePastM) {
       a.setAirborne(firstX + L.aheadM, L.altFt / 3.281, L.kt / 1.944, 0.75);
-      f.say('Missed it. Round again!', true);
+      this.flashCue('ROUND AGAIN', 'HAVE ANOTHER GO');
       f.emit('tutReposition');
     }
   }
 
-  // The instructor's line for the current step (once).
-  announce() {
-    const s = this.cur;
-    if (s?.say) this.f.say(s.say, true, `tut${this.i}`);
+  // The tutorial talks only through its orders (owner 2026-12-04): nothing to announce.
+  announce() {}
+  flashCue(t, s) { this.flash = { t, s, until: this.f.time + TUTORIAL.flashS }; }
+
+  // The key line, with the jet's rotate speed or where the bandit is filled in.
+  how(s) {
+    const f = this.f, a = f.ac;
+    if (s.how === '{bandit}') {
+      const b = f.df?.b;
+      if (!b) return 'HE\'S COMING · FLY LEVEL';
+      const dx = b.pos.x - a.pos.x, d = Math.hypot(dx, b.pos.y - a.pos.y);
+      const km = d < 1000 ? `${Math.round(d)} M` : `${(d / 1000).toFixed(1)} KM`;
+      return dx > 0 ? `AHEAD OF YOU · ${km}` : `BEHIND YOU · ${km} · SLOW DOWN, LET HIM PASS`;
+    }
+    return s.how.replace('{rotate}', Math.round(f.data.rotateKt));
   }
 
   // The order on screen (HUD prompt): { t, s, go }.
   get cue() {
     if (this.complete) return { t: 'LESSON COMPLETE', s: this.lesson.name.toUpperCase(), go: true };
+    if (this.flash && this.f.time < this.flash.until) return { t: this.flash.t, s: this.flash.s };
     if (this.okT > 0) return { t: 'GOOD!', s: '', go: true };
     const s = this.cur;
-    return s ? { t: s.do, s: s.how } : null;
+    return s ? { t: s.do, s: this.how(s) } : null;
   }
   get phase() { return `STEP ${Math.min(this.i + 1, this.count)} / ${this.count}`; }
 }
