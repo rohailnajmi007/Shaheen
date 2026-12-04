@@ -11,6 +11,8 @@ import { opponentById } from '../data/opponents.js';
 import { Scramble } from './scramble.js';
 import { SCRAMBLE } from '../data/scramble.js';
 import { missionById } from '../data/missions.js';
+import { Tutorial } from './tutorial.js';
+import { TUTORIAL, lessonById } from '../data/tutorial.js';
 
 const GRADES = ['PERFECT', 'GOOD', 'FIRM', 'HARD'];
 // Score per bandit shot down, by opponent difficulty.
@@ -55,6 +57,9 @@ export function predictImpact(pos, vel, k, out) {
 export class Flight {
   constructor(opts) {
     this.opts = opts;
+    // Tutorial (src/data/tutorial.js): a lesson flies one of the usual modes, made gentle.
+    this.lesson = opts.mode === 'tutorial' ? lessonById(opts.lesson) : null;
+    if (this.lesson) opts = this.opts = { ...opts, aircraftId: TUTORIAL.aircraft, skin: null, mode: this.lesson.mode, opponent: this.lesson.opponent ?? opts.opponent };
     this.data = aircraftById(opts.aircraftId, opts.skin);
     // Missions (src/data/missions.js) list their own jets; free flight uses the jet's modes.
     const mission = opts.mode === 'scramble' ? missionById('scramble') : null;
@@ -94,6 +99,14 @@ export class Flight {
     if (this.mode === 'dogfight') {
       this.df = new Dogfight(this, opponentById(opts.opponent, this.data.era));
       this.ac.burnScale = DOGFIGHT.burnScale;
+      if (this.lesson?.total) this.df.total = this.lesson.total;
+    }
+    this.tut = null;        // tutorial lesson (src/sim/tutorial.js)
+    if (this.lesson) {
+      this.tut = new Tutorial(this, this.lesson);
+      this.tut.airStart();
+      this.tut.announce();
+      return;
     }
     this.scr = null;        // scramble: hut, pilot, ladder, tanker (src/sim/scramble.js)
     if (this.mode === 'scramble') {
@@ -159,7 +172,8 @@ export class Flight {
       this.ac.bombsLeft = this.data.bombCount;
       // Mission targets (4-5), AAA guns next to some of them, SAM sites around them.
       const kinds = shuffle(STRIKE.objectiveKinds);
-      const n = randInt(STRIKE.objectives);
+      const easy = this.lesson?.strike; // tutorial: fewer targets, no defences
+      const n = easy ? easy.objectives : randInt(STRIKE.objectives);
       let x = this.data.strikeAreaStartM;
       const objs = [];
       for (let i = 0; i < n; i++) {
@@ -167,12 +181,12 @@ export class Flight {
         x += rand(STRIKE.gapM[0], STRIKE.gapM[1]);
       }
       const units = [...objs];
-      for (const o of shuffle(objs).slice(0, randInt(STRIKE.aaa))) {
+      for (const o of shuffle(objs).slice(0, easy ? easy.aaa : randInt(STRIKE.aaa))) {
         const off = Math.random() < 0.5 ? STRIKE.aaaOffsetM[0] : STRIKE.aaaOffsetM[1];
         units.push(makeUnit('aaa', o.x + off * rand(0.7, 1)));
       }
       const first = objs[0].x, last = objs[objs.length - 1].x;
-      const samKinds = Array.from({ length: randInt(STRIKE.sams) }, () => 'sam');
+      const samKinds = Array.from({ length: easy ? easy.sams : randInt(STRIKE.sams) }, () => 'sam');
       samKinds.forEach((k, i) => {
         const sx = i === 0 ? first - rand(STRIKE.samBeforeM * 0.5, STRIKE.samBeforeM) : lerpX(first, last, rand(0.4, 0.8));
         units.push(makeUnit(k, sx));
@@ -206,6 +220,7 @@ export class Flight {
   say(text, urgent = false, key = null) {
     if (!urgent && this.data.instructorLines !== 'full') return; // fighters: the minimum
     if (this.disp && !this.disp.over) return; // display: commands are written on screen (Display.cue)
+    if (this.tut && !/^tut/.test(key || '') && (!urgent || this.tut.complete)) return; // tutorial: its own lines only (and warnings till it's done)
     if (key) {
       if (this.said.has(key)) return;
       this.said.add(key);
@@ -232,6 +247,7 @@ export class Flight {
     if (this.state === 'stopover') return 'REFUEL STOP';
     if (this.state === 'rollout') return 'LANDED';
     if (this.disp) return this.disp.phase;
+    if (this.tut) return this.tut.phase;
     if (this.scr?.phase) return this.scr.phase;
     if (a.onGround && !this.taxi.done) return a.speed > 0.5 ? 'TAXI' : 'PRE-FLIGHT';
     if (a.onGround) return a.speed > 1 ? 'TAKE OFF ROLL' : 'LINED UP';
@@ -458,6 +474,10 @@ export class Flight {
     if (this.armed) this.cb.step(dt, input);
     if (this.df) this.df.step(dt);
     if (this.scr) this.scr.step(dt);
+    if (this.tut) {
+      this.tut.step(dt);
+      if (this.tut.complete && this.state !== 'done' && this.time - this.tut.doneAt > TUTORIAL.endS) this.finishLesson();
+    }
     if (this.disp) this.disp.step(dt);
     for (const t of this.targets) if (!t.alive) t.deadAt += dt;
     if (this.state === 'done') return;
@@ -489,6 +509,7 @@ export class Flight {
   get taxiCue() {
     const tx = this.taxi, a = this.ac;
     if (this.scr) { const c = this.scr.cue; if (c) return c; if (this.scr.airborneAt != null) return null; }
+    if (this.tut) return this.tut.cue;
     if (tx.done) return this.time - tx.doneAt < TAXI.clearedShowS ? { t: 'CLEARED FOR TAKE-OFF', s: 'FULL POWER · PULL UP AT ROTATE SPEED', go: true } : null;
     if (!a.engineOn) return { t: 'START THE ENGINE', s: 'PRESS E' };
     const d = Math.max(0, Math.round(tx.holdX - a.pos.x));
@@ -927,7 +948,22 @@ export class Flight {
     this.end(r);
   }
 
+  // Tutorial lesson complete (no landing needed, except in the landing lesson).
+  finishLesson() {
+    const r = this.baseResult();
+    r.grade = 'LESSON';
+    r.title = 'LESSON COMPLETE';
+    r.score = 0;
+    this.end(r);
+  }
+
   end(r) {
+    if (this.tut) {
+      // Landing lesson: the landing itself ends it; a good one completes the lesson.
+      if (!this.tut.complete && r.grade !== 'CRASH' && r.grade !== 'WRONG BASE' && this.lesson.steps.at(-1).check === 'stopped') this.tut.complete = true;
+      r.tutorial = { id: this.lesson.id, name: this.lesson.name, complete: this.tut.complete, step: Math.min(this.tut.i + 1, this.tut.count), count: this.tut.count };
+      r.mode = 'tutorial';
+    }
     this.state = 'done';
     this.ac.controls = false;
     this.result = r;
