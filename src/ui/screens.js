@@ -1,5 +1,5 @@
 // Start menu, pause menu and result screen (HTML).
-import { AIRCRAFT } from '../data/aircraft.js';
+import { AIRCRAFT, withSkin } from '../data/aircraft.js';
 import { BASES, baseOf, routesFrom, TIMES } from '../data/world.js';
 import { KEY_HELP } from '../input.js';
 import { AAMS } from '../data/combat.js';
@@ -33,6 +33,7 @@ const STEPS = [
   { id: 'era', title: 'Choose your era' },
   { id: 'mode', title: 'Choose your mission' },
   { id: 'aircraft', title: 'Choose your aircraft' },
+  { id: 'skin', title: 'Choose your paint scheme' }, // owner 2026-12-04: J-10C and JF-17 only
   { id: 'dest', title: 'Choose your destination' },
   { id: 'opponent', title: 'Choose your opponent' },
   { id: 'time', title: 'Time of day' },
@@ -141,6 +142,7 @@ export class Menu {
               </button>`).join('')}
             </div>
           </section>
+          <section class="page" data-step="skin"><div class="mcards acs skins"></div></section>
           <section class="page" data-step="dest"><div class="mcards dest"></div></section>
           <section class="page" data-step="opponent">
             <div class="mcards">${OPPONENTS.map((o) => `
@@ -188,6 +190,7 @@ export class Menu {
     }
     // Route boxes depend on the aircraft's home base: rebuilt in refresh().
     $('.mcards.dest', root).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.pick('dest', b.dataset.v); });
+    $('.mcards.skins', root).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.pick('skin', b.dataset.v); });
     // Double click / second tap on the chosen box = next.
     root.addEventListener('dblclick', (e) => { if (e.target.closest('.mcard')) this.next(); });
     $('.next', root).addEventListener('click', () => this.next());
@@ -211,7 +214,8 @@ export class Menu {
   }
 
   // Steps that apply: destination for a ferry flight, opponent for air to air.
-  steps() { return STEPS.filter((st) => !(st.id === 'dest' && this.s.mode !== 'ferry') && !(st.id === 'opponent' && this.s.mode !== 'dogfight')); }
+  // Paint scheme only for aircraft that have more than one (skins in src/data/aircraft.js).
+  steps() { return STEPS.filter((st) => !(st.id === 'dest' && this.s.mode !== 'ferry') && !(st.id === 'opponent' && this.s.mode !== 'dogfight') && !(st.id === 'skin' && !this.ac()?.skins)); }
   current() { return this.steps()[Math.min(this.step, this.steps().length - 1)]; }
   named() { return !!(this.s.name || '').trim(); }
 
@@ -246,6 +250,7 @@ export class Menu {
     else if (id === 'dest') opts = this.routes().map((r) => r.id);
     else if (id === 'opponent') opts = opponentsOf(this.era()).map((o) => o.id);
     else if (id === 'time') opts = Object.keys(TIMES);
+    else if (id === 'skin') opts = this.ac().skins.map((k) => k.id);
     else return;
     const i = opts.indexOf(this.s[id]);
     this.pick(id, opts[(i + dir + opts.length) % opts.length]);
@@ -256,7 +261,16 @@ export class Menu {
   // Ferry routes from the selected aircraft's home base.
   routes() { return routesFrom(this.ac().homeBase, this.era()); }
 
+  // The chosen paint scheme of the selected aircraft (remembered per aircraft), or null.
+  skinId() {
+    const a = this.ac();
+    if (!a?.skins) return null;
+    const id = this.s.skins?.[a.id];
+    return a.skins.some((k) => k.id === id) ? id : a.skins[0].id;
+  }
+
   pick(key, v) {
+    if (key === 'skin') { this.s.skins = { ...this.s.skins, [this.ac().id]: v }; this.s.skin = v; this.changed(true); return; }
     this.s[key] = v;
     this.fixMode();
     let visual = key === 'aircraft' || key === 'time';
@@ -289,6 +303,7 @@ export class Menu {
     this.fixMode();
     if (!this.usable(this.ac())) this.s.aircraft = this.fleet()[0].id;
     this.fixDest();
+    this.s.skin = this.skinId();
     const s = this.s;
     const r = this.root;
     const steps = this.steps();
@@ -305,7 +320,7 @@ export class Menu {
     for (const b of r.querySelectorAll('.eras .mcard')) b.classList.toggle('sel', b.dataset.v === this.era());
     const modes = this.modes().map((m) => m.id);
     for (const b of r.querySelectorAll('[data-step="mode"] .mcard')) { b.classList.toggle('sel', b.dataset.v === s.mode); b.hidden = !modes.includes(b.dataset.v); }
-    for (const b of r.querySelectorAll('.accard')) {
+    for (const b of r.querySelectorAll('.accard[data-id]')) {
       // Every jet is listed; the ones that don't fly this mission are greyed out.
       const acd = AIRCRAFT.find((x) => x.id === b.dataset.id);
       b.hidden = eraOf(acd) !== this.era(); // only the chosen era's aircraft
@@ -335,6 +350,17 @@ export class Menu {
       $('.mcards.dest', r).innerHTML = routes.map((x) => `<button class="mcard" data-v="${x.id}"><div class="micon">${ICON.ferry}</div><b>${baseOf(x.id, this.era()).name}</b><small>${x.km} km</small></button>`).join('');
     }
     for (const b of r.querySelectorAll('.mcards.dest .mcard')) b.classList.toggle('sel', b.dataset.v === s.dest);
+    // Paint schemes of the selected aircraft: its picture in each.
+    if (this.skinKey !== a.id) {
+      this.skinKey = a.id;
+      const base = import.meta.env.BASE_URL;
+      $('.mcards.skins', r).innerHTML = (a.skins || []).map((k) => {
+        const d = withSkin(a, k.id);
+        const layers = [d.sprite, d.elevatorSprite, d.canardSprite].filter(Boolean).map((l) => `<img src="${base}sprites/${l}.png" alt="" />`).join('');
+        return `<button class="mcard accard" data-v="${k.id}"><div class="acimg">${layers}</div><b>${k.name}</b><span class="acrole">${a.name}</span><small>${k.note}</small></button>`;
+      }).join('');
+    }
+    for (const b of r.querySelectorAll('.mcards.skins .mcard')) b.classList.toggle('sel', b.dataset.v === s.skin);
     // The sortie order.
     if (cur.id === 'report') {
       const now = new Date();
@@ -354,6 +380,7 @@ export class Menu {
         row('PILOT', `${a.rankFull} ${name}`.toUpperCase()),
         row('ERA', this.era() === '1965' ? '1965/71 WAR' : 'MODERN DAY PAF'),
         row('AIRCRAFT', a.name.toUpperCase()),
+        a.skins && row('PAINT', a.skins.find((k) => k.id === s.skin).name.toUpperCase()),
         row('MISSION', MODE_NAME[s.mode]),
         s.mode === 'ferry' && route && row('DESTINATION', baseOf(route.id, this.era()).name.toUpperCase()),
         s.mode === 'dogfight' && row('OPPONENT', `${o.name} · ${o.difficulty}`.toUpperCase()),
@@ -537,7 +564,7 @@ export class Result {
     this.onMenu = onMenu;
   }
   show(r, opts, newBest, best) {
-    const a = AIRCRAFT.find((x) => x.id === opts.aircraft) || AIRCRAFT[0];
+    const a = withSkin(AIRCRAFT.find((x) => x.id === opts.aircraft) || AIRCRAFT[0], opts.skin);
     const pilot = `${a.rank} ${(opts.name || 'Shaheen').toUpperCase()}`;
     const strike = r.mode === 'strike';
     const crash = r.grade === 'CRASH';
