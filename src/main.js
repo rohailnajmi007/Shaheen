@@ -78,6 +78,13 @@ const result = new Result(document.getElementById('result'), {
 const briefing = new Briefing(document.getElementById('briefing'), {
   onStart: () => { briefing.hide(); last = performance.now(); },
   onMenu: () => { briefing.hide(); toMenu(); },
+  // Time of day is picked on the briefing (owner 2026-12-04): rebuild the world in it.
+  onTime: (t) => {
+    settings.time = t; saveSettings(settings);
+    flightOpts.time = t;
+    renderer.setupWorld({ bases: flight.bases, themeStops: flight.themeStops, timeId: t });
+    setFilm(flight.data.era === '1965', t === 'dusk' || t === 'night');
+  },
 });
 
 function setupDemo(o) {
@@ -122,7 +129,7 @@ function toMenu(front = false) {
   flight = null;
   mode = 'menu';
   setupDemo(settings);
-  if (front) menu.step = menu.named() ? Math.max(0, menu.steps().findIndex((x) => x.id === 'mode')) : 0; // the mission page (owner 2026-11-21), or the name if none yet
+  if (front) menu.step = Math.max(0, menu.steps().findIndex((x) => x.id === 'track')); // FREE FLIGHT / MISSIONS (owner 2026-12-04), or the name if none yet
   menu.refresh();
   menu.show();
 }
@@ -195,6 +202,7 @@ addEventListener('keydown', (e) => {
   sound.unlock();
   music.start();
   if (briefing.open && e.code === 'Enter' && !briefing.fresh) { e.preventDefault(); briefing.next(); return; }
+  if (briefing.open && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); briefing.cycleTime(e.code === 'ArrowRight' ? 1 : -1); return; }
   if (result.open && e.code === 'Enter') { e.preventDefault(); startFlight(flightOpts); }
   if (e.code === 'F3') { e.preventDefault(); fpsEl.classList.toggle('show'); }
 });

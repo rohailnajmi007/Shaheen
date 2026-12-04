@@ -4,6 +4,7 @@ import { BASES, baseOf, routesFrom, TIMES } from '../data/world.js';
 import { KEY_HELP } from '../input.js';
 import { AAMS } from '../data/combat.js';
 import { OPPONENTS, opponentById, opponentsOf } from '../data/opponents.js';
+import { MISSIONS, missionById } from '../data/missions.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,21 +24,27 @@ export function setBest(s, v) {
   return false;
 }
 
-// Start screen (owner 2026-11-21 revamp): full screen, military report style, one
-// question per page and nothing else on it. NAME (wings appear) -> MISSION (three boxes)
-// -> AIRCRAFT (those that can fly it) -> ROUTE (ferry) / OPPONENT (air to air) -> TIME
-// -> the sortie order (wings, name, aircraft, mission, time) -> FLY.
+// Start screen (owner 2026-11-21 revamp; 2026-12-04: fewer pages): one question per page.
+// NAME (first time only, or CHANGE PILOT) -> FREE FLIGHT or MISSIONS ->
+//   free flight: ERA -> FLIGHT (ferry / air to ground / air to air / Sherdils) -> AIRCRAFT
+//                -> PAINT (J-10C, JF-17) -> DESTINATION (ferry) / OPPONENT (air to air)
+//   missions:    MISSION -> AIRCRAFT (the mission's jets) -> PAINT
+// -> FLY: the briefing (what to do, and the time of day, changed there).
 // Enter = next, Esc = back, left / right = change the choice.
 const STEPS = [
   { id: 'pilot', title: 'Enter your name' },
+  { id: 'track', title: 'Free flight or missions' },
   { id: 'era', title: 'Choose your era' },
-  { id: 'mode', title: 'Choose your mission' },
+  { id: 'mode', title: 'Choose your flight' },
+  { id: 'mission', title: 'Choose your mission' },
   { id: 'aircraft', title: 'Choose your aircraft' },
   { id: 'skin', title: 'Choose your paint scheme' }, // owner 2026-12-04: J-10C and JF-17 only
   { id: 'dest', title: 'Choose your destination' },
   { id: 'opponent', title: 'Choose your opponent' },
-  { id: 'time', title: 'Time of day' },
-  { id: 'report', title: 'Sortie order' },
+];
+const TRACKS = [
+  { id: 'free', label: 'Free flight', note: 'Any jet, any era.' },
+  { id: 'missions', label: 'Missions', note: 'Scramble: run to your jet, intercept, refuel.' },
 ];
 // Simple line icons (stroke = currentColor).
 // Map pin before the home base on the aircraft cards (owner 2026-11-21).
@@ -55,6 +62,10 @@ const ICON = {
 // Eras (owner 2026-11-22: redone): a Sabre (round nose intake) and a modern jet in afterburner.
 ICON['1965'] = '<svg viewBox="0 0 96 64"><path d="M3 26 h11 M1 34 h10 M5 42 h11" opacity="0.5"/><path d="M86 30 L86 38 L72 40.5 L34 40 L20 38.5 L18 33 L22 31.5 L13 13 L20 13 L38 29 L58 28.5 Q65 20 74 27.5 Z" fill="currentColor" stroke="none"/><path d="M60 28.6 Q65 22.5 72 27.4 Z" fill="#000" stroke="none" opacity="0.4"/><path d="M58 37 L42 51 L49 51 L66 38 Z M28 34 L13 34.5 L14 37 L28 36.5 Z" fill="currentColor" stroke="none"/><ellipse cx="86" cy="34" rx="1.6" ry="3.2" fill="#000" stroke="none" opacity="0.7"/></svg>';
 ICON.modern = '<svg viewBox="0 0 96 64"><path d="M18 31.5 L2 34.5 L18 37.5 Z" fill="currentColor" stroke="none" opacity="0.5"/><path d="M93 34 L78 31 Q71 23.5 62 28 L40 29 L32 28.5 L20 10 L15 10 L18 30 L18 38 L40 39 L50 42.5 L66 42.5 L70 38.5 L80 37 Z" fill="currentColor" stroke="none"/><path d="M63 28 Q71 24 77.5 30.8 Z" fill="#000" stroke="none" opacity="0.4"/><path d="M58 38 L38 48 L31 48 L42 38 Z M30 35 L14 34 L14 37 L30 37.5 Z" fill="currentColor" stroke="none"/></svg>';
+// Free flight: a jet over a long dashed line. Missions: a siren with alert rays.
+ICON.free = '<svg viewBox="0 0 96 64"><path d="M6 50 h84" stroke-dasharray="6 5"/><path d="M30 30 l22 0 l9 -8 l4 0 l-5 9 l9 1 l0 3 l-9 1 l5 9 l-4 0 l-9 -8 l-22 0 z" fill="currentColor" stroke="none"/></svg>';
+ICON.missions = '<svg viewBox="0 0 96 64"><path d="M34 46 v-14 a14 14 0 0 1 28 0 v14 z" fill="currentColor" stroke="none"/><path d="M28 52 h40"/><path d="M48 6 v8 M24 14 l6 6 M72 14 l-6 6 M14 32 h8 M74 32 h8"/></svg>';
+ICON.scramble = ICON.missions;
 const TIME_ICON = {
   dawn: '<svg viewBox="0 0 96 64"><path d="M8 48 h80"/><path d="M28 48 a20 20 0 0 1 40 0" fill="none"/><path d="M48 14 v8 M24 24 l5 5 M72 24 l-5 5"/></svg>',
   day: '<svg viewBox="0 0 96 64"><circle cx="48" cy="32" r="12"/><path d="M48 6 v8 M48 50 v8 M22 32 h8 M66 32 h8 M30 14 l5 5 M66 14 l-5 5 M30 50 l5 -5 M66 50 l-5 -5"/></svg>',
@@ -69,10 +80,10 @@ const ERAS = [
 ];
 const eraOf = (a) => a.era || 'modern';
 const MODES = [
-  { id: 'ferry', label: 'Ferry', note: 'Take off from your home base and deliver the jet to another PAF base.' },
-  { id: 'strike', label: 'Air to ground', note: 'Destroy the enemy ground targets past their SAMs, then land.' },
-  { id: 'dogfight', label: 'Air to air', note: 'Intercept the incoming bandits, then land.' },
-  { id: 'display', label: 'Aerobatics: Sherdils', note: 'Fly No. 2 in the Sherdils diamond. Hold your slot, smoke on the call.' },
+  { id: 'ferry', label: 'Ferry', note: 'Fly to another PAF base and land.' },
+  { id: 'strike', label: 'Air to ground', note: 'Destroy ground targets, then land.' },
+  { id: 'dogfight', label: 'Air to air', note: 'Shoot down the bandits, then land.' },
+  { id: 'display', label: 'Aerobatics: Sherdils', note: 'Fly No. 2 in the Sherdils diamond.' },
 ];
 // Name length (owner 2026-11-21): only what fits on the flying name tag (HUD .nameplate:
 // 168 px wide, 10 px padding each side; .tagname 20 px bold, 0.22em spacing plus a
@@ -121,6 +132,17 @@ export class Menu {
             <input class="pname" maxlength="16" placeholder="YOUR NAME" spellcheck="false" autocomplete="off" />
             <div class="nameplate mplate"><div class="rank"></div><img class="wings" src="${wings('white')}" alt="" /><div class="tagname"></div></div>
           </section>
+          <section class="page" data-step="track">
+            <div class="mcards tracks">${TRACKS.map((t) => `
+              <button class="mcard" data-v="${t.id}"><div class="micon">${ICON[t.id]}</div><b>${t.label}</b><small>${t.note}</small></button>`).join('')}
+            </div>
+            <button class="ghost chpilot">Change pilot</button>
+          </section>
+          <section class="page" data-step="mission">
+            <div class="mcards missions">${MISSIONS.map((m) => `
+              <button class="mcard" data-v="${m.id}"><div class="micon">${ICON[m.id] || ICON.missions}</div><b>${m.name}</b><small>${m.ready ? m.note : 'COMING SOON'}</small></button>`).join('')}
+            </div>
+          </section>
           <section class="page" data-step="era">
             <div class="mcards eras">${ERAS.map((e) => `
               <button class="mcard" data-v="${e.id}"><div class="micon">${ICON[e.id]}</div><b>${e.label}</b><small>${e.note}</small></button>`).join('')}
@@ -153,22 +175,6 @@ export class Menu {
               </button>`).join('')}
             </div>
           </section>
-          <section class="page" data-step="time">
-            <div class="mcards times">${Object.entries(TIMES).map(([k, t]) => `
-              <button class="mcard" data-v="${k}"><div class="micon">${TIME_ICON[k] || ''}</div><b>${t.label}</b></button>`).join('')}
-            </div>
-          </section>
-          <section class="page" data-step="report">
-            <div class="order">
-              <div class="odmeta"></div>
-              <div class="stamp"><div class="shead">SORTIE AUTHORISED</div><div class="ssub"></div></div>
-              <div class="obody">
-                <div class="nameplate mplate on"><div class="rank"></div><img class="wings" alt="" /><div class="tagname"></div></div>
-                <div class="drows olog"></div>
-              </div>
-              <div class="osign"><span>AUTHORISED</span><i></i><span>OC FLYING WING</span></div>
-            </div>
-          </section>
         </div>
         <footer class="mfoot">
           <button class="ghost back">Back <kbd>Esc</kbd></button>
@@ -185,7 +191,7 @@ export class Menu {
     });
     for (const b of root.querySelectorAll('.accard')) b.addEventListener('click', () => { if (!b.disabled) this.pick('aircraft', b.dataset.id); });
     for (const b of root.querySelectorAll('.opcard')) b.addEventListener('click', () => this.pick('opponent', b.dataset.id));
-    for (const [sel, key] of [['.eras .mcard', 'era'], ['[data-step="mode"] .mcard', 'mode'], ['.times .mcard', 'time']]) {
+    for (const [sel, key] of [['.eras .mcard', 'era'], ['[data-step="mode"] .mcard', 'mode'], ['.tracks .mcard', 'track'], ['.missions .mcard', 'mission']]) {
       for (const b of root.querySelectorAll(sel)) b.addEventListener('click', () => { if (!b.disabled) this.pick(key, b.dataset.v); });
     }
     // Route boxes depend on the aircraft's home base: rebuilt in refresh().
@@ -194,6 +200,8 @@ export class Menu {
     // Double click / second tap on the chosen box = next.
     root.addEventListener('dblclick', (e) => { if (e.target.closest('.mcard')) this.next(); });
     $('.next', root).addEventListener('click', () => this.next());
+    $('.chpilot', root).addEventListener('click', () => { this.askName = true; this.goId('pilot'); });
+    this.askName = !this.named(); // the name page: first time only (or CHANGE PILOT)
     $('.back', root).addEventListener('click', () => this.back());
     this.keyHandler = (e) => {
       if (!this.root.classList.contains('show')) return;
@@ -215,7 +223,23 @@ export class Menu {
 
   // Steps that apply: destination for a ferry flight, opponent for air to air.
   // Paint scheme only for aircraft that have more than one (skins in src/data/aircraft.js).
-  steps() { return STEPS.filter((st) => !(st.id === 'dest' && this.s.mode !== 'ferry') && !(st.id === 'opponent' && this.s.mode !== 'dogfight') && !(st.id === 'skin' && !this.ac()?.skins)); }
+  steps() {
+    const free = this.track() === 'free';
+    const ready = free || this.mission().ready;
+    return STEPS.filter((st) => ({
+      pilot: this.askName,
+      track: true,
+      era: free, mode: free,
+      mission: !free,
+      aircraft: ready,
+      skin: ready && !!this.ac()?.skins,
+      dest: free && this.s.mode === 'ferry',
+      opponent: free && this.s.mode === 'dogfight',
+    })[st.id]);
+  }
+  track() { return this.s.track === 'missions' ? 'missions' : 'free'; }
+  mission() { return missionById(this.s.mission); }
+  goId(id) { this.go(Math.max(0, this.steps().findIndex((x) => x.id === id))); }
   current() { return this.steps()[Math.min(this.step, this.steps().length - 1)]; }
   named() { return !!(this.s.name || '').trim(); }
 
@@ -226,15 +250,21 @@ export class Menu {
     if (this.current().id === 'pilot') setTimeout(() => $('.pname', this.root).focus(), 0);
   }
   next() {
-    if (this.current().id === 'pilot' && !this.named()) { $('.pname', this.root).focus(); return; }
-    if (this.step >= this.steps().length - 1) { this.fly(); return; }
+    if (this.current().id === 'pilot') {
+      if (!this.named()) { $('.pname', this.root).focus(); return; }
+      this.askName = false; this.goId('track'); return;
+    }
+    if (this.step >= this.steps().length - 1) { if (this.track() === 'free' || this.mission().ready) this.fly(); return; }
     this.go(this.step + 1);
   }
   back() { if (this.step > 0) this.go(this.step - 1); }
 
   // Aircraft of the chosen era that can fly the chosen mission.
   era() { return this.s.era === '1965' ? '1965' : 'modern'; }
-  fleet() { return AIRCRAFT.filter((a) => eraOf(a) === this.era() && modeOk(this.s.mode, a)); }
+  fleet() {
+    if (this.track() === 'missions') return AIRCRAFT.filter((a) => this.mission().aircraft.includes(a.id));
+    return AIRCRAFT.filter((a) => eraOf(a) === this.era() && modeOk(this.s.mode, a));
+  }
   // Missions some aircraft of the chosen era can fly (Sherdils: modern day only).
   modes() { return MODES.filter((m) => AIRCRAFT.some((a) => eraOf(a) === this.era() && modeOk(m.id, a))); }
   fixMode() { if (!this.modes().some((m) => m.id === this.s.mode)) this.s.mode = 'ferry'; }
@@ -249,7 +279,8 @@ export class Menu {
     else if (id === 'era') opts = ERAS.map((e) => e.id);
     else if (id === 'dest') opts = this.routes().map((r) => r.id);
     else if (id === 'opponent') opts = opponentsOf(this.era()).map((o) => o.id);
-    else if (id === 'time') opts = Object.keys(TIMES);
+    else if (id === 'track') opts = TRACKS.map((t) => t.id);
+    else if (id === 'mission') opts = MISSIONS.map((m) => m.id);
     else if (id === 'skin') opts = this.ac().skins.map((k) => k.id);
     else return;
     const i = opts.indexOf(this.s[id]);
@@ -281,7 +312,7 @@ export class Menu {
 
   fly() {
     this.sound.click();
-    this.onFly({ ...this.s });
+    this.onFly({ ...this.s, mode: this.track() === 'missions' ? this.mission().id : this.s.mode });
   }
 
   changed(visual) {
@@ -312,6 +343,8 @@ export class Menu {
     for (const p of r.querySelectorAll('.page')) p.classList.toggle('on', p.dataset.step === cur.id);
     $('.steptitle', r).textContent = cur.title;
     $('.mform', r).textContent = `FORM ${String(this.step + 1).padStart(2, '0')} / ${String(steps.length).padStart(2, '0')}`;
+    for (const b of r.querySelectorAll('.tracks .mcard')) b.classList.toggle('sel', b.dataset.v === this.track());
+    for (const b of r.querySelectorAll('.missions .mcard')) { b.classList.toggle('sel', b.dataset.v === this.mission().id); b.classList.toggle('soon', !missionById(b.dataset.v).ready); }
     const name = (s.name || '').trim().toUpperCase();
     // Name page: the wings appear once there is a name.
     const np = $('[data-step="pilot"] .mplate', r);
@@ -342,7 +375,6 @@ export class Menu {
       }
       b.classList.toggle('sel', b.dataset.id === s.opponent);
     }
-    for (const b of r.querySelectorAll('.times .mcard')) b.classList.toggle('sel', b.dataset.v === s.time);
     const routes = this.routes();
     const rk = routes.map((x) => x.id).join() + this.era();
     if (this.routeKey !== rk) {
@@ -361,38 +393,12 @@ export class Menu {
       }).join('');
     }
     for (const b of r.querySelectorAll('.mcards.skins .mcard')) b.classList.toggle('sel', b.dataset.v === s.skin);
-    // The sortie order.
-    if (cur.id === 'report') {
-      const now = new Date();
-      const p2 = (n) => String(n).padStart(2, '0');
-      const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-      $('.odmeta', r).innerHTML = `<span>SORTIE NO. ${p2(now.getHours())}${p2(now.getMinutes())}/${p2(now.getDate())}</span><span>${p2(now.getDate())} ${months[now.getMonth()]} ${now.getFullYear()}</span>`;
-      $('.ssub', r).textContent = MODE_NAME[s.mode];
-      const op = $('[data-step="report"] .mplate', r);
-      $('.rank', op).textContent = a.rank;
-      $('.wings', op).src = this.wingsSrc(a.rankBadge);
-      $('.tagname', op).textContent = name;
-      const route = routes.find((x) => x.id === s.dest);
-      const o = opponentById(s.opponent, this.era());
-      const best = getBest(s);
-      const row = (k, v) => `<div class="drow"><span>${k}</span><i></i><b>${esc(v)}</b></div>`;
-      $('.olog', r).innerHTML = [
-        row('PILOT', `${a.rankFull} ${name}`.toUpperCase()),
-        row('ERA', this.era() === '1965' ? '1965/71 WAR' : 'MODERN DAY PAF'),
-        row('AIRCRAFT', a.name.toUpperCase()),
-        a.skins && row('PAINT', a.skins.find((k) => k.id === s.skin).name.toUpperCase()),
-        row('MISSION', MODE_NAME[s.mode]),
-        s.mode === 'ferry' && route && row('DESTINATION', baseOf(route.id, this.era()).name.toUpperCase()),
-        s.mode === 'dogfight' && row('OPPONENT', `${o.name} · ${o.difficulty}`.toUpperCase()),
-        row('TIME OF DAY', TIMES[s.time].label.toUpperCase()),
-        best && row('BEST SCORE', String(best)),
-      ].filter(Boolean).join('');
-    }
     const last = this.step >= steps.length - 1;
     const nx = $('.next', r);
-    nx.innerHTML = last ? 'FLY <kbd>Enter</kbd>' : 'Next <kbd>Enter</kbd>';
-    nx.classList.toggle('go', last);
-    nx.disabled = cur.id === 'pilot' && !name;
+    const soon = cur.id === 'mission' && !this.mission().ready;
+    nx.innerHTML = soon ? 'Coming soon' : last ? 'FLY <kbd>Enter</kbd>' : 'Next <kbd>Enter</kbd>';
+    nx.classList.toggle('go', last && !soon);
+    nx.disabled = (cur.id === 'pilot' && !name) || soon;
     $('.back', r).style.visibility = this.step > 0 ? 'visible' : 'hidden';
   }
 
@@ -400,6 +406,7 @@ export class Menu {
     // A saved name from before the limit: trim it to the tag (fonts are loaded by now).
     const fit = fitName(this.s.name || '');
     if (fit !== this.s.name) { this.s.name = fit; $('.pname', this.root).value = fit; saveSettings(this.s); }
+    this.askName = this.askName || !this.named();
     this.root.classList.add('show');
     this.refresh();
     if (this.current().id === 'pilot') setTimeout(() => $('.pname', this.root).focus(), 0);
@@ -457,10 +464,11 @@ export class Pause {
 // Pre-flight pop-up in the debrief's style: the briefing. Enter = start, Esc = back
 // to the menu. The flight waits. (Owner 2026-11-20: no pilot's-notes pages before it.)
 export class Briefing {
-  constructor(root, { onStart, onMenu }) {
+  constructor(root, { onStart, onMenu, onTime }) {
     this.root = root;
     this.onStart = onStart;
     this.onMenu = onMenu;
+    this.onTime = onTime;
     this.shownAt = 0;
   }
 
@@ -474,82 +482,61 @@ export class Briefing {
 
   next() { this.onStart(); }
 
-  // The briefing: short rows in the official format, one line of orders.
-  // The briefing (owner 2026-11-21: simple, report-like, no weapon names, no how-to):
-  // a few short rows, the loadout by kind ("4 GUIDED BOMBS + GUN").
+  // The briefing (owner 2026-12-04: "just tell them what they have to do"): the mission's
+  // name and its orders, a line each, and the time of day, which is chosen here (owner:
+  // "make it clear there's an option to change it"): four boxes, click or left / right.
   renderBrief() {
-    const f = this.f, opts = this.opts, d = f.data;
-    const strike = f.mode === 'strike';
-    const air = f.mode === 'dogfight';
-    const pilot = `${d.rank} ${(opts.name || 'Shaheen').toUpperCase()}`;
-    const row = (k, v) => `<div class="drow"><span>${k}</span><i></i><b>${esc(v)}</b></div>`;
+    const f = this.f, opts = this.opts;
     const dep = f.bases[0];
-    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 'S'}`;
-    let rows, head, sub;
-    const show = f.mode === 'display';
-    if (show) {
-      head = 'AEROBATIC DISPLAY';
-      sub = 'SHERDILS · DIAMOND';
-      rows = [
-        row('VENUE', dep.short),
-        row('FORMATION', '4 SHIP DIAMOND'),
-        row('POSITION', 'SHERDIL 2 · LOW WING'),
-        row('SEQUENCE', f.disp.figures.map((x) => x.name.toUpperCase()).join(' · ')),
-        row('SMOKE', "ON THE LEAD'S CALL"),
-      ];
-    } else if (air) {
-      const df = f.df, o = df.opp;
-      head = 'AIR COMBAT';
-      sub = `${df.total} x ${o.name.toUpperCase()}`;
-      rows = [
-        row('DEPART', dep.short),
-        row('OBJECTIVE', `DESTROY ${plural(df.total, 'BANDIT')}`),
-        row('BANDIT', `${o.name.toUpperCase()} · ${o.difficulty}`),
-        row('LOADOUT', 'GUN'),
-        row('RECOVERY', 'AFTER THE FIGHT'),
-      ];
-    } else if (strike) {
-      const objs = f.objectives;
+    const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+    let head, orders;
+    if (f.mode === 'display') {
+      head = 'Sherdils display';
+      orders = ['Fly No. 2, low in the diamond. Stay in the bracket.', 'Do what the big text at the top tells you: pull, push, smoke on, smoke off.'];
+    } else if (f.mode === 'dogfight') {
+      const df = f.df;
+      head = 'Air to air';
+      orders = [`Take off from ${dep.short}.`, `Shoot down ${n(df.total, df.opp.name)}.`, 'Then land at the base you are sent to.'];
+    } else if (f.mode === 'strike') {
       const sams = f.defences.filter((t) => t.role === 'sam').length;
-      head = 'STRIKE MISSION';
-      sub = plural(objs.length, 'GROUND TARGET');
-      rows = [
-        row('DEPART', dep.short),
-        row('OBJECTIVE', `DESTROY ${plural(objs.length, 'TARGET')}`),
-        row('THREAT', sams ? plural(sams, 'SAM SITE') : 'NONE KNOWN'),
-        row('LOADOUT', `${plural(d.bombCount, (d.weaponLabel || 'weapon').toUpperCase().replace('LASER GUIDED', 'GUIDED').replace('AIR TO GROUND ', ''))}${d.gun ? ' + GUN' : ''}`),
-        row('RECOVERY', 'AFTER THE STRIKE'),
-      ];
+      head = 'Air to ground';
+      orders = [`Take off from ${dep.short}.`, `Destroy ${n(f.objectives.length, 'target')}${sams ? `. Watch for ${n(sams, 'SAM site')}` : ''}.`, 'Then land at the base you are sent to.'];
     } else {
-      const far = f.dest !== f.bases[1] && f.bases.length > 2;
-      head = 'FERRY FLIGHT';
-      sub = `${dep.short} TO ${f.dest.short}`;
-      rows = [
-        row('DEPART', dep.short),
-        row('DESTINATION', f.dest.short),
-        row('DISTANCE', `${Math.round(f.dest.x / 1000)} KM`),
-        far && row('FUEL STOP', `${f.bases[1].short} IF LOW`),
-      ];
+      head = 'Ferry flight';
+      orders = [`Take off from ${dep.short}.`, `Fly to ${f.dest.short} and land there.`];
     }
-    const now = new Date();
-    const ref = `SORTIE ${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
     this.root.innerHTML = `
-      <div class="modal debrief brief ${strike || air ? 'warn' : 'ok'}">
-        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${show ? 'DISPLAY BRIEFING' : strike || air ? 'MISSION BRIEFING' : 'FLIGHT ORDERS'}</span></div>
-        <div class="dmeta"><span>${esc(`${pilot} · ${d.name}`.toUpperCase())}</span><span>${ref}</span></div>
-        <div class="stamp"><div class="shead">${head}</div><div class="ssub">${esc(sub)}</div></div>
-        <div class="drows">${rows.filter(Boolean).join('')}</div>
+      <div class="modal debrief brief ${f.mode === 'strike' || f.mode === 'dogfight' ? 'warn' : 'ok'}">
+        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>BRIEFING</span></div>
+        <div class="stamp"><div class="shead">${esc(head.toUpperCase())}</div></div>
+        <ol class="orders">${orders.map((o) => `<li>${esc(o)}</li>`).join('')}</ol>
+        <div class="btime">
+          <div class="btlab">TIME OF DAY <small>click or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to change</small></div>
+          <div class="btopts">${Object.entries(TIMES).map(([k, t]) => `<button data-t="${k}" class="${k === opts.time ? 'sel' : ''}"><span class="micon">${TIME_ICON[k] || ''}</span>${esc(t.label)}</button>`).join('')}</div>
+        </div>
         <div class="dfoot">
           <div class="mbtns">
-            <button class="go">Start mission <kbd>Enter</kbd></button>
-            <button class="tomenu ghost">Main menu <kbd>Esc</kbd></button>
+            <button class="go">Start <kbd>Enter</kbd></button>
+            <button class="tomenu ghost">Back <kbd>Esc</kbd></button>
           </div>
         </div>
       </div>`;
     $('.go', this.root).onclick = () => this.onStart();
     $('.tomenu', this.root).onclick = () => this.onMenu();
+    for (const b of this.root.querySelectorAll('.btopts button')) b.onclick = () => this.setTime(b.dataset.t);
   }
 
+  // Time of day: left / right steps through them; the world is rebuilt behind the briefing.
+  cycleTime(dir) {
+    const ks = Object.keys(TIMES);
+    this.setTime(ks[(ks.indexOf(this.opts.time) + dir + ks.length) % ks.length]);
+  }
+  setTime(t) {
+    if (t === this.opts.time) return;
+    this.opts.time = t;
+    for (const b of this.root.querySelectorAll('.btopts button')) b.classList.toggle('sel', b.dataset.t === t);
+    this.onTime(t);
+  }
 
   // Ignore the Enter that opened it (menu FLY / Fly again fire on the same key press).
   get fresh() { return performance.now() - this.shownAt < 300; }
@@ -598,42 +585,28 @@ export class Result {
     const dfr = r.dogfight;
     const ds = r.display;
     const pctCls = (p) => (p >= 90 ? 'ok' : p >= 60 ? '' : p >= 40 ? 'warn' : 'bad');
-    const avgOf = (k) => (ds.figures.length ? Math.round(ds.figures.reduce((t, x) => t + x[k], 0) / ds.figures.length) : 0);
+    // Debrief (owner 2026-12-04: simplify, no rounds fired etc.): the outcome rows only.
+    const recovery = row(air || strike ? 'RECOVERY' : 'LANDING', (air || strike) && !crash ? `${r.dest.toUpperCase()} · ${landing}` : landing, crash ? 'bad' : '');
     const rows = show ? [
       ...ds.figures.map((x) => row(x.name.toUpperCase(), `${x.pct}%`, pctCls(x.pct))),
       ds.figures.length < ds.count && row('NOT FLOWN', `${ds.count - ds.figures.length} FIGURE${ds.count - ds.figures.length > 1 ? 'S' : ''}`, 'bad'),
-      ds.figures.length && row('SLOT KEEPING', `${avgOf('slot')}%`),
-      ds.figures.length && row('SMOKE TIMING', `${avgOf('smoke')}%`),
-      row('DISPLAY TIME', `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`),
     ].filter(Boolean).join('') : air ? [
-      row('BANDITS DESTROYED', `${dfr.kills} / ${dfr.total} ${dfr.opponent.toUpperCase()}`, dfr.kills === dfr.total ? 'ok' : dfr.kills ? 'warn' : 'bad'),
-      row('OPPONENT', `${dfr.opponent} · ${dfr.difficulty}`.toUpperCase()),
-      row('HITS ON BANDITS', String(dfr.hits)),
-      r.gun && row('GUN ROUNDS FIRED', `${r.gun.fired} / ${r.gun.total}`),
-      r.countermeasures && (r.countermeasures.evaded || r.countermeasures.used) && row('MISSILES EVADED', `${r.countermeasures.evaded} · ${r.countermeasures.used} FLARES / CHAFF`),
-      row('BATTLE DAMAGE', `${r.damage}%`, r.damage >= 100 ? 'bad' : r.damage >= 50 ? 'warn' : r.damage > 0 ? '' : 'ok'),
-      row('RECOVERY', !crash ? `${r.dest.toUpperCase()} · ${landing}` : landing, crash ? 'bad' : ''),
-      row('FLIGHT TIME', `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`),
-      row('FUEL USED', `${Math.round(r.fuelUsedKg)} KG`),
-    ].filter(Boolean).join('') : [
-      strike && row('TARGETS DESTROYED', `${r.targets.hit} / ${r.targets.total}`, r.targets.hit === r.targets.total ? 'ok' : r.targets.hit ? 'warn' : 'bad'),
-      strike && row('WEAPONS DEPLOYED', `${r.weapons.used} / ${r.weapons.total} ${r.weapons.name}`),
-      strike && row('AIR DEFENCES DESTROYED', `${r.defences.hit} / ${r.defences.total}`, r.defences.hit ? 'ok' : ''),
-      strike && r.gun && row('GUN ROUNDS FIRED', `${r.gun.fired} / ${r.gun.total}`),
-      strike && row('MISSILES EVADED', `${r.countermeasures.evaded} · ${r.countermeasures.used} FLARES / CHAFF`),
-      strike && row('BATTLE DAMAGE', `${r.damage}%`, r.damage >= 100 ? 'bad' : r.damage >= 50 ? 'warn' : r.damage > 0 ? '' : 'ok'),
-      !strike && row('ROUTE', `${r.from} > ${r.dest}`.toUpperCase()),
-      row(strike ? 'RECOVERY' : 'LANDING', strike && !crash ? `${r.dest.toUpperCase()} · ${landing}` : landing, crash ? 'bad' : ''),
-      row('FLIGHT TIME', `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`),
-      row('FUEL USED', `${Math.round(r.fuelUsedKg)} KG`),
-    ].filter(Boolean).join('');
+      row('BANDITS DESTROYED', `${dfr.kills} / ${dfr.total}`, dfr.kills === dfr.total ? 'ok' : dfr.kills ? 'warn' : 'bad'),
+      recovery,
+    ].join('') : strike ? [
+      row('TARGETS DESTROYED', `${r.targets.hit} / ${r.targets.total}`, r.targets.hit === r.targets.total ? 'ok' : r.targets.hit ? 'warn' : 'bad'),
+      recovery,
+    ].join('') : [
+      row('ROUTE', `${r.from} > ${r.dest}`.toUpperCase()),
+      recovery,
+    ].join('');
     this.root.innerHTML = `
       <div class="modal debrief ${tone}">
         <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${show ? 'DISPLAY REPORT' : strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
         <div class="dmeta">${esc(`${pilot} · ${a.name} · ${show ? 'SHERDILS' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
         <div class="stamp"><div class="shead">${head}</div><div class="ssub">${esc(sub)}</div></div>
         <div class="drows">${rows}</div>
-        ${r.reasons.length ? `<ul class="reasons">${r.reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        ${r.reasons.length ? `<ul class="reasons">${r.reasons.slice(0, 2).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
         <div class="dfoot">
           <div class="rscore">SCORE <b>${r.score}</b> ${newBest ? '<span class="nb">NEW BEST</span>' : best ? `<small>BEST ${best}</small>` : ''}</div>
           <div class="mbtns">

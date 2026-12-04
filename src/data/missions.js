@@ -1,0 +1,16 @@
+// Missions (owner 2026-12-04): the MISSIONS side of the start screen (FREE FLIGHT is the
+// ferry / air to ground / air to air / Sherdils flights). Each mission: which jets fly it;
+// ready: false shows the card as COMING SOON (can't be picked yet). No DOM here.
+export const MISSIONS = [
+  {
+    id: 'scramble',
+    name: 'Scramble',
+    note: 'Run to your jet, intercept, refuel from the IL-78, land.',
+    // Owner: only these. F-16s take the IL-78's boom on top of the fuselage; the J-10C and
+    // JF-17 put their probes in its basket.
+    aircraft: ['f16a', 'f16d', 'j10c', 'jf17'],
+    ready: false,
+  },
+];
+
+export const missionById = (id) => MISSIONS.find((m) => m.id === id) || MISSIONS[0];

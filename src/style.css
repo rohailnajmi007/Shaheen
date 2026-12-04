@@ -588,3 +588,23 @@ body.era1965 .w { border-radius: 2px; }
   .debrief .dmeta, .debrief .bnotes { padding: 0 16px; }
   .debrief .mbtns button { padding: 7px 12px; font-size: 12px; }
 }
+
+/* Start screen 2026-12-04: FREE FLIGHT / MISSIONS, CHANGE PILOT, COMING SOON missions. */
+.page[data-step="track"] { display: none; }
+.page[data-step="track"].on { display: grid; justify-items: center; gap: 18px; }
+.mcards.tracks { max-width: 760px; }
+.mcards.missions { grid-template-columns: repeat(auto-fill, minmax(260px, 340px)); justify-content: center; }
+.chpilot { justify-self: center; }
+.mcard.soon { opacity: 0.55; }
+.mcard.soon small { color: #e0b84a; letter-spacing: 0.2em; }
+/* Briefing 2026-12-04: the orders, a line each, and the time of day chosen here. */
+.debrief.brief .orders { margin: 0; padding: 0 22px 0 44px; display: grid; gap: 8px; text-align: left; font-family: Consolas, 'Courier New', monospace; font-size: 15px; color: var(--ink); }
+.debrief.brief .orders li::marker { color: var(--tone); }
+.btime { margin: 4px 22px 0; padding: 12px 14px; border: 1px dashed var(--tone); border-radius: 3px; display: grid; gap: 10px; }
+.btlab { font-size: 13px; letter-spacing: 0.2em; color: var(--tone); display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.btlab small { font-size: 11px; letter-spacing: 0.12em; color: var(--ink-dim); text-transform: uppercase; }
+.btopts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.btopts button { cursor: pointer; display: grid; justify-items: center; gap: 2px; padding: 6px 4px 8px; border: 1px solid #3a3a2a; border-radius: 2px; background: rgba(201,187,127,0.03); color: var(--ink); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.btopts button .micon { width: 54px; height: 36px; }
+.btopts button:hover { background: rgba(201,187,127,0.08); }
+.btopts button.sel { border-color: var(--tone); background: rgba(201,187,127,0.15); box-shadow: 0 0 0 1px var(--tone) inset; }
