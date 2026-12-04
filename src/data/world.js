@@ -86,18 +86,17 @@ export const BASES = {
       { sprite: 'emblem_no11_body', board: 'NO. 11 MR SQN|ARROWS' },
     ],
   },
-  // VIP flying (owner 2026-12-04): every VIP flight starts here. Rawalpindi, the Potohar
-  // plateau and the Margalla hills; the Faisal Mosque in the distance. vipOnly: not a
-  // ferry or recovery base for the other missions. A long runway for the big jets.
-  noorkhan: {
-    id: 'noorkhan', name: 'PAF Base Noor Khan', city: 'Rawalpindi', short: 'NOOR KHAN', vipOnly: true,
-    hangarPlane: 'c130_front_body',
-    runwayM: 1800, hangars: 2, towerM: 28, theme: 'potohar', taxiFromM: 5, holdM: 120,
-    // A line of Hercules on the transport apron (my pick: the only front view of a VIP type).
-    parkedGroups: [{ sprite: 'c130_front_body', from: -70, count: 3, gapM: 44, shelters: false, board: 'NO. 6 ATS|ANTELOPES' }],
-    // The VIP squadron's board just past the Hercules (boards sit at apron[0] + 80).
-    boards: ['NO. 12 VIP SQN|BURQ'], boardColor: '#14305a', boardTrim: '#e8c25a', apron: [20, 20],
-    landmarks: ['faisal_mosque', 'village'],
+  // VIP flying (owner 2026-12-04): every VIP flight starts here. Owner 2026-12-05: in
+  // Rawalpindi, so a busy city round it (theme 'pindi': no trees, buildings instead), the
+  // Margalla hills and the Faisal Mosque behind; no parked jets or squadron boards, just a
+  // WELCOME TO PAF BASE NUR KHAN board in view at the start. vipOnly: not a ferry or
+  // recovery base for the other missions. A long runway for the big jets.
+  nurkhan: {
+    id: 'nurkhan', name: 'PAF Base Nur Khan', city: 'Rawalpindi', short: 'NUR KHAN', vipOnly: true,
+    runwayM: 1800, hangars: 2, towerM: 28, theme: 'pindi', taxiFromM: 5, holdM: 120,
+    boards: [],
+    welcome: ['WELCOME TO PAF BASE NUR KHAN', 'RAWALPINDI'], welcomeX: [62], // between the jet's nose and the holding point, in view at the start
+    landmarks: ['faisal_mosque', 'skyline'],
   },
 };
 
@@ -198,13 +197,13 @@ export function ferryLayout(home) {
 }
 
 // VIP flying (owner 2026-12-04: short flights, any base, the distances telling): from
-// Noor Khan straight to the chosen base, this far (m), nearest first. No stops on the way.
+// Nur Khan straight to the chosen base, this far (m), nearest first. No stops on the way.
 export const VIP_ROUTE_M = { kamra: 8000, risalpur: 11500, mushaf: 16000, shahbaz: 23000, masroor: 29000 };
 
 // Start-screen routes from this home base.
 export function routesFrom(home, era) {
-  if (home === 'noorkhan') {
-    const h = BASES.noorkhan;
+  if (home === 'nurkhan') {
+    const h = BASES.nurkhan;
     return Object.entries(VIP_ROUTE_M).map(([id, m]) => ({ id, label: `${cap(h.short)} → ${cap(BASES[id].short)}`, km: m / 1000, note: ROUTE_NOTE[id] }));
   }
   const h = baseOf(BASES[home] ? home : 'risalpur', era);
@@ -253,14 +252,16 @@ export const THEMES = {
     ground: '#e8edf2', groundDark: '#c3cdd8',
     sea: false, city: false, pines: true,
   },
-  // Rawalpindi (Noor Khan, VIP flying): the Potohar plateau, low ridges and ravines,
-  // the blue-green Margalla hills behind (no snow), scrub and dry fields.
-  potohar: {
+  // Rawalpindi (Nur Khan, VIP flying; owner 2026-12-05: a busy city, no trees): the
+  // blue-grey Margalla hills far behind, a skyline, a sprawl of rooftops on the low rise
+  // (urban: houses in place of bush dots) and streets of buildings in front (in place of
+  // the tree line). trees = the colour of the odd tree among the houses.
+  pindi: {
     mountains: '#6f8597', mountainsHi: 0.3, snow: false,
-    hills: '#8b9466', hillsHi: 0.14,
-    trees: '#3f5530',
-    ground: '#9a9a62', groundDark: '#83854f',
-    sea: false, city: false,
+    hills: '#a59c86', hillsHi: 0.05,
+    trees: '#4a5a36',
+    ground: '#9c9478', groundDark: '#857d64',
+    sea: false, city: true, urban: true,
   },
   // Jacobabad (Shahbaz, owner 2026-11-21): flat Sindh desert, low dunes, palm groves.
   sindh: {

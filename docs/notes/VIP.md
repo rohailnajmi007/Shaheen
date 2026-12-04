@@ -1,10 +1,10 @@
 # VIP flying notes
 
-Owner request 2026-12-04: a new mission, the second on the Missions page. An Air Marshal is on board; fly from **PAF Base Noor Khan** (Rawalpindi) to the base you choose, as smoothly as you can, land softly and arrive in good time. A smooth-flying contest: no sudden climbs or descents, no jerking the aircraft about.
+Owner request 2026-12-04: a new mission, the second on the Missions page. An Air Marshal is on board; fly from **PAF Base Nur Khan** (Rawalpindi) to the base you choose, as smoothly as you can, land softly and arrive in good time. A smooth-flying contest: no sudden climbs or descents, no jerking the aircraft about.
 
 ## Flow
 - Start screen: MISSIONS -> VIP FLYING -> AIRCRAFT (the five VIP jets) -> DESTINATION (`dest: true` on the mission in `src/data/missions.js`). Briefing: route and distance, how to fly smooth, the target time.
-- Every VIP flight starts at Noor Khan (`homeBase: 'noorkhan'`) and goes straight to the chosen base, nothing in between: Kamra 8 km, Risalpur 11.5, Mushaf 16, Shahbaz 23, Masroor 29 (`VIP_ROUTE_M` in `src/data/world.js`; short flights, owner: "not too long"). Scenery blends from Potohar to the destination's theme halfway.
+- Every VIP flight starts at Nur Khan (`homeBase: 'nurkhan'`) and goes straight to the chosen base, nothing in between: Kamra 8 km, Risalpur 11.5, Mushaf 16, Shahbaz 23, Masroor 29 (`VIP_ROUTE_M` in `src/data/world.js`; short flights, owner: "not too long"). Scenery blends from the Rawalpindi city to the destination's theme halfway.
 - Normal taxi, take-off and landing. The flight ends when you stop on the runway; the debrief shows route, VIP comfort, time against the target, landing, and the kind of roughness that cost most.
 
 ## Comfort (`src/data/vip.js`, `src/sim/vip.js`)
@@ -28,6 +28,6 @@ Owner request 2026-12-04: a new mission, the second on the Missions page. An Air
 - Phenom 100 (FLT LT), Falcon 20 (SQN LDR), Gulfstream IV-SP (WG CDR), C-130 Hercules (SQN LDR), Airbus A321 (WG CDR): ranks my picks. Drawn widths 25-59 m (the small jets ~2x like the fighters, the A321 ~1.3x so it fits); the big ones get a wider camera (`camZoom`).
 - Shared (`VIP_COMMON`): T/W about 0.4, slow gentle pitch (pitch rate 9-14 deg/s, pitch acceleration 18-32), soft brakes (0.5) and air brake (0.6) so braking doesn't lurch, flaps and gear with real drag (approaches come down without floating), no G effects, urgent-only instructor lines.
 
-## Noor Khan (`src/data/world.js`)
-- `noorkhan`: 1800 m runway, Potohar theme (olive plateau, blue-grey Margalla hills, no snow), three C-130s (front view) on the apron with the NO. 6 ATS "ANTELOPES" board, NO. 12 VIP SQN "BURQ" board, the Faisal Mosque in the distance (`src/render/landmarks.js`). `vipOnly`: not a ferry or recovery base for the other missions.
+## Nur Khan (`src/data/world.js`)
+- `nurkhan` (owner 2026-12-05: Nur, not Noor): 1800 m runway, theme `pindi`: a busy city (owner: near Rawalpindi), no trees: a skyline, a sprawl of rooftops on the rise (`urban`) and streets of buildings in front (`drawStreet` in `src/render/scenery.js`: plaster blocks, shops and signboards, roof tanks, masts, billboards, the odd mosque), the Margalla hills and the Faisal Mosque behind (`src/render/landmarks.js`). No parked jets, no squadron boards (owner: the C-130 front views looked terrible); a WELCOME TO PAF BASE NUR KHAN board at 62 m, in view at the start. `vipOnly`: not a ferry or recovery base for the other missions.
 - The side view has no turns: "smooth turns" means smooth pitch, power and brakes here.

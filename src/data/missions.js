@@ -12,7 +12,7 @@ export const MISSIONS = [
     ready: true,
   },
   {
-    // Owner 2026-12-04: the second mission. An Air Marshal on board from PAF Base Noor
+    // Owner 2026-12-04: the second mission. An Air Marshal on board from PAF Base Nur
     // Khan to the base you choose (dest: the destination page): smooth and on time.
     id: 'vip',
     name: 'VIP flying',

@@ -7,7 +7,7 @@
 // in (seen on the approach). Kinds come from BASES[id].landmarks (src/data/world.js):
 //   Karachi (Masroor): port_cranes, teen_talwar, bahria_icon, mazar_e_quaid, masjid_e_tooba, skyline
 //   Sargodha plains (Mushaf): fields, orchard (kinnow), banyan, village
-//   Rawalpindi (Noor Khan): faisal_mosque
+//   Rawalpindi (Nur Khan): faisal_mosque
 // Drawn in Godot px (the old 640x360 screen, base on y = 0, growing up), each kind once
 // into an offscreen canvas when the world is set up; frames only drawImage them.
 import { makeCanvas, rng } from './assets.js';
@@ -283,7 +283,7 @@ const DRAW = {
   masjid_e_tooba: tooba, skyline, fields, orchard, banyan, village, faisal_mosque: faisalMosque,
 };
 
-// --- Rawalpindi / Islamabad (PAF Base Noor Khan, VIP flying) ---
+// --- Rawalpindi / Islamabad (PAF Base Nur Khan, VIP flying) ---
 
 // Faisal Mosque: the white tent-shaped prayer hall (concave slopes to a high ridge, a
 // gold finial) on a wide plinth, and four tall pencil minarets, two each side.

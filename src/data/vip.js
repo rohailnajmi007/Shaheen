@@ -1,5 +1,5 @@
 // VIP flying (owner 2026-12-04): a mission. An Air Marshal on board; fly him from PAF Base
-// Noor Khan to the base you choose (VIP_ROUTE_M in src/data/world.js) as smoothly as you
+// Nur Khan to the base you choose (VIP_ROUTE_M in src/data/world.js) as smoothly as you
 // can, and in good time. The comfort bar starts full and drains slowly while you fly
 // rough (src/sim/vip.js); it never refills. Jets: src/data/missions.js. Numbers only.
 //

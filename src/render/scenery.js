@@ -158,9 +158,22 @@ export function buildLayer(slot, themeId, time, res) {
         }
         x.restore();
       }
+      // City (Rawalpindi): the rise covered in a sprawl of small flat-roofed houses.
+      if (th.urban) {
+        const cols = URBAN.colors.map((c) => shade(c, light, time.haze, L.haze));
+        for (let i = 0; i < 1400; i++) {
+          const px = r() * W;
+          const top = H - fbm(ns, (px / W) * 8) * amp - 10 * res;
+          const py = top + Math.pow(r(), 0.8) * (H - top);
+          const w = (3 + r() * 6) * res, h = (2 + r() * 4) * res;
+          x.fillStyle = cols[Math.floor(r() * cols.length)];
+          x.fillRect(px, py - h, w, h);
+          if (time.lights && r() < 0.35) { x.fillStyle = 'rgba(255,210,140,0.85)'; x.fillRect(px + w * 0.4, py - h * 0.6, 1 * res, 1 * res); }
+        }
+      }
       // Fields and bush dots.
       x.fillStyle = shade(th.trees, light, time.haze, L.haze);
-      for (let i = 0; i < 500; i++) {
+      for (let i = 0; i < (th.urban ? 60 : 500); i++) {
         const px = r() * W;
         const top = H - fbm(ns, (px / W) * 8) * amp - 10 * res;
         const py = top + r() * (H - top);
@@ -168,6 +181,9 @@ export function buildLayer(slot, themeId, time, res) {
       }
       bottom = shade(th.hills, light.map((v) => v * 0.85), time.haze, L.haze * 0.6);
     }
+  } else if (slot === 'trees' && th.urban) {
+    drawStreet(x, W, H, res, r, light, time, L.haze);
+    bottom = shade(th.groundDark, light, time.haze, 0.3);
   } else if (slot === 'trees') {
     const dark = shade(th.trees, light.map((v) => v * 0.85), time.haze, L.haze);
     const lit = shade(th.trees, light.map((v) => Math.min(1, v * 1.15)), time.haze, L.haze);
@@ -186,6 +202,55 @@ export function buildLayer(slot, themeId, time, res) {
     bottom = shade(th.groundDark, light, time.haze, 0.3);
   }
   return { canvas: c, bottom, w: W, h: H };
+}
+
+// City streets (Rawalpindi, theme urban; owner 2026-12-05: busy city, no trees): a row of
+// 2-6 storey buildings in plaster colours, window grids, roof water tanks, shop shutters
+// and signboards on the ground floor, now and then a mosque, a mobile mast or a billboard.
+const URBAN = {
+  colors: ['#e4dccb', '#d9c7a7', '#cfb18a', '#efe8dc', '#b9b4aa', '#d8b8a8', '#c9a27a', '#e9e0c0'],
+  signs: ['#c0392b', '#1f6fb2', '#2e8b57', '#e0a21b', '#7b3fa0'],
+};
+function drawStreet(x, W, H, res, r, light, time, haze) {
+  const col = (c, k = 1) => shade(c, light.map((v) => v * k), time.haze, haze);
+  const win = time.lights ? 'rgba(255,214,140,0.95)' : col('#4a5560');
+  for (let px = -10 * res; px < W;) {
+    const w = (22 + r() * 40) * res, floors = 2 + Math.floor(r() * 5), fh = 11 * res, h = floors * fh + 4 * res;
+    const roll = r();
+    if (roll < 0.06) {
+      // Mosque: a white hall, green dome, a minaret.
+      const mw = w * 1.2, mh = 26 * res;
+      x.fillStyle = col('#efede6'); x.fillRect(px, H - mh, mw, mh);
+      x.fillStyle = col('#3d8a5a'); x.beginPath(); x.arc(px + mw / 2, H - mh, mw * 0.28, Math.PI, 0); x.fill();
+      x.fillStyle = col('#efede6'); x.fillRect(px + mw - 5 * res, H - mh - 40 * res, 4 * res, 40 * res);
+      x.beginPath(); x.moveTo(px + mw - 5.5 * res, H - mh - 40 * res); x.lineTo(px + mw - 3 * res, H - mh - 48 * res); x.lineTo(px + mw - 0.5 * res, H - mh - 40 * res); x.fill();
+      px += mw + 3 * res; continue;
+    }
+    const c = URBAN.colors[Math.floor(r() * URBAN.colors.length)];
+    x.fillStyle = col(c); x.fillRect(px, H - h, w, h);
+    x.fillStyle = col(c, 0.82); x.fillRect(px + w - 3 * res, H - h, 3 * res, h); // shaded side
+    x.fillStyle = col(c, 0.9); x.fillRect(px - 1 * res, H - h - 2 * res, w + 2 * res, 2.5 * res); // parapet
+    // Windows on the upper floors.
+    for (let f = 1; f < floors; f++) {
+      const wy = H - (f + 1) * fh + 3 * res;
+      for (let wx = px + 4 * res; wx < px + w - 7 * res; wx += 8 * res) {
+        x.fillStyle = time.lights && r() < 0.5 ? win : col('#4a5560');
+        x.fillRect(wx, wy, 4 * res, 5 * res);
+      }
+    }
+    // Ground floor: shop shutters and a signboard.
+    x.fillStyle = col('#8d8f92'); x.fillRect(px + 2 * res, H - 8 * res, w - 6 * res, 8 * res);
+    x.fillStyle = col(URBAN.signs[Math.floor(r() * URBAN.signs.length)]); x.fillRect(px + 2 * res, H - 12 * res, w - 6 * res, 3.5 * res);
+    // Roof: water tanks, now and then a mast or a billboard.
+    const t = r();
+    if (t < 0.55) { x.fillStyle = col(r() < 0.5 ? '#222428' : '#2d5d8a'); x.fillRect(px + w * 0.25, H - h - 7 * res, 5 * res, 5 * res); }
+    if (t > 0.88) { x.fillStyle = col('#7c7f84'); x.fillRect(px + w * 0.6, H - h - 34 * res, 1.5 * res, 32 * res); x.fillRect(px + w * 0.6 - 3 * res, H - h - 30 * res, 7.5 * res, 1.2 * res); }
+    else if (t > 0.78) {
+      x.fillStyle = col('#55585c'); x.fillRect(px + w * 0.3, H - h - 6 * res, 1.5 * res, 6 * res);
+      x.fillStyle = col(URBAN.signs[Math.floor(r() * URBAN.signs.length)]); x.fillRect(px + w * 0.15, H - h - 16 * res, w * 0.6, 10 * res);
+    }
+    px += w + (r() < 0.2 ? 6 * res : 0.5 * res);
+  }
 }
 
 function drawWindows(x, x0, y0, w, h, res, r, col, density) {
@@ -445,7 +510,7 @@ function welcome(time, R, lines) {
     x.fillStyle = shade('#0b5d2e', time.light); x.fillRect(0, 0, W, 5.6 * R);
     x.fillStyle = shade('#ffffff', time.light); x.fillRect(0, 0, 4 * R, 5.6 * R);
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.font = `700 ${1.5 * R}px "Chakra Petch", sans-serif`; x.fillText(lines[0], W / 2 + 2 * R, 1.9 * R);
+    x.font = `700 ${1.5 * R}px "Chakra Petch", sans-serif`; x.fillText(lines[0], W / 2 + 2 * R, 1.9 * R, W - 5 * R);
     x.fillStyle = shade('#e8c25a', time.light);
     x.font = `600 ${1.1 * R}px "Chakra Petch", sans-serif`; x.fillText(lines[1] || '', W / 2 + 2 * R, 3.9 * R);
     // Star and crescent on the white band.

@@ -70,7 +70,7 @@ out of scope until the owner says otherwise.
   (Karachi); J-10C Kamra (snowy north).
   1965 era (2026-11-22): T-33 Risalpur, F-86 and F-104 Sargodha (Mushaf), F-6 Mauripur (Masroor), B-57 Peshawar (the Kamra
   airfield); bases show 1965 names (`baseOf` in `src/data/world.js`).
-  VIP jets (2026-12-04): Noor Khan (Rawalpindi), the VIP mission's only base of departure.
+  VIP jets (2026-12-04): Nur Khan (Rawalpindi), the VIP mission's only base of departure.
   `homeBase` in `src/data/aircraft.js`. After a mission you land at any other base, at random.
 
 ## Visual style
@@ -99,6 +99,6 @@ permission (owner decides later).
 - `docs/notes/SCRAMBLE.md`: Scramble mission (alert hut, walking pilot, ladder, IL-78
   tanker, boom / probe refuelling, assist)
 - `docs/notes/AEROBATICS.md`: Sherdils display mode (formation, figures, scoring, clear HUD)
-- `docs/notes/VIP.md`: VIP flying mission (Noor Khan, comfort bar, target time, the five VIP jets)
+- `docs/notes/VIP.md`: VIP flying mission (Nur Khan, comfort bar, target time, the five VIP jets)
 - `docs/notes/TECH.md`: stack, project structure, Godot to JS map, rendering,
   performance rules, testing recipes, git, sprite tools

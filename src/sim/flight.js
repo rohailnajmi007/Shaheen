@@ -174,7 +174,7 @@ export class Flight {
         { x: far - 900, theme: this.dest.theme }, { x: far + this.dest.runwayM + 900, theme: this.dest.theme },
       ];
     } else if (this.mode === 'vip') {
-      // Straight from Noor Khan to the chosen base (VIP_ROUTE_M); nothing in between.
+      // Straight from Nur Khan to the chosen base (VIP_ROUTE_M); nothing in between.
       const destId = VIP_ROUTE_M[this.opts.dest] ? this.opts.dest : Object.keys(VIP_ROUTE_M)[0];
       const far = VIP_ROUTE_M[destId];
       this.bases = [{ ...baseOf(home, era), x: 0, visible: true }, { ...baseOf(destId, era), x: far, visible: true }];

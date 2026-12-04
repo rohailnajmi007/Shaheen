@@ -145,7 +145,7 @@ export const COMMON = {
 // VIP flying jets (owner 2026-12-04): shared settings. Flown only in the VIP mission.
 const VIP_COMMON = {
   ...COMMON,
-  era: 'vip', modes: ['vip'], homeBase: 'noorkhan',
+  era: 'vip', modes: ['vip'], homeBase: 'nurkhan',
   gEffects: false, instructorLines: 'minimal',
   afterburnerN: 0, engineSpoolS: 5, idleBurnFraction: 0.15,
   // Soft wheel brakes and air brake: hard braking throws the passengers forward.
@@ -593,7 +593,7 @@ export const AIRCRAFT = [
     countermeasures: 12,
     lights: { navNear: [150, 112], navFar: [165, 108], tail: [6, 66], beacon: [30, 4], landing: [530, 130] },
   },
-  // --- VIP flying (owner 2026-12-04): the VIP mission's own aircraft, flown from Noor Khan
+  // --- VIP flying (owner 2026-12-04): the VIP mission's own aircraft, flown from Nur Khan
   // (src/data/vip.js). era 'vip': listed only for that mission, never in free flight.
   // Owner's art (tools/make_vip_sprites.py): moving tailplane, gear legs that fold (the
   // C-130's wheels slide up into their pods). Slow, gentle pitch (smooth is the point),
