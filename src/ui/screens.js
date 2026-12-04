@@ -48,8 +48,8 @@ const STEPS = [
 ];
 const TRACKS = [
   { id: 'tutorial', label: 'Tutorial', note: 'New? Learn the controls here.' }, // owner 2026-12-04: first
+  { id: 'missions', label: 'Missions', note: 'Scramble: run to your jet, intercept, refuel.' }, // owner 2026-12-04: in the centre
   { id: 'free', label: 'Free flight', note: 'Any jet, any era.' },
-  { id: 'missions', label: 'Missions', note: 'Scramble: run to your jet, intercept, refuel.' },
 ];
 // Simple line icons (stroke = currentColor).
 // Map pin before the home base on the aircraft cards (owner 2026-11-21).
