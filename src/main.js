@@ -152,6 +152,15 @@ function soundFx(f) {
       case 'engineStart': sound.click(); break;
       case 'revealed': sound.chime(true); break;
       case 'refuelDone': sound.chime(true); break;
+      // Scramble.
+      case 'siren': sound.siren(e.s); break;
+      case 'ladderClimb': sound.clank(); break;
+      case 'canopyClose': sound.clunk(); break;
+      case 'ladderAway': sound.clank(); break;
+      case 'tankerCalled': sound.chime(true); break;
+      case 'refuelContact': sound.clunk(); sound.chime(true); break;
+      case 'refuelBounce': sound.clank(); break;
+      case 'refuelDisconnect': sound.clank(); sound.chime(false); break;
       case 'aaaFire': sound.aaaThud(Math.max(0.15, 1 - e.dist / 2500)); break;
       case 'banditGun': sound.aaaThud(Math.max(0.2, 1 - e.dist / 2000)); break;
       case 'banditDown': sound.explosion(0.8); break;

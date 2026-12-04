@@ -286,5 +286,22 @@ export class Sound {
   clank() { this.tone(700, 0.08, 0.12, 'square', 0.6); this.burst({ freq: 3000, type: 'bandpass', q: 2, dur: 0.1, vol: 0.25 }); }
   // Missile lock made: two short soft sine beeps.
   lockBeep() { this.tone(1046, 0.07, 0.035, 'sine'); setTimeout(() => this.tone(1046, 0.09, 0.035, 'sine'), 120); }
+  // Air-raid style siren (scramble): a sawtooth wailing up and down, rounded by a low-pass.
+  siren(dur = 6, vol = 0.12) {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime, wailS = 1.5;
+    const o = this.osc('sawtooth', 380), lp = this.filter('lowpass', 1800);
+    for (let k = 0; k * wailS < dur; k++) {
+      o.frequency.setValueAtTime(380, t + k * wailS);
+      o.frequency.linearRampToValueAtTime(820, t + k * wailS + wailS * 0.6);
+      o.frequency.linearRampToValueAtTime(380, t + (k + 1) * wailS);
+    }
+    const g = this.gain(0, this.fxBus);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.3);
+    g.gain.setValueAtTime(vol, t + dur - 0.6);
+    g.gain.linearRampToValueAtTime(0.001, t + dur);
+    o.connect(lp); lp.connect(g); o.start(t); o.stop(t + dur + 0.05);
+  }
   chime(up = true) { this.tone(up ? 660 : 520, 0.15, 0.08); setTimeout(() => this.tone(up ? 990 : 390, 0.2, 0.08), 110); }
 }
