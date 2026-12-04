@@ -295,6 +295,7 @@ export const AIRCRAFT = [
     countermeasures: 24,
     missile: { rangeMin: 1500, rangeMax: 8000, lockS: 2, dropS: 0.9, burnS: 60, speed: 240, accel: 50, turnDeg: 18,
       loft: 0, loftMax: 0, cruiseAltM: 60, diveM: 900, flame: 0.4, trail: 0.25 },
+    cockpit: [330, 82], refuel: { kind: 'probe', point: [385, 80] }, // scramble: ladder, probe (beside the canopy)
     lights: { navNear: [110, 118], navFar: [120, 115], tail: [20, 75], beacon: [41, 3], landing: [328, 143] },
     // Paint schemes (owner 2026-12-04): only the look changes, everything else is this jet.
     // Each skin's look replaces the sprite fields (texture px of its own art). Art:
@@ -310,6 +311,7 @@ export const AIRCRAFT = [
           ],
           elevatorSprite: 'jf17_grey_elevator', elevatorHinge: [59, 123],
           pivot: [171, 167], nozzle: [4, 105],
+          cockpit: [325, 80], refuel: { kind: 'probe', point: [380, 79] },
           hardpoints: [[178, 134], [189, 136]],
           gunPort: [300, 129],
           lights: { navNear: [167, 110], navFar: [178, 108], tail: [28, 74], beacon: [39, 4], landing: [321, 136] },
@@ -338,6 +340,9 @@ export const AIRCRAFT = [
     aam: { type: 'aim120', count: 4 },
     gun: { name: 'M61A1 20MM', rps: 100, muzzleMs: 1050, dragK: 0.00036, spreadMrad: 4, dmg: 3, rounds: 510, port: [312, 95], tracerEvery: 5 },
     countermeasures: 30,
+    // Scramble (owner 2026-12-04): ladder at the cockpit; the tanker's boom plugs into the
+    // receptacle on top of the fuselage behind the canopy (texture px).
+    cockpit: [325, 82], refuel: { kind: 'boom', point: [245, 76] },
     lights: { navNear: [118, 110], navFar: [128, 107], tail: [23, 72], beacon: [16, 4], landing: [298, 164] },
   },
   {
@@ -368,6 +373,7 @@ export const AIRCRAFT = [
     aam: { type: 'aim120', count: 4 },
     gun: { name: 'M61A1 20MM', rps: 100, muzzleMs: 1050, dragK: 0.00036, spreadMrad: 4, dmg: 3, rounds: 510, port: [300, 100], tracerEvery: 5 },
     countermeasures: 30,
+    cockpit: [330, 84], refuel: { kind: 'boom', point: [235, 78] }, // scramble: ladder, boom receptacle
     lights: { navNear: [118, 110], navFar: [128, 107], tail: [10, 72], beacon: [16, 4], landing: [291, 153] },
   },
   {
@@ -395,6 +401,7 @@ export const AIRCRAFT = [
     aam: { type: 'pl15', count: 4, points: [[222, 134], [250, 137]] },
     gun: { name: 'GSH-23 23MM', rps: 55, muzzleMs: 715, dragK: 0.0004, spreadMrad: 5, dmg: 4, rounds: 200, port: [330, 122], tracerEvery: 4 },
     countermeasures: 30,
+    cockpit: [340, 86], refuel: { kind: 'probe', point: [418, 88] }, // scramble: ladder, probe tip
     lights: { navNear: [85, 125], navFar: [95, 122], tail: [21, 81], beacon: [24, 2], landing: [340, 135] },
     // Paint schemes (owner 2026-12-04): only the look changes (see the JF-17). The camo art
     // has its gear down: legs cut from it fold up (no code-drawn gear: gearX cleared).
@@ -409,6 +416,7 @@ export const AIRCRAFT = [
             { sprite: 'j10c_camo_gear_nose', kind: 'leg', hinge: [316.1, 125.0], deg: 90 },
           ],
           pivot: [175, 168], nozzle: [20, 102],
+          cockpit: [340, 80], refuel: { kind: 'probe', point: [420, 72] },
           aamPoints: [[136, 136], [161, 135]],
           gunPort: [301, 124],
           lights: { navNear: [161, 119], navFar: [170, 116], tail: [15, 76], beacon: [21, 2], landing: [319, 136] },

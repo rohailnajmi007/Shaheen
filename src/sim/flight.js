@@ -8,6 +8,9 @@ import { Dogfight } from './dogfight.js';
 import { Display } from './display.js';
 import { DISPLAY } from '../data/display.js';
 import { opponentById } from '../data/opponents.js';
+import { Scramble } from './scramble.js';
+import { SCRAMBLE } from '../data/scramble.js';
+import { missionById } from '../data/missions.js';
 
 const GRADES = ['PERFECT', 'GOOD', 'FIRM', 'HARD'];
 // Score per bandit shot down, by opponent difficulty.
@@ -53,10 +56,13 @@ export class Flight {
   constructor(opts) {
     this.opts = opts;
     this.data = aircraftById(opts.aircraftId, opts.skin);
-    this.mode = (this.data.modes || ['ferry']).includes(opts.mode) ? opts.mode : 'ferry';
-    this.armed = this.mode === 'strike' || this.mode === 'dogfight'; // gun, damage, eject
+    // Missions (src/data/missions.js) list their own jets; free flight uses the jet's modes.
+    const mission = opts.mode === 'scramble' ? missionById('scramble') : null;
+    this.mode = mission ? (mission.aircraft.includes(this.data.id) ? 'scramble' : 'ferry')
+      : (this.data.modes || ['ferry']).includes(opts.mode) ? opts.mode : 'ferry';
+    this.armed = this.mode === 'strike' || this.mode === 'dogfight' || this.mode === 'scramble'; // gun, damage, eject
     // Air to air: each jet's dogfight power and agility (airCombat in src/data/aircraft.js).
-    if (this.mode === 'dogfight' && this.data.airCombat) this.data = { ...this.data, ...this.data.airCombat };
+    if ((this.mode === 'dogfight' || this.mode === 'scramble') && this.data.airCombat) this.data = { ...this.data, ...this.data.airCombat };
     this.ac = new Aircraft(this.data);
     this.ac.reset(60);
     this.state = 'preflight'; // preflight, flying, rollout, stopover, done
@@ -88,6 +94,15 @@ export class Flight {
     if (this.mode === 'dogfight') {
       this.df = new Dogfight(this, opponentById(opts.opponent, this.data.era));
       this.ac.burnScale = DOGFIGHT.burnScale;
+    }
+    this.scr = null;        // scramble: hut, pilot, ladder, tanker (src/sim/scramble.js)
+    if (this.mode === 'scramble') {
+      const ids = SCRAMBLE.opponents;
+      this.df = new Dogfight(this, opponentById(ids[Math.floor(Math.random() * ids.length)], this.data.era));
+      this.df.total = 2; // one, the tanker, the other
+      this.ac.burnScale = DOGFIGHT.burnScale;
+      this.scr = new Scramble(this);
+      return;
     }
     this.disp = null;       // aerobatic display (Sherdils): the team, figures, scores
     if (this.mode === 'display') {
@@ -121,7 +136,7 @@ export class Flight {
       this.themeStops = [{ x: -1e5, theme: BASES[home].theme }, { x: 1e5, theme: BASES[home].theme }];
       this.lastX = 1e9;
       return;
-    } else if (this.mode === 'dogfight') {
+    } else if (this.mode === 'dogfight' || this.mode === 'scramble') {
       // Take off from home; the landing base (any other base, at random) is placed
       // and shown only when the fight is over (dogfightOver), so it sits ahead of you.
       const others = recoveryBases(home);
@@ -217,6 +232,7 @@ export class Flight {
     if (this.state === 'stopover') return 'REFUEL STOP';
     if (this.state === 'rollout') return 'LANDED';
     if (this.disp) return this.disp.phase;
+    if (this.scr?.phase) return this.scr.phase;
     if (a.onGround && !this.taxi.done) return a.speed > 0.5 ? 'TAXI' : 'PRE-FLIGHT';
     if (a.onGround) return a.speed > 1 ? 'TAKE OFF ROLL' : 'LINED UP';
     if (this.mode === 'strike' && !this.revealed) return a.bombsLeft > 0 ? 'ATTACK RUN' : 'EGRESS';
@@ -237,7 +253,7 @@ export class Flight {
     if (this.state === 'done') return;
     const a = this.ac;
     switch (name) {
-      case 'engine': if (a.shotDown) this.ejectPilot(); else a.toggleEngine(); break; // E = eject once shot down
+      case 'engine': if (a.shotDown) this.ejectPilot(); else if (!this.scr || this.scr.stage === 'go') a.toggleEngine(); break; // E = eject once shot down; scramble: once you're in
       case 'eject': this.bailOut(); break; // touch EJECT button: any time airborne in a strike
       case 'gear': a.toggleGear(); break;
       case 'drop':
@@ -421,6 +437,7 @@ export class Flight {
 
   step(dt, input) {
     if (this.disp) input = this.disp.autoThrottle(input); // display: the game flies your throttle
+    if (this.scr) input = this.scr.filterInput(input, dt); // scramble: walking; refuelling assist
     this.prev = this.snap();
     this.time += dt;
     const a = this.ac;
@@ -440,6 +457,7 @@ export class Flight {
     this.stepEject(dt);
     if (this.armed) this.cb.step(dt, input);
     if (this.df) this.df.step(dt);
+    if (this.scr) this.scr.step(dt);
     if (this.disp) this.disp.step(dt);
     for (const t of this.targets) if (!t.alive) t.deadAt += dt;
     if (this.state === 'done') return;
@@ -470,6 +488,7 @@ export class Flight {
   // On-screen taxi prompt for the HUD: { t: title, s: subline } or null.
   get taxiCue() {
     const tx = this.taxi, a = this.ac;
+    if (this.scr) { const c = this.scr.cue; if (c) return c; if (this.scr.airborneAt != null) return null; }
     if (tx.done) return this.time - tx.doneAt < TAXI.clearedShowS ? { t: 'CLEARED FOR TAKE-OFF', s: 'FULL POWER · PULL UP AT ROTATE SPEED', go: true } : null;
     if (!a.engineOn) return { t: 'START THE ENGINE', s: 'PRESS E' };
     const d = Math.max(0, Math.round(tx.holdX - a.pos.x));
@@ -844,6 +863,7 @@ export class Flight {
         kills: this.df.kills, total: this.df.total, opponent: this.df.opp.name, difficulty: this.df.opp.difficulty,
         hits: this.df.hitsOnBandit, over: this.df.phase === 'over',
       } : null,
+      scramble: this.scr ? { scrambleS: this.scr.scrambleS, refuelled: this.scr.refuelled } : null,
       mode: this.mode,
       from: this.bases[0].short,
       aircraft: this.data.name,
@@ -878,7 +898,10 @@ export class Flight {
     const fuel = Math.round(300 * clamp(1 - r.fuelUsedKg / r.fuelCapKg, 0, 1));
     const tgt = r.targets ? r.targets.hit * 400 : r.dogfight ? r.dogfight.kills * DOGFIGHT_KILL_SCORE[r.dogfight.difficulty] : 0;
     const def = r.defences ? r.defences.hit * 150 : 0;
-    return base + fuel + tgt + def;
+    // Scramble: quick off the ground (under goodS), and refuelled.
+    const S = SCRAMBLE, sc = r.scramble;
+    const scr = sc ? Math.round(Math.max(0, S.goodS - (sc.scrambleS ?? S.goodS)) * S.pointsPerSecond) + (sc.refuelled ? 400 : 0) : 0;
+    return base + fuel + tgt + def + scr;
   }
 
   crash(reason, fpm = -1) {
