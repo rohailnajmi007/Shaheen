@@ -41,6 +41,11 @@ export const DISPLAY = {
     three: { posM: [1.4, 0.9], pitchDeg: 0.8, periodS: [3.1, 4.3, 2.6], lagS: 0.22 },
     four: { posM: [1.6, 0.8], pitchDeg: 0.7, periodS: [4.8, 2.9, 3.4], lagS: 0.3 },
   },
+  // On-screen commands (owner 2026-12-04: big text at the top, not the lead talking in the
+  // corner). nowS: how long a command shows; leadS: count down this many seconds before a
+  // predictable one (3, 2, 1, NOW, with beeps); correctM / clearM: high / low of your slot
+  // (m, in his frame) to show NOSE UP / NOSE DOWN, and to take it away again.
+  cue: { nowS: 2.2, leadS: 3, correctM: 8, clearM: 4 },
   // Lead autopilot gains: level flight (altitude and speed hold) and attitude hold.
   autopilot: { altGain: 0.6, maxVsMs: 12, pitchGain: 2.5, maxLevelRateDeg: 10, holdGain: 3, maxHoldRateDeg: 15, speedGain: 0.03, thrMin: 0.35, thrMax: 0.92 },
   // Camera: fixed zoom on the formation (Z still changes it), centred on it up high;
@@ -60,61 +65,58 @@ export const DISPLAY = {
 //   hold:  hold pitch deg for t seconds
 //   break: the finale: the team splits (No. 3 and 4 fly off), scoring stops
 // thr: throttle (manoeuvres; level segments hold speed). smoke: lead's smoke on / off
-// from this segment. call: the lead's radio call as it starts.
+// from this segment. cue: the big on-screen command as it starts (owner 2026-12-04: written
+// on screen, no radio lines), counted down beforehand when the moment is predictable;
+// keep: what stays on screen while the segment runs.
 export const FIGURES = [
   {
     id: 'arrival', name: 'Arrival', startM: -1700, altM: 70, kt: 300,
-    intro: 'Sherdils, arrival. Lock it in, Two. Tight!',
     segs: [
       { k: 'level', untilX: -700 },
-      { k: 'level', untilX: 700, smoke: true, call: 'Smoke on... NOW!' },
-      { k: 'level', untilX: 1500, smoke: false, call: 'Smoke off. Good.' },
+      { k: 'level', untilX: 700, smoke: true, cue: 'SMOKE ON' },
+      { k: 'level', untilX: 1500, smoke: false, cue: 'SMOKE OFF' },
     ],
   },
   {
     id: 'loop', name: 'Diamond loop', startM: -1600, altM: 80, kt: 320,
-    intro: 'Diamond loop. Full power ready. Stay on me!',
     segs: [
       { k: 'level', untilX: -250 },
-      { k: 'pull', rate: 21, turn: 360, thr: 0.92, smoke: true, call: 'Smoke on, pulling... NOW!' },
-      { k: 'level', altM: 80, t: 2.5 },
-      { k: 'level', altM: 80, t: 2.5, smoke: false, call: 'Smoke off.' },
+      { k: 'pull', rate: 21, turn: 360, thr: 0.92, smoke: true, cue: 'SMOKE ON · PULL UP', keep: 'KEEP PULLING' },
+      { k: 'level', altM: 80, t: 2.5, cue: 'LEVEL OUT' },
+      { k: 'level', altM: 80, t: 2.5, smoke: false, cue: 'SMOKE OFF' },
     ],
   },
   {
     id: 'wave', name: 'Roller coaster', startM: -1500, altM: 110, kt: 300,
-    intro: 'Roller coaster. Push and pull with me. No lag!',
     segs: [
       { k: 'level', untilX: -500 },
-      { k: 'to', pitch: 14, rate: 12, thr: 0.85, smoke: true, call: 'Smoke on, up... NOW!' },
+      { k: 'to', pitch: 14, rate: 12, thr: 0.85, smoke: true, cue: 'SMOKE ON · PULL UP' },
       { k: 'hold', pitch: 14, t: 1.4 },
-      { k: 'to', pitch: -10, rate: -12, call: 'And down!' },
+      { k: 'to', pitch: -10, rate: -12, cue: 'PUSH DOWN' },
       { k: 'hold', pitch: -10, t: 1.6 },
-      { k: 'to', pitch: 12, rate: 12, call: 'Up!' },
+      { k: 'to', pitch: 12, rate: 12, cue: 'PULL UP' },
       { k: 'hold', pitch: 12, t: 1.2 },
-      { k: 'to', pitch: 0, rate: -12 },
-      { k: 'level', altM: null, t: 2.5, smoke: false, call: 'Smoke off.' },
+      { k: 'to', pitch: 0, rate: -12, cue: 'LEVEL OUT' },
+      { k: 'level', altM: null, t: 2.5, smoke: false, cue: 'SMOKE OFF' },
     ],
   },
   {
     id: 'climb', name: 'Climb and push-over', startM: -1500, altM: 80, kt: 320,
-    intro: 'Steep climb, then push over the top. Negative G, stay with me!',
     segs: [
       { k: 'level', untilX: -300 },
-      { k: 'to', pitch: 60, rate: 20, thr: 0.92, smoke: true, call: 'Smoke on, pulling... NOW!' },
-      { k: 'hold', pitch: 60, t: 2.5 },
-      { k: 'to', pitch: 0, rate: -16, call: 'Pushing over... now! Hold it!' },
-      { k: 'level', altM: null, t: 2.5, smoke: false, call: 'Smoke off.' },
+      { k: 'to', pitch: 60, rate: 20, thr: 0.92, smoke: true, cue: 'SMOKE ON · PULL UP' },
+      { k: 'hold', pitch: 60, t: 2.5, keep: 'HOLD THE CLIMB' },
+      { k: 'to', pitch: 0, rate: -16, cue: 'PUSH OVER', keep: 'KEEP PUSHING' },
+      { k: 'level', altM: null, t: 2.5, smoke: false, cue: 'SMOKE OFF' },
     ],
   },
   {
     id: 'burst', name: 'Bomb burst', startM: -1600, altM: 80, kt: 330,
-    intro: 'Bomb burst to finish. Hold it to the vertical, then break on my call!',
     segs: [
       { k: 'level', untilX: -350 },
-      { k: 'to', pitch: 88, rate: 22, thr: 0.92, smoke: true, call: 'Smoke on, pulling up... NOW!' },
-      { k: 'hold', pitch: 88, t: 2.2 },
-      { k: 'break', call: 'BREAK, BREAK, GO!' },
+      { k: 'to', pitch: 88, rate: 22, thr: 0.92, smoke: true, cue: 'SMOKE ON · PULL UP', keep: 'KEEP PULLING' },
+      { k: 'hold', pitch: 88, t: 2.2, keep: 'HOLD VERTICAL' },
+      { k: 'break', cue: 'BREAK!' },
       { k: 'pull', rate: 18, turn: 180 },
       { k: 'level', altM: null, t: 10 },
     ],

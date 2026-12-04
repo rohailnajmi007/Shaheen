@@ -51,6 +51,7 @@ export class Hud {
       <div class="taxicue"><b></b><small></small></div>
       <div class="dispbar"><b></b><small></small></div>
       <div class="dispcard"><b></b><small></small></div>
+      <div class="dispcue"><b></b><small></small></div>
       <canvas class="cue-cv"></canvas>
       <button class="ejectcue">EJECT<small>PRESS E</small></button>
       <div class="card refuel"><label>FUEL TRUCK</label><div class="rbar"><i></i></div></div>
@@ -58,7 +59,7 @@ export class Hud {
       <div class="keys"></div>
       <div class="touch"></div>`;
     this.el = {};
-    for (const k of ['itext', 'phase', 'togo', 'warnings', 'callout', 'weapon', 'refuel', 'keys', 'touch', 'ejectcue', 'tejectbtn', 'instructor', 'wname', 'wstate', 'wsub', 'dispbar', 'dispcard'])
+    for (const k of ['itext', 'phase', 'togo', 'warnings', 'callout', 'weapon', 'refuel', 'keys', 'touch', 'ejectcue', 'tejectbtn', 'instructor', 'wname', 'wstate', 'wsub', 'dispbar', 'dispcard', 'dispcue'])
       this.el[k] = $(`.${k}`, root);
     this.cockpit = new Cockpit($('.cockpit-cv', root));
     this.cue = new ReleaseCue($('.cue-cv', root));
@@ -303,6 +304,15 @@ export class Hud {
     const c = D.card;
     this.cls('dcard', card, 'show', !!c);
     if (c) { this.set('dcT', card.firstElementChild, c.title.toUpperCase()); this.set('dcS', card.lastElementChild, c.sub.toUpperCase()); }
+    // The command, big across the top (owner 2026-12-04: written, not said in the corner).
+    // A new command pops in; its colour says what it is (now / ready / warn / keep).
+    const q = D.cue, el = this.el.dispcue;
+    this.cls('dcue', el, 'show', !!q);
+    if (!q) { this.cache.delete('dcueB'); return; }
+    if (this.cache.get('dcueB') !== q.big) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    this.set('dcueB', el.firstElementChild, q.big);
+    this.set('dcueS', el.lastElementChild, this.touch.on && q.small === 'PRESS SPACE' ? 'TAP SMOKE' : q.small);
+    if (this.cache.get('dcueTone') !== q.tone) { this.cache.set('dcueTone', q.tone); el.dataset.tone = q.tone; }
   }
 
   // Weapon cue lamp in the cockpit panel (took the flap box's place, owner 2026-11-20).

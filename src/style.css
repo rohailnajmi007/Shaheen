@@ -165,9 +165,11 @@ body.era1965 .w { border-radius: 2px; }
 .taxicue.go b { color: #7ee08f; }
 .callout.pop { animation: pop 0.9s ease-out; }
 /* Aerobatics: Sherdils (owner 2026-12-04): a clear screen, instruments only. The radar,
-   weapon card, name tag and touch eject go; the lead's call box, the cockpit panel and
-   warnings stay. Top centre: the figure and slot keeping, small, no card. */
-.dispbar, .dispcard { display: none; }
+   weapon card, name tag, touch eject and the lead's call box go (his commands are written
+   big across the top instead: .dispcue); the cockpit panel and warnings stay. Top centre:
+   the figure and slot keeping, small, no card. */
+.dispbar, .dispcard, .dispcue { display: none; }
+#hud.display .instructor { visibility: hidden; } /* keeps its column: the layout stays put */
 #hud.display .weapon, #hud.display .nameplate, #hud.display .tejectbtn, #hud.display .taxicue { display: none !important; }
 #hud.display .radar { visibility: hidden; } /* keeps its column: the panel stays top right */
 #hud.display .tthr, #hud.display .tthr-lab { display: none; } /* auto-throttle in the display */
@@ -180,7 +182,18 @@ body.era1965 .w { border-radius: 2px; }
 @keyframes dispin { from { opacity: 0; } }
 #hud.display .dispcard b { font-size: 34px; letter-spacing: 0.18em; color: #f1ead2; }
 #hud.display .dispcard small { font-size: 14px; letter-spacing: 0.3em; color: #e0b84a; }
-@media (max-width: 760px) { #hud.display .dispbar { top: auto; bottom: 10px; } #hud.display .dispcard b { font-size: 22px; } }
+#hud.display .dispcue { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); flex-direction: column; align-items: center; gap: 2px; pointer-events: none; white-space: nowrap; text-shadow: 0 2px 10px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.9); }
+#hud.display .dispcue.show { display: flex; }
+#hud.display .dispcue.pop { animation: cuepop 0.35s ease-out; }
+@keyframes cuepop { from { opacity: 0; transform: translateX(-50%) scale(1.25); } }
+#hud.display .dispcue b { font-size: clamp(26px, 3.4vw, 46px); letter-spacing: 0.1em; color: #f1ead2; line-height: 1.05; }
+#hud.display .dispcue small { font-size: clamp(13px, 1.5vw, 18px); letter-spacing: 0.32em; color: #e8e2c8; min-height: 1em; }
+#hud.display .dispcue[data-tone="now"] b { color: #7ee08f; }
+#hud.display .dispcue[data-tone="now"] small { color: #7ee08f; }
+#hud.display .dispcue[data-tone="ready"] b { color: #f2c85a; }
+#hud.display .dispcue[data-tone="warn"] b { color: #ff7a6a; }
+#hud.display .dispcue[data-tone="keep"] b { color: #f1ead2; opacity: 0.85; font-size: clamp(20px, 2.6vw, 34px); }
+@media (max-width: 760px) { #hud.display .dispbar { top: auto; bottom: 10px; } #hud.display .dispcard b { font-size: 22px; } #hud.display .dispcue { top: 48px; } }
 @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -40%) scale(0.8); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60%); } }
 
 

@@ -33,8 +33,25 @@ instruments only, no radar, no lock-on boxes.
   0.8-0.9 m up/down, 0.7-0.8 deg pitch, each at its own rates and random phases), and
   the wingmen follow the lead's pitch changes late (No. 3 0.22 s, No. 4 0.3 s), so in a
   pull the lead starts and they follow.
-- **Smoke**: Space on the lead's call ("Smoke on... NOW!", "Smoke off"). Your smoke is
-  green (K-8 colour 0); lead and No. 4 white, No. 3 green.
+- **Smoke**: Space on the command (SMOKE ON / SMOKE OFF). Your smoke is green (K-8
+  colour 0); lead and No. 4 white, No. 3 green.
+- **Commands written on screen** (owner 2026-12-04, after playing: the lead talking in the
+  corner box was hard to read while flying): no radio lines in the display at all (the
+  instructor box is hidden; `Flight.say` is muted while `disp` runs). Big text across the
+  top centre (`Display.cue`, HUD `.dispcue`), one at a time, in this order:
+  - the command just given (`cue` of the segment, e.g. SMOKE ON · PULL UP, PUSH DOWN,
+    PUSH OVER, LEVEL OUT, SMOKE OFF, BREAK!), green, with NOW, for `cue.nowS` (2.2 s);
+  - the next command counted down, amber, READY · 3 / 2 / 1, when its moment is
+    predictable (a level run to a point, a timed hold), `cue.leadS` (3 s) ahead;
+  - REJOIN (more than `lostM` from the slot for 1.5 s), red;
+  - SMOKE ON / OFF · PRESS SPACE (touch: TAP SMOKE) when your smoke doesn't match his
+    after the grace, red;
+  - NOSE UP / NOSE DOWN · TOO LOW / TOO HIGH when you're more than `cue.correctM` (8 m)
+    off the slot up or down in his frame (clears under `clearM`, 4 m), red. Fore / aft is
+    the auto-throttle's job, so there's no "power" call;
+  - through a long manoeuvre, the segment's `keep` (KEEP PULLING, HOLD THE CLIMB, HOLD
+    VERTICAL, KEEP PUSHING), smaller, white.
+  Beeps: 660 Hz on 3, 2, 1 and 990 Hz on the command (event `cue`).
 - Mid-air: closer than 6 m to the lead = crash. Crossing No. 3 / No. 4 in the side view is
   not a collision (in a real diamond they are off to the side).
 
@@ -56,10 +73,11 @@ instruments only, no radar, no lock-on boxes.
 
 ## Screen
 - `#hud.display` (src/style.css): radar hidden (its column kept, so the panel stays top
-  right), no weapon card, name tag, touch EJECT or taxi cue. Kept: the lead's call box
-  (labelled SHERDIL LEAD, his lines are the instructor's urgent lines), the cockpit panel,
-  warnings. Top centre, no card: figure name and n/5, then SLOT x% (green while in the
-  slot) / SMOKE. Between figures a big card: figure and %, NEXT: figure.
+  right), no weapon card, name tag, touch EJECT, taxi cue or instructor box (hidden, its
+  column kept). Kept: the cockpit panel, warnings. Top centre, no card: figure name and
+  n/5, then SLOT x% (green while in the slot) / SMOKE; under it the big command
+  (`.dispcue`, see "Commands written on screen"). Between figures a big card: figure
+  and %, NEXT: figure.
 - Touch: SMOKE only (lights green while on); no throttle slider.
 - Camera (`DISPLAY.cam`): fixed zoom 0.62 (Z still changes it), centred between you and
   the lead; low down it sinks so the ground stays near the bottom, but the highest jet
@@ -70,12 +88,12 @@ instruments only, no radar, no lock-on boxes.
   Figures are segment lists for the lead's autopilot: `level` (altitude and speed hold
   until x from the show centre or t s), `pull` (pitch rate until turned n deg), `to`
   (rate until a pitch), `hold` (pitch for t s), `break`. Each can switch the lead's smoke
-  and carry his radio call.
+  and carry an on-screen command (`cue`, and `keep` while it runs).
 - `src/sim/display.js` (`Display`): the lead is a normal `Aircraft` on that autopilot,
   so your identical jet can always follow (he flies at most ~22 deg/s and 0.92 throttle;
   you have 30 deg/s and full power). No. 3 and No. 4 are exact points in his frame
-  (`framePoint`) until the break, then fly their own fixed-rate arcs. Scoring, coaching
-  lines (dragging / sliding ahead / high / low / rejoin / smoke), fade and reposition.
+  (`framePoint`) until the break, then fly their own fixed-rate arcs. Scoring, the on-screen
+  command (`cue` getter, countdown beeps), fade and reposition.
 - `Flight`: mode `display` (one base, Risalpur; starts airborne; `finishDisplay` ends it
   with the result after the break), `Flight.disp`. Renderer: `team`, `drawSlotMark`,
   `updateDisplayCam`, team smoke in `emitContinuous`, black fade. Particle pool raised to

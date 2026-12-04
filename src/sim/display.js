@@ -72,9 +72,9 @@ export class Display {
     this.slotSum = 0; this.slotT = 0;
     this.smokeOk = 0; this.smokeT = 0; this.smokeGrace = 0;
     this.lostT = 0;
+    this.cmd = null; this.cmdT = 0; this.tick = null; this.corr = 0;
     this.repoN++;
     this.nextSeg();
-    f.say(fig.intro, true);
   }
 
   nextSeg() {
@@ -93,7 +93,7 @@ export class Display {
     }
     if (s.thr != null) this.thr = s.thr;
     if (s.k === 'break') this.breakUp();
-    if (s.call) this.f.say(s.call, true);
+    if (s.cue) { this.cmd = s.cue; this.cmdT = 0; this.tick = null; this.f.emit('cue', { n: 0 }); }
   }
 
   // Your slot (or No. 3 / No. 4's) in the lead's frame, now.
@@ -227,6 +227,7 @@ export class Display {
     this.err = Math.hypot(a.pos.x - p.x, a.pos.y - p.y);
     if (!this.broken && !this.fadePhase) this.score(dt);
     this.coach(dt);
+    this.countdown(dt);
     this.checkCollision();
     // Figure finished: fade to the next one (or the end of the display).
     if (this.broken) {
@@ -262,31 +263,53 @@ export class Display {
     this.f.emit('figureDone', { pct });
   }
 
-  // The lead's coaching (short, urgent, rate-limited by the key's time slot).
+  // On-screen commands (owner 2026-12-04: big text at the top instead of the lead's radio
+  // calls in the corner). Corrections: which way you are off your slot, in his frame,
+  // with a little hysteresis so the text doesn't flicker (corr: -1 low, 1 high, 0 none).
   coach(dt) {
-    const f = this.f, a = f.ac, S = DISPLAY;
-    if (this.broken || this.fadePhase) return;
-    const slot = Math.floor(f.time / 6);
-    if (this.err > S.lostM) {
-      this.lostT += dt;
-      if (this.lostT > 1.5) f.say('Two, where the h*ll are you?! Rejoin, NOW!', true, `lost${slot}`);
-      return;
-    }
-    this.lostT = 0;
-    if (this.leadSmoke && this.err > S.looseM) {
-      // Which way to go, in his frame: ahead / behind, high / low.
-      const L = this.lead;
-      const dx = a.pos.x - L.pos.x, dy = a.pos.y - L.pos.y;
-      const c = Math.cos(L.pitch), s = Math.sin(L.pitch);
-      const fwd = dx * c + dy * s - S.slots.two[0], up = -dx * s + dy * c - S.slots.two[1];
-      const line = Math.abs(fwd) > Math.abs(up)
-        ? (fwd < 0 ? 'Two, you\'re dragging! Power up!' : 'Two, you\'re sliding ahead! Power off!')
-        : (up > 0 ? 'Two, you\'re high! Ease down!' : 'Two, you\'re low! Up, up!');
-      f.say(line, true, `pos${slot}`);
-    }
-    if (this.smokeGrace <= 0 && !!f.smokeOn !== this.leadSmoke && this.smokeT > 0) {
-      f.say(this.leadSmoke ? 'Two, SMOKE! Space!' : 'Two, smoke OFF!', true, `smk${Math.floor(f.time / 4)}`);
-    }
+    const a = this.f.ac, S = DISPLAY, C = S.cue;
+    this.cmdT += dt;
+    this.lostT = this.err > S.lostM ? this.lostT + dt : 0;
+    const L = this.lead;
+    const c = Math.cos(L.pitch), s = Math.sin(L.pitch);
+    const dx = a.pos.x - L.pos.x, dy = a.pos.y - L.pos.y;
+    const up = -dx * s + dy * c - S.slots.two[1];
+    if (Math.abs(up) > C.correctM) this.corr = Math.sign(up);
+    else if (Math.abs(up) < C.clearM) this.corr = 0;
+  }
+
+  // Seconds until the next segment starts, when that's predictable (distance or time).
+  get toNext() {
+    const s = this.seg, L = this.lead;
+    if (!s) return null;
+    if (s.k === 'level' && s.untilX != null) return (s.untilX - (L.pos.x - this.showX)) / Math.max(L.vel.x, 1);
+    if ((s.k === 'level' || s.k === 'hold') && s.t != null) return s.t - this.segT;
+    return null;
+  }
+
+  // The countdown to the next command: a beep on 3, 2, 1 (the command itself beeps too).
+  countdown() {
+    const next = this.figure.segs[this.si + 1], rem = this.toNext;
+    if (!next?.cue || rem == null || rem > DISPLAY.cue.leadS || this.fadePhase) return;
+    const n = Math.ceil(rem);
+    if (n !== this.tick && n > 0) { this.tick = n; this.f.emit('cue', { n }); }
+  }
+
+  // What the HUD writes big across the top: { big, small, tone } or null.
+  // Order: the command just given, the countdown to the next, rejoin, smoke, high / low,
+  // and what to keep doing through a long manoeuvre.
+  get cue() {
+    if (this.fadePhase || this.over || this.f.ac.crashed) return null;
+    const C = DISPLAY.cue, f = this.f;
+    if (this.cmd && this.cmdT < C.nowS) return { big: this.cmd, small: this.broken ? 'YOUR OWN WAY' : 'NOW', tone: 'now' };
+    if (this.broken) return null;
+    const next = this.figure.segs[this.si + 1], rem = this.toNext;
+    if (next?.cue && rem != null && rem <= C.leadS) return { big: next.cue, small: `READY · ${Math.max(1, Math.ceil(rem))}`, tone: 'ready' };
+    if (this.lostT > 1.5) return { big: 'REJOIN', small: 'FIND THE LEAD', tone: 'warn' };
+    if (this.smokeGrace <= 0 && this.smokeT > 0 && !!f.smokeOn !== this.leadSmoke) return { big: this.leadSmoke ? 'SMOKE ON' : 'SMOKE OFF', small: 'PRESS SPACE', tone: 'warn' };
+    if (this.corr) return { big: this.corr > 0 ? 'NOSE DOWN' : 'NOSE UP', small: this.corr > 0 ? 'TOO HIGH' : 'TOO LOW', tone: 'warn' };
+    if (this.seg?.keep) return { big: this.seg.keep, small: '', tone: 'keep' };
+    return null;
   }
 
   // Too close to the lead: mid-air. (No. 3 and No. 4 are off to the side in a real
