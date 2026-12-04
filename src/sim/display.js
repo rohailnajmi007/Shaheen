@@ -9,6 +9,8 @@ import { DISPLAY, FIGURES, BREAK_PATHS } from '../data/display.js';
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+// Smooth wander in -1..1: two slow sines (period s, phase rad).
+const wander = (t, period, ph) => 0.62 * Math.sin((t / period) * Math.PI * 2 + ph) + 0.38 * Math.sin((t / (period * 0.53)) * Math.PI * 2 + ph * 1.7);
 
 // A point in a jet's own frame (m: x along the nose, y up) in the world.
 export function framePoint(pos, pitch, [lx, ly]) {
@@ -36,6 +38,9 @@ export class Display {
     this.over = false;
     this.lostT = 0;
     this.err = 0;            // your distance from the slot now (m)
+    // Each jet's own wander (drawn only): random phases; wingmen's lagging pitch.
+    this.wob = {};
+    for (const id of ['lead', 'three', 'four']) this.wob[id] = { ph: [0, 1, 2].map(() => Math.random() * Math.PI * 2), lagPitch: 0 };
     this.startFigure(0);
   }
 
@@ -61,6 +66,7 @@ export class Display {
     f.smokeOn = false;
     this.leadSmoke = false;
     this.wing = {};
+    for (const w of Object.values(this.wob)) w.lagPitch = L.pitch;
     this.broken = false;
     this.si = -1;
     this.slotSum = 0; this.slotT = 0;
@@ -102,7 +108,16 @@ export class Display {
     const pitch = p.pitch + wrap(c.pitch - p.pitch) * alpha;
     const pos = { x: l('x'), y: l('y') };
     const base = { gearPos: 0, onGround: false, afterburner: 0, rpm: 1, propAngle: 0, bombsLeft: 0, engineOn: true, mach: 0, vx: l('vx'), vy: l('vy'), elevator: l('elevator') };
-    const out = { lead: { ...base, x: pos.x, y: pos.y, pitch, smoke: this.leadSmoke } };
+    // Imperfect formation (DISPLAY.wobble): each jet drifts a little on its own; the
+    // wingmen hold their slots in the lead's frame as they see it, lagS late.
+    const t = this.f.time, Wb = DISPLAY.wobble;
+    const jiggle = (id, px, py, p, slot) => {
+      const W = Wb[id], ph = this.wob[id].ph;
+      const off = [slot[0] + W.posM[0] * wander(t, W.periodS[0], ph[0]), slot[1] + W.posM[1] * wander(t, W.periodS[1], ph[1])];
+      const q = framePoint({ x: px, y: py }, p, off);
+      return { x: q.x, y: q.y, pitch: p + W.pitchDeg * D2R * wander(t, W.periodS[2], ph[2]) };
+    };
+    const out = { lead: { ...base, ...jiggle('lead', pos.x, pos.y, pitch, [0, 0]), smoke: this.leadSmoke } };
     for (const id of ['three', 'four']) {
       const w = this.wing[id];
       if (w) {
@@ -110,8 +125,8 @@ export class Display {
         const wpitch = wp.pitch + wrap(w.pitch - wp.pitch) * alpha;
         out[id] = { ...base, x: wp.x + (w.x - wp.x) * alpha, y: wp.y + (w.y - wp.y) * alpha, pitch: wpitch, vx: w.vx, vy: w.vy, smoke: true };
       } else {
-        const q = framePoint(pos, pitch, DISPLAY.slots[id]);
-        out[id] = { ...base, x: q.x, y: q.y, pitch, smoke: this.leadSmoke };
+        // Slot placed with the pitch this wingman has reacted to so far (lagPitch).
+        out[id] = { ...base, ...jiggle(id, pos.x, pos.y, this.wob[id].lagPitch, DISPLAY.slots[id]), smoke: this.leadSmoke };
       }
     }
     return out;
@@ -157,6 +172,20 @@ export class Display {
     return { pitch: clamp(stick, -1, 1), throttle: 0, brake: false, gun: false, throttleSet: thr };
   }
 
+  // Auto-throttle (DISPLAY.autoThrottle): your throttle and air brake hold your place
+  // along his line (fore / aft in his frame); the nose is yours. Your own B still brakes.
+  autoThrottle(input) {
+    const a = this.f.ac, L = this.lead, A = DISPLAY.autoThrottle;
+    if (this.broken || this.over || !a.controls) return input;
+    const p = this.slot('two');
+    const c = Math.cos(L.pitch), s = Math.sin(L.pitch);
+    const behind = (p.x - a.pos.x) * c + (p.y - a.pos.y) * s;            // m: + = the slot is ahead of you
+    const falling = (L.vel.x - a.vel.x) * c + (L.vel.y - a.vel.y) * s;   // m/s: + = he's pulling away
+    const thr = clamp(L.throttle + behind * A.gainPerM + falling * A.dampPerMs, 0, 1);
+    const brake = input.brake || (behind < -A.brakeAheadM && falling < 0);
+    return { ...input, throttle: 0, throttleSet: thr, brake };
+  }
+
   // Is the current segment done?
   segDone() {
     const s = this.seg, L = this.lead;
@@ -179,6 +208,10 @@ export class Display {
     this.lead.step(dt, this.autopilot(dt));
     this.lead.events.length = 0;
     this.turned += wrap(this.lead.pitch - before);
+    for (const id of ['three', 'four']) {
+      const w = this.wob[id];
+      w.lagPitch = wrap(w.lagPitch + wrap(this.lead.pitch - w.lagPitch) * (1 - Math.exp(-dt / DISPLAY.wobble[id].lagS)));
+    }
     this.segT += dt;
     if (this.seg && this.segDone()) this.nextSeg();
     // Wingmen after the break.

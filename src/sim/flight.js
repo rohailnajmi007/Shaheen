@@ -419,6 +419,7 @@ export class Flight {
   }
 
   step(dt, input) {
+    if (this.disp) input = this.disp.autoThrottle(input); // display: the game flies your throttle
     this.prev = this.snap();
     this.time += dt;
     const a = this.ac;

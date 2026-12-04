@@ -14,10 +14,11 @@ const PRESS = {
 };
 
 // Only the controls that matter (owner 2026-11-20). Z zoom, H help, M mute, R restart
-// still work. Third field: shown in air-to-ground only.
+// still work. Third field: when it's shown (strike, smoke, aam, armed; manual = not in the
+// Sherdils display, where the throttle and air brake are automatic).
 export const KEY_HELP = [
-  ['↑ / ↓', 'Throttle (hold)'], ['← / →', 'Nose up / down'], ['E', 'Engine · eject when hit'],
-  ['G', 'Gear (flaps follow)'], ['B', 'Brakes / air brake (hold)'],
+  ['↑ / ↓', 'Throttle (hold)', 'manual'], ['← / →', 'Nose up / down'], ['E', 'Engine · eject when hit'],
+  ['G', 'Gear (flaps follow)'], ['B', 'Brakes / air brake (hold)', 'manual'],
   ['Space', 'Fire weapon', 'strike'], ['Space', 'Smoke on / off', 'smoke'], ['Space', 'Fire missile (lock first)', 'aam'], ['V', 'Gun (hold)', 'armed'], ['X', 'Flares + chaff', 'armed'], ['Esc', 'Pause'],
 ];
 

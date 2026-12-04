@@ -108,8 +108,8 @@ export class TouchControls {
     if (a.onGround) return f.state === 'preflight' || !a.engineOn ? ['engine', 'brake'] : ['brake', 'engine'];
     const list = [];
     if (!a.engineOn) list.push('engine');
-    // Aerobatics (owner 2026-12-04): smoke and the air brake, nothing else.
-    if (f.mode === 'display') return [...list, 'smoke', 'brake'];
+    // Aerobatics (owner 2026-12-04): smoke only; throttle and air brake are automatic.
+    if (f.mode === 'display') return [...list, 'smoke'];
     // Air to air (owner 2026-11-21), gear up until the fight is over: gun, and the
     // air brake to make him overshoot. Take-off and landing: the usual buttons.
     if (f.mode === 'dogfight' && !f.revealed && a.gearPos <= 0) return [...list, 'gun', 'flares', 'brake'];

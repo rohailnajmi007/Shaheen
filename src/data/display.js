@@ -16,7 +16,7 @@ export const DISPLAY = {
   youSmokeIdx: 0,           // green (src/data/aircraft.js k8.smoke.colors)
   teamSmoke: { perS: 110, size: 3.2, life: 4.5, grow: 3.5, alpha: 0.85 }, // the AI jets' trails
   // Slot keeping: distance (m) from your slot. Inside tightM = 100%, falling to 0 at looseM.
-  tightM: 5, looseM: 35,
+  tightM: 7, looseM: 45, // owner 2026-12-04: too hard; was 5 / 35
   lostM: 120,               // further than this: "rejoin" calls
   collideM: 6,              // closer than this to the lead (pivots): mid-air
   smokeGraceS: 0.7,         // after the lead switches his smoke, this long to match it
@@ -25,6 +25,22 @@ export const DISPLAY = {
   // Fade between figures: out, black (card shown, team repositioned), in.
   fade: { outS: 0.7, blackS: 1.1, inS: 0.7 },
   endAfterBreakS: 6,        // finale: display over this long after BREAK
+  // Auto-throttle (owner 2026-12-04: managing throttle and pitch together was too hard):
+  // in the display the game flies your throttle and air brake to hold your place along the
+  // lead's line; you fly the nose (high / low). Throttle = his throttle + gainPerM x how far
+  // behind the slot you are + dampPerMs x how fast you're falling back; air brake when you're
+  // more than brakeAheadM ahead and still closing.
+  autoThrottle: { gainPerM: 0.06, dampPerMs: 0.35, brakeAheadM: 6 },
+  // Imperfect formation (owner 2026-12-04: the team looked glued together). Drawn only:
+  // the lead's physics (and so your slot) are untouched. Each jet wanders on its own,
+  // smoothly: up to posM [fore/aft, up/down] m and pitchDeg, at its own slow rates
+  // (periodS); the wingmen follow the lead's pitch changes lagS late, so in a pull you see
+  // the lead start and them follow.
+  wobble: {
+    lead: { posM: [0.5, 0.35], pitchDeg: 0.3, periodS: [5.5, 3.7, 4.6] },
+    three: { posM: [1.4, 0.9], pitchDeg: 0.8, periodS: [3.1, 4.3, 2.6], lagS: 0.22 },
+    four: { posM: [1.6, 0.8], pitchDeg: 0.7, periodS: [4.8, 2.9, 3.4], lagS: 0.3 },
+  },
   // Lead autopilot gains: level flight (altitude and speed hold) and attitude hold.
   autopilot: { altGain: 0.6, maxVsMs: 12, pitchGain: 2.5, maxLevelRateDeg: 10, holdGain: 3, maxHoldRateDeg: 15, speedGain: 0.03, thrMin: 0.35, thrMax: 0.92 },
   // Camera: fixed zoom on the formation (Z still changes it), centred on it up high;

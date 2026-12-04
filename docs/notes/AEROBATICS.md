@@ -21,7 +21,18 @@ instruments only, no radar, no lock-on boxes.
   and the team is put back on the next run-in with you exactly in your slot (old smoke
   cleared).
 - **Hold your slot**: a faint corner-tick bracket turned with the lead marks it (green
-  when you're in it). Throttle and air brake (B) for fore / aft, the nose for high / low.
+  when you're in it). **You fly the nose only** (high / low). **Auto-throttle** (owner
+  2026-12-04, after playing: throttle and pitch together was far too hard): the game sets
+  your throttle and air brake to hold your place along the lead's line
+  (`DISPLAY.autoThrottle`: his throttle + 0.06 per m you're behind + 0.35 per m/s he's
+  pulling away; air brake when more than 6 m ahead and closing). The throttle and B key
+  hints and the touch throttle slider are hidden in this mode; B still works.
+- **Imperfect formation** (owner 2026-12-04: the three looked glued together): drawn
+  only, so your slot and the scoring are untouched. Each jet wanders on its own, slowly
+  (`DISPLAY.wobble`: lead +-0.5 m / 0.35 m / 0.3 deg; No. 3 and 4 +-1.4-1.6 m fore/aft,
+  0.8-0.9 m up/down, 0.7-0.8 deg pitch, each at its own rates and random phases), and
+  the wingmen follow the lead's pitch changes late (No. 3 0.22 s, No. 4 0.3 s), so in a
+  pull the lead starts and they follow.
 - **Smoke**: Space on the lead's call ("Smoke on... NOW!", "Smoke off"). Your smoke is
   green (K-8 colour 0); lead and No. 4 white, No. 3 green.
 - Mid-air: closer than 6 m to the lead = crash. Crossing No. 3 / No. 4 in the side view is
@@ -29,17 +40,19 @@ instruments only, no radar, no lock-on boxes.
 
 ## Scoring
 - Slot keeping counts only while the lead's smoke is on (what the crowd sees): 100% inside
-  `tightM` (5 m) of the slot, falling to 0 at `looseM` (35 m).
+  `tightM` (7 m) of the slot, falling to 0 at `looseM` (45 m) (owner 2026-12-04: too hard;
+  was 5 / 35).
 - Smoke timing: share of the figure your smoke matches his, with `smokeGraceS` (0.7 s)
   after each of his switches.
 - Figure % = 75% slot + 25% smoke. Display score = average % x 20 (max 2000), kept as the
   best score per aircraft and mode.
 - Grades by average: 90+ SHERDIL STANDARD, 75+ DISPLAY READY, 55+ NEEDS PRACTICE,
   else BACK TO THE CIRCUIT. Crash: DISPLAY ABANDONED (MID-AIR COLLISION / AIRCRAFT LOST).
-- Measured headless (bots, keys only): one that copies the lead's attitude 0.2 s late
-  and corrects position scores ~1800-1840 (SHERDIL STANDARD); 0.35 s late ~1740; 0.5 s
-  late ~1500. The loop and bomb burst are the hard figures. Hands off: you drift into the
-  lead in the first loop.
+- Measured headless (bot, nose keys only, auto-throttle, new tolerances): copying the
+  lead's attitude 0.25 s late ~1900 (SHERDIL STANDARD); 0.4 s late ~1880; 0.6 s late
+  ~1700 (DISPLAY READY). The loop and bomb burst are the hard figures. Hands off: no
+  collision any more, ~680 (BACK TO THE CIRCUIT). (Before auto-throttle, with throttle
+  too: 0.2 s ~1840, 0.5 s ~1500, hands off crashed into the lead in the first loop.)
 
 ## Screen
 - `#hud.display` (src/style.css): radar hidden (its column kept, so the panel stays top
@@ -47,7 +60,7 @@ instruments only, no radar, no lock-on boxes.
   (labelled SHERDIL LEAD, his lines are the instructor's urgent lines), the cockpit panel,
   warnings. Top centre, no card: figure name and n/5, then SLOT x% (green while in the
   slot) / SMOKE. Between figures a big card: figure and %, NEXT: figure.
-- Touch: SMOKE (lights green while on) and BRAKE only.
+- Touch: SMOKE only (lights green while on); no throttle slider.
 - Camera (`DISPLAY.cam`): fixed zoom 0.62 (Z still changes it), centred between you and
   the lead; low down it sinks so the ground stays near the bottom, but the highest jet
   stays below `topH` (30%) of the screen, clear of the HUD.

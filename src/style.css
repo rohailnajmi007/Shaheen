@@ -170,6 +170,7 @@ body.era1965 .w { border-radius: 2px; }
 .dispbar, .dispcard { display: none; }
 #hud.display .weapon, #hud.display .nameplate, #hud.display .tejectbtn, #hud.display .taxicue { display: none !important; }
 #hud.display .radar { visibility: hidden; } /* keeps its column: the panel stays top right */
+#hud.display .tthr, #hud.display .tthr-lab { display: none; } /* auto-throttle in the display */
 #hud.display .dispbar { display: flex; position: absolute; top: 18px; left: 50%; transform: translateX(-50%); flex-direction: column; align-items: center; gap: 3px; pointer-events: none; text-shadow: 0 1px 4px rgba(0,0,0,0.7); }
 #hud.display .dispbar b { font-size: 15px; letter-spacing: 0.22em; color: #f1ead2; }
 #hud.display .dispbar small { font-size: 11px; letter-spacing: 0.24em; color: #e8e2c8; opacity: 0.8; }
