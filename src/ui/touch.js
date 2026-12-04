@@ -4,7 +4,10 @@
 //   the middle (up = nose up). Let go and it settles back to the middle.
 // - right: a few round buttons that change with the phase of flight (ground, take-off,
 //   attack, cruise, landing), plus the throttle slider at the right edge.
-// Shown on coarse-pointer (touch) screens, or on any screen with ?touch=1 in the URL.
+// Shown on phones and tablets (a touch screen and no mouse or touchpad), or with ?touch=1
+// in the URL. Owner 2026-12-05: never on a laptop just because it has a touch screen
+// (Windows can report its pointer as coarse): there they appear only once you actually
+// touch the screen, and go again as soon as you press a key or use the mouse.
 
 // Slider feel. stiffness (1/s^2) and damping (1/s) of the spring pulling the handle to
 // the finger; release* = the slower spring back to the middle. damping 2*sqrt(stiffness)
@@ -37,7 +40,8 @@ const BUTTONS = {
   smoke: ['SMOKE', 'smoke', 'act', 'drop'],
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export const isTouch = () => /[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').matches;
+export const isTouch = () => /[?&]touch=1/.test(location.search)
+  || (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
 
 export class TouchControls {
   constructor(root, input) {
@@ -65,13 +69,22 @@ export class TouchControls {
     this.pos = 0; this.vel = 0; this.target = 0; this.held = false; this.halfH = 1;
     this.phase = '';
     this.shown = '';
-    this.on = isTouch();
-    root.classList.toggle('on', this.on);
+    this.setOn(isTouch());
+    // A real touch shows them; a key or the mouse hides them (touch-screen laptops).
+    addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') this.setOn(true); else if (e.pointerType === 'mouse') this.setOn(false); }, true);
+    addEventListener('keydown', () => this.setOn(false), true);
     new ResizeObserver(() => { this.halfH = Math.max(1, (this.track.clientHeight - this.thumb.clientHeight) / 2); }).observe(this.track);
     this.setupSlider();
     this.setupButtons();
     q('.tpause').addEventListener('pointerdown', (e) => { e.preventDefault(); input.press('pause'); });
     this.thr.addEventListener('input', () => { input.touch.throttleSet = this.thr.value / 100; });
+  }
+
+  setOn(on) {
+    if (!on && /[?&]touch=1/.test(location.search)) on = true; // forced on for testing
+    if (on === this.on) return;
+    this.on = on;
+    this.root.classList.toggle('on', on);
   }
 
   setupSlider() {

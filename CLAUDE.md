@@ -55,6 +55,7 @@ out of scope until the owner says otherwise.
 - Layout: `src/sim` (physics, rules), `src/render` (canvas), `src/ui` (HTML HUD,
   menus), `src/data` (numbers), `public/` (static files), `tools/` (Python art
   tools), `docs/` (not part of the build).
+- Touch controls show on phones/tablets only (touch screen, no mouse or touchpad); on a touch-screen laptop only after a real touch, hidden again by any key or the mouse (`isTouch` in `src/ui/touch.js`, owner 2026-12-05).
 - Controls (source of truth: `src/input.js`): Up/Down throttle (hold), Left nose
   up, Right nose down (WASD too), E engine, G gear (flaps follow the gear
   automatically: no flap key), B brake, Space fire weapon, V gun (hold),
