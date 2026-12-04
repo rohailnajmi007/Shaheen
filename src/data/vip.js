@@ -9,23 +9,24 @@
 export const VIP = {
   passenger: 'AIR MARSHAL',
   comfort: {
-    drainPerS: 1.5,
+    // Eased 2026-12-05 (owner: "we can hardly fly without dropping comfort").
+    drainPerS: 1.0,
     maxRough: 4,
     // Felt G (seat axis, smoothed: sim Aircraft.gLoad): free within gFree of 1 G.
-    gFree: 0.3, gStep: 0.25,
+    gFree: 0.45, gStep: 0.3,
     // Fore-aft push (G along the cabin: power, air brake, wheel brakes, steep climb).
-    surgeFree: 0.6, surgeStep: 0.2,
+    surgeFree: 0.8, surgeStep: 0.25,
     // Vertical speed (ft/min).
-    climbFpm: 3500, descentFpm: 2500, fpmStep: 2000,
+    climbFpm: 5000, descentFpm: 3500, fpmStep: 2500,
     // Close to the ground (below lowFt): sink no faster than lowDescentFpm.
-    lowFt: 1500, lowDescentFpm: 1500,
+    lowFt: 1500, lowDescentFpm: 2000,
     // Attitude (deg), and how fast the nose moves (deg/s): jerky = rough.
-    pitchUpDeg: 18, pitchDownDeg: -10, pitchStepDeg: 6,
-    rateFreeDeg: 4, rateStepDeg: 4,
+    pitchUpDeg: 22, pitchDownDeg: -14, pitchStepDeg: 8,
+    rateFreeDeg: 6, rateStepDeg: 5,
     // Flat roughness while it lasts.
     stall: 3, inverted: 4, overspeed: 1,
     // Touchdown: comfort lost by landing grade (PERFECT, GOOD, FIRM, HARD), and a bounce.
-    touchdown: [0, 3, 10, 25], bounce: 8,
+    touchdown: [0, 2, 6, 15], bounce: 5,
     // After a touchdown the jolt is judged by the landing grade, not by G, for this long.
     settleS: 0.8,
     // The card shows a kind of roughness this long after it stops.

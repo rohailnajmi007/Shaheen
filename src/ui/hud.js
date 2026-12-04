@@ -373,11 +373,18 @@ export class Hud {
 
   showMsg(m) {
     const el = this.el.itext;
-    el.textContent = m.text;
+    el.textContent = '';
+    if (m.who) { // owner 2026-12-05: three gold stars over a gold name, the quote under it
+      const who = document.createElement('div');
+      who.className = 'who';
+      who.innerHTML = '<span class="stars">★★★</span>';
+      const nm = document.createElement('span'); nm.textContent = m.who; who.append(nm);
+      el.append(who, m.text);
+    } else el.textContent = m.text;
     this.el.instructor.classList.remove('talk', 'urgent');
     void this.el.instructor.offsetWidth;
     this.el.instructor.classList.add('talk');
-    if (m.urgent) this.el.instructor.classList.add('urgent');
+    if (m.urgent && !m.who) this.el.instructor.classList.add('urgent');
   }
 
   flashCallout(t) {

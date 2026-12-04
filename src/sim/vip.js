@@ -102,7 +102,7 @@ export class Vip {
       if (this.comfort < pct && !this.said.has(k)) { this.said.add(k); this.say(line); }
     }
   }
-  say(line) { this.f.say(`${VIP.passenger}: ${line}`, true); }
+  say(line) { this.f.say(line, true, null, VIP.passenger); }
 
   get pct() { return Math.max(0, Math.round(this.comfort)); }
   get label() { return this.shownWhy ? VIP.labels[this.shownWhy] : null; }

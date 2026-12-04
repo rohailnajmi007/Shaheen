@@ -93,12 +93,11 @@ export const BASES = {
   // recovery base for the other missions. A long runway for the big jets.
   nurkhan: {
     id: 'nurkhan', name: 'PAF Base Nur Khan', city: 'Rawalpindi', short: 'NUR KHAN', vipOnly: true,
-    runwayM: 1800, hangars: 2, towerM: 28, theme: 'pindi', taxiFromM: 5, holdM: 120,
+    hangarPlane: 'c130nk_front_body', // owner 2026-12-05: the C-130s in the hangars, not out in front of the city
+    runwayM: 1800, hangars: 3, towerM: 28, theme: 'pindi', taxiFromM: 5, holdM: 120,
     boards: [],
-    // Owner 2026-12-05: his C-130 front view on the apron (behind you at the start) and his
-    // "HOME OF AIR MOBILITY" wall (the base crest over it) in place of a welcome sign, in
-    // view between your nose and the holding point (tools/make_vip_sprites.py board).
-    parkedGroups: [{ sprite: 'c130nk_front_body', from: -100, count: 3, gapM: 44, shelters: false }],
+    // Owner 2026-12-05: his "HOME OF AIR MOBILITY" wall (the base crest over it) in place of
+    // a welcome sign, in view between your nose and the holding point (tools/make_vip_sprites.py board).
     decor: [{ sprite: 'nurkhan_board_body', x: 76, hM: 9 }],
     landmarks: ['faisal_mosque', 'skyline'],
   },

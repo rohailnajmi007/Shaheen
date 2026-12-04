@@ -237,8 +237,9 @@ export class Flight {
     return this.bases.find((b) => b.visible && x >= b.x && x <= b.x + b.runwayM) || null;
   }
 
-  // Instructor line. urgent lines replace the current one at once.
-  say(text, urgent = false, key = null) {
+  // Instructor line. urgent lines replace the current one at once. who: someone else
+  // speaking (VIP flying: the Air Marshal), shown as a name over the line.
+  say(text, urgent = false, key = null, who = null) {
     if (!urgent && this.data.instructorLines !== 'full') return; // fighters: the minimum
     if (this.disp && !this.disp.over) return; // display: commands are written on screen (Display.cue)
     if (this.tut) return; // tutorial (owner 2026-12-04): only its orders on screen, no talk
@@ -246,7 +247,7 @@ export class Flight {
       if (this.said.has(key)) return;
       this.said.add(key);
     }
-    this.messages.push({ text, urgent, t: this.time });
+    this.messages.push({ text, urgent, who, t: this.time });
   }
 
   emit(type, extra = {}) { this.fx.push({ type, ...extra }); }
@@ -1060,8 +1061,8 @@ export class Flight {
     }
     if (fpm >= 0) r.fpm = fpm;
     r.score = 0;
-    if (this.eject) this.say('She hit the ground. You got out. That\'s what matters, now get it right!', true);
-    else this.say(`You CRASHED my aircraft! ${reason} Again!`, true);
+    // Owner 2026-12-05: a plain line, no telling off.
+    this.say(this.eject ? 'Aircraft lost. You ejected safely.' : `Mission failed. ${reason}`, true);
     this.end(r);
   }
 

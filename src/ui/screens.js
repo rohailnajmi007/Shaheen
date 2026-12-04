@@ -48,7 +48,7 @@ const STEPS = [
 ];
 const TRACKS = [
   { id: 'tutorial', label: 'Tutorial', note: 'New? Learn the controls here.' }, // owner 2026-12-04: first
-  { id: 'missions', label: 'Missions', note: 'Scramble and VIP flying.' }, // owner 2026-12-04: in the centre
+  { id: 'missions', label: 'Missions', note: '' }, // owner 2026-12-04: in the centre
   { id: 'free', label: 'Free flight', note: 'Any jet, any era.' },
 ];
 // Simple line icons (stroke = currentColor).
