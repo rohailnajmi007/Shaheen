@@ -52,8 +52,11 @@ export const SCRAMBLE = {
     personM: 4,             // pilot / crewman height (m, ~2.2x true like the jets)
     doorH: 4.6, window: [1.9, 4.9], // the hut's door height, its window sill and top (m)
     strideM: 2.2,           // one running stride (legs cycle once per 2 strides)
-    pilotSuit: '#5f6b45', pilotHelmet: '#e4e2da', visor: '#202833', glove: '#2c2a26',
-    crewSuit: '#2f4c75', crewVest: '#e3b42e', skin: '#a8724c',
+    // Pilot (owner's reference picture, 2026-12-04): olive suit, bomber jacket, fur collar,
+    // aviators, dark hair, grey-lilac gloves, brown boots, helmet in hand.
+    pilot: { legs: '#6e6a3e', pocket: '#5c5933', top: '#4d5230', band: '#3e4227', collar: '#8f96a3', patch: '#2b2f1e',
+      skin: '#c08a62', hair: '#1c1a19', glasses: '#141414', glove: '#9c93ad', boot: '#5a4632', helmet: '#3d4a6b', visor: '#1b2230' },
+    crew: { legs: '#2f4c75', top: '#2f4c75', band: '#253d5e', vest: '#e3b42e', skin: '#a8724c', muffs: '#d9a52a', glove: '#3a3a36', boot: '#2e2a26' },
     hutWall: '#cdbb93', hutBase: '#a8987a', hutRoof: '#55534d', hutDoor: '#4c5a44', hutWindow: '#2c2e2c', hutLight: '#f3d38a',
     ladder: '#e2b33a', ladderRungM: 0.6,
     camZoom: 2.6,           // zoomed in on the hut and the jet till the ladder is away

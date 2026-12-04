@@ -34,78 +34,113 @@ function buildHut() {
   return { canvas: c, wM: W + over * 2, hM: H + 0.2, over, win: [left + w0, left + w1, sill, top] };
 }
 
-// A person (feet at x, y; face +1 right). Angles are from straight down, + = forward.
+// A person (feet at x, y; face +1 right): filled shapes, not sticks. Angles are from
+// straight down, + = forward. Pilot (owner 2026-12-04, from the owner's reference): olive
+// flight suit, darker bomber jacket with a grey fur collar, aviator sunglasses, dark hair,
+// grey-lilac gloves, brown boots, helmet carried in the near hand. Crewman: blue coverall,
+// hi-vis vest, ear defenders. c / cf: near / far-side colours (already lit).
 function drawPerson(ctx, v, x, y, o) {
-  const H = o.h, f = o.face, S = v.S;
-  const P = (dx, dy) => [v.sx(x + dx * f), v.sy(y + dy)];
+  const H = o.h, f = o.face, S = v.S, c = o.c, cf = o.cf;
+  const P = (q) => [v.sx(x + q[0] * f), v.sy(y + q[1])];
   const dir = (a, len) => [Math.sin(a) * len, -Math.cos(a) * len];
+  const add = (p, d) => [p[0] + d[0], p[1] + d[1]];
   const thigh = 0.25 * H, shin = 0.24 * H, upper = 0.17 * H, fore = 0.16 * H;
   let hip = [0, 0.5 * H], lean = 0;
   const legs = [], arms = [];
   const ph = o.phase || 0;
   if (o.pose === 'sit') {
     hip = [0, 0.28 * H];
-    for (let i = 0; i < 2; i++) legs.push([Math.PI / 2, 0.05]);
-    for (let i = 0; i < 2; i++) arms.push([0.35, 1.3]);
+    for (let i = 0; i < 2; i++) { legs.push([Math.PI / 2, 0.05]); arms.push([0.35, 1.3]); }
   } else if (o.pose === 'run') {
-    lean = 0.18;
+    lean = 0.16;
     for (let i = 0; i < 2; i++) {
-      const p = ph + i * Math.PI;
-      const a = 0.6 * Math.sin(p);
+      const p = ph + i * Math.PI, a = 0.6 * Math.sin(p);
       legs.push([a, a - 0.25 - 1.1 * Math.max(0, Math.cos(p))]);
-      const s = -0.65 * Math.sin(p);
+      const s = -0.6 * Math.sin(p);
       arms.push([s, s + 1.1]);
     }
   } else if (o.pose === 'climb') {
     lean = 0.12;
     for (let i = 0; i < 2; i++) {
-      const p = ph + i * Math.PI;
-      const a = 0.75 + 0.45 * Math.sin(p);
+      const p = ph + i * Math.PI, a = 0.75 + 0.45 * Math.sin(p);
       legs.push([a, a - 1.5]);
       const s = 2.5 + 0.3 * Math.sin(p + Math.PI);
       arms.push([s, s + 0.25]);
     }
   } else if (o.pose === 'carry') {
     for (let i = 0; i < 2; i++) {
-      const p = ph + i * Math.PI;
-      const a = 0.4 * Math.sin(p);
+      const p = ph + i * Math.PI, a = 0.4 * Math.sin(p);
       legs.push([a, a - 0.2 - 0.8 * Math.max(0, Math.cos(p))]);
-      arms.push([0.9, 1.9]); // both hands up at the ladder
+      arms.push([0.9, 1.9]);
     }
   } else {
-    for (let i = 0; i < 2; i++) { legs.push([i ? -0.08 : 0.08, i ? -0.08 : 0.08]); arms.push([0.08, 0.2]); }
+    for (let i = 0; i < 2; i++) { legs.push([i ? -0.06 : 0.06, i ? -0.06 : 0.06]); arms.push([0.06, 0.16]); }
   }
-  // Feet on the ground (running bob): lift / drop the hip so the lowest foot touches.
-  const feet = legs.map(([a, b]) => hip[1] + dir(a, thigh)[1] + dir(b, shin)[1]);
-  if (o.pose !== 'sit' && o.pose !== 'climb') hip = [hip[0], hip[1] - Math.min(...feet)];
-  const sh = [hip[0] + Math.sin(lean) * 0.31 * H, hip[1] + Math.cos(lean) * 0.31 * H];
-  const lw = Math.max(1.5, 0.1 * H * S);
+  // Feet on the ground (running bob).
+  const footY = legs.map(([a, b]) => hip[1] + dir(a, thigh)[1] + dir(b, shin)[1]);
+  if (o.pose !== 'sit' && o.pose !== 'climb') hip = [hip[0], hip[1] - Math.min(...footY) + 0.035 * H];
+  const sh = add(hip, [Math.sin(lean) * 0.3 * H, Math.cos(lean) * 0.3 * H]);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const limb = (from, a, la, b, lb, col, w) => {
-    const k = [from[0] + dir(a, la)[0], from[1] + dir(a, la)[1]];
-    const e = [k[0] + dir(b, lb)[0], k[1] + dir(b, lb)[1]];
-    ctx.strokeStyle = col; ctx.lineWidth = w;
-    ctx.beginPath(); ctx.moveTo(...P(...from)); ctx.lineTo(...P(...k)); ctx.lineTo(...P(...e)); ctx.stroke();
-    return e;
+  const seg = (p, q, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, w * S); ctx.beginPath(); ctx.moveTo(...P(p)); ctx.lineTo(...P(q)); ctx.stroke(); };
+  const dot = (p, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(...P(p), Math.max(0.8, r * S), 0, Math.PI * 2); ctx.fill(); };
+  const leg = ([a, b], k) => {
+    const knee = add(hip, dir(a, thigh)), ank = add(knee, dir(b, shin));
+    seg(hip, knee, 0.085 * H, k.legs);
+    seg(knee, ank, 0.07 * H, k.legs);
+    if (o.pocket) seg(add(hip, dir(a, thigh * 0.35)), add(hip, dir(a, thigh * 0.75)), 0.045 * H, k.pocket); // thigh pocket
+    dot(knee, 0.03 * H, k.pocket || k.legs);                                                                // knee pad
+    // Boot: heel to toe along the ground-ish (forward of the ankle).
+    const toe = add(ank, dir(b + Math.PI / 2, 0.085 * H));
+    seg(add(ank, [0, 0.012 * H]), add(ank, dir(b, -0.03 * H)), 0.075 * H, k.boot);
+    seg(add(ank, dir(b, 0.012 * H)), toe, 0.05 * H, k.boot);
   };
-  // Far side first (darker), then the body, then the near side.
-  limb(hip, legs[1][0], thigh, legs[1][1], shin, o.far, lw);
-  limb(sh, arms[1][0], upper, arms[1][1], fore, o.far, lw * 0.85);
-  ctx.strokeStyle = o.suit; ctx.lineWidth = lw * 1.6;
-  ctx.beginPath(); ctx.moveTo(...P(...hip)); ctx.lineTo(...P(...sh)); ctx.stroke();
-  if (o.vest) { ctx.strokeStyle = o.vest; ctx.lineWidth = lw * 1.65; ctx.beginPath(); ctx.moveTo(...P(hip[0] + (sh[0] - hip[0]) * 0.45, hip[1] + (sh[1] - hip[1]) * 0.45)); ctx.lineTo(...P(...sh)); ctx.stroke(); }
-  limb(hip, legs[0][0], thigh, legs[0][1], shin, o.suit, lw);
-  limb(sh, arms[0][0], upper, arms[0][1], fore, o.suit, lw * 0.85);
-  // Head.
-  const hr = 0.075 * H;
-  const hc = P(sh[0] + Math.sin(lean) * 0.1 * H, sh[1] + 0.1 * H);
-  ctx.fillStyle = o.head;
-  ctx.beginPath(); ctx.arc(hc[0], hc[1], hr * S, 0, Math.PI * 2); ctx.fill();
-  if (o.visor) {
-    ctx.fillStyle = o.visor;
-    ctx.beginPath(); ctx.arc(hc[0], hc[1], hr * S * 0.98, f > 0 ? -0.5 : Math.PI - 0.6, f > 0 ? 0.6 : Math.PI + 0.5); ctx.closePath(); ctx.fill();
+  const arm = ([a, b], k, hold) => {
+    const elb = add(sh, dir(a, upper)), hand = add(elb, dir(b, fore));
+    seg(sh, elb, 0.07 * H, k.top);
+    seg(elb, hand, 0.06 * H, k.top);
+    dot(hand, 0.034 * H, k.glove);
+    if (hold) { // flying helmet by the chin strap
+      const hc = add(hand, [0.01 * H, -0.06 * H]);
+      dot(hc, 0.07 * H, k.helmet);
+      ctx.fillStyle = k.visor;
+      const q = P(hc); ctx.beginPath(); ctx.arc(q[0], q[1], 0.07 * H * S * 0.92, f > 0 ? -0.2 : Math.PI - 0.9, f > 0 ? 0.9 : Math.PI + 0.2); ctx.closePath(); ctx.fill();
+    }
+  };
+  // Far side first, then the body, then the near side.
+  leg(legs[1], cf);
+  arm(arms[1], cf, false);
+  dot(hip, 0.06 * H, c.legs);                                       // seat
+  const waist = add(hip, [Math.sin(lean) * 0.03 * H, 0.03 * H]);
+  seg(waist, sh, 0.15 * H, c.top);                                  // jacket / coverall
+  seg(add(waist, [0, 0.005 * H]), add(waist, [Math.sin(lean) * 0.02 * H, 0.025 * H]), 0.15 * H, c.band); // waistband
+  if (c.vest) seg(add(waist, [Math.sin(lean) * 0.08 * H, 0.08 * H]), add(sh, [0, -0.02 * H]), 0.155 * H, c.vest);
+  if (c.patch) { const pp = add(waist, [Math.sin(lean) * 0.2 * H + 0.04 * H, 0.2 * H]); seg(pp, add(pp, [0.03 * H, 0]), 0.035 * H, c.patch); } // name patch
+  if (c.collar) dot(add(sh, [-0.025 * H, 0.015 * H]), 0.06 * H, c.collar); // fur collar
+  // Head (side view): neck, face, hair over the top and back, sunglasses.
+  const hc = add(sh, [Math.sin(lean) * 0.09 * H + 0.01 * H, 0.095 * H]);
+  seg(sh, hc, 0.045 * H, c.skin);
+  dot(hc, 0.068 * H, c.skin);
+  dot(add(hc, [0.062 * H, -0.004 * H]), 0.015 * H, c.skin);      // nose
+  if (c.hair) {
+    ctx.fillStyle = c.hair;
+    const q = P(hc), r = 0.074 * H * S;
+    ctx.beginPath(); // the back and top of the head (the face stays clear)
+    if (f > 0) ctx.arc(q[0], q[1], r, Math.PI * 0.85, Math.PI * 1.88); else ctx.arc(q[0], q[1], r, -Math.PI * 0.88, Math.PI * 0.15);
+    ctx.closePath(); ctx.fill();
+    dot(add(hc, [0.03 * H, 0.058 * H]), 0.024 * H, c.hair);        // quiff
   }
-  if (o.cap) { ctx.fillStyle = o.cap; ctx.fillRect(hc[0] - hr * S * 0.35, hc[1] - hr * S * 0.5, hr * S * 0.7, hr * S); } // ear defenders
+  if (c.glasses) seg(add(hc, [0.03 * H, 0.012 * H]), add(hc, [0.064 * H, 0.012 * H]), 0.03 * H, c.glasses);
+  if (c.muffs) dot(add(hc, [-0.01 * H, 0]), 0.03 * H, c.muffs);
+  else dot(add(hc, [-0.008 * H, -0.004 * H]), 0.014 * H, c.skin); // ear
+  leg(legs[0], c);
+  arm(arms[0], c, o.helmet && o.pose !== 'climb' && o.pose !== 'sit');
+}
+
+// The two palettes (near, far: darker) of a person, lit by the time of day.
+function personColours(keys, light) {
+  const near = {}, far = {}, dim = light.map((l) => l * 0.7);
+  for (const [k, hex] of Object.entries(keys)) { near[k] = shade(hex, light); far[k] = shade(hex, dim); }
+  return [near, far];
 }
 
 // A ladder: two rails from (x0, y0) to (x1, y1), rungs every ladderRungM.
@@ -192,7 +227,6 @@ export class ScrambleDraw {
     const scr = flight.scr, L = SCRAMBLE.look, light = r.lightBody;
     const lad = scr.ladder, P = scr.pilot, C = scr.crew;
     const col = (hex) => shade(hex, light);
-    const far = (hex) => shade(hex, light.map((l) => l * 0.72));
     const H = L.personM;
     if (v.sx(scr.hutX - 20) < v.W && v.sx(lad.footX + 20) > 0) {
       // Ladder: against the cockpit, carried, or laid down.
@@ -200,12 +234,13 @@ export class ScrambleDraw {
       else if (lad.carried) { const len = Math.hypot(lad.topX - lad.footX, lad.topY), y = 0.6 * H; drawLadder(ctx, v, lad.x - len / 2, y - 0.3, lad.x + len / 2, y + 0.3, col(L.ladder)); }
       else { const len = Math.hypot(lad.topX - lad.footX, lad.topY); drawLadder(ctx, v, lad.x - len / 2, 0.25, lad.x + len / 2, 0.25, col(L.ladder)); }
       // The pilot: behind the window while sitting.
-      const pilot = { h: H, suit: col(L.pilotSuit), far: far(L.pilotSuit), head: col(L.pilotHelmet), visor: col(L.visor) };
+      const [pc, pcf] = personColours(L.pilot, light);
+      const pilot = { h: H, c: pc, cf: pcf, pocket: true, helmet: true };
       if (P.state === 'sit') {
         const w = this.hut.win;
         ctx.save();
         ctx.beginPath(); ctx.rect(v.sx(w[0]), v.sy(w[3]), (w[1] - w[0]) * v.S, (w[3] - w[2]) * v.S); ctx.clip();
-        ctx.globalAlpha = 0.85;
+        ctx.globalAlpha = 0.9;
         drawPerson(ctx, v, (w[0] + w[1]) / 2, 0, { ...pilot, face: 1, pose: 'sit' });
         ctx.restore();
       } else if (P.state !== 'in') {
@@ -214,11 +249,9 @@ export class ScrambleDraw {
         drawPerson(ctx, v, P.x, P.y, { ...pilot, face: P.face, pose, phase });
       }
       // The crewman.
-      {
-        const pose = C.state === 'carry' ? 'carry' : C.walk ? 'run' : 'stand';
-        drawPerson(ctx, v, C.x, 0, { h: H * 0.96, suit: col(L.crewSuit), far: far(L.crewSuit), vest: col(L.crewVest), head: col(L.skin), cap: col(L.crewVest),
-          face: C.face, pose, phase: C.x / (L.strideM * 0.7) * Math.PI });
-      }
+      const [cc, ccf] = personColours(L.crew, light);
+      const pose = C.state === 'carry' ? 'carry' : C.walk ? 'run' : 'stand';
+      drawPerson(ctx, v, C.x, 0, { h: H * 0.96, c: cc, cf: ccf, face: C.face, pose, phase: C.x / (L.strideM * 0.7) * Math.PI });
     }
     this.tankerFront(r, ctx, v, flight, alpha, st);
   }
