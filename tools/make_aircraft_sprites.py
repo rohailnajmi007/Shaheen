@@ -341,8 +341,8 @@ CONFIGS = {
                   "display_width": 46, "gear_regions": [], "prop": None, "points": {}},   # span 11.3 m
     "f6_front": {"src": "docs/reference/f6_front_source.png", "erase": [(680, 0, 800, 48), (0, 338, 800, 398)], "holes": 30,
                  "display_width": 38, "gear_regions": [], "prop": None, "points": {}},    # span 9.0 m
-    "f104_front": {"src": "docs/reference/f104_front_source.png", "erase": [(600, 0, 747, 60), (0, 345, 747, 395)],
-                   "display_width": 32, "gear_regions": [], "prop": None, "points": {}},  # span 7.7 m with tip tanks
+    "f104_front": {"src": "docs/reference/f104_front_source.png", "erase": [(660, 0, 832, 48), (0, 342, 832, 397)],
+                   "display_width": 36, "gear_regions": [], "prop": None, "points": {}},  # span 7.7 m with tip tanks (a little big so it reads)
     "b57_front": {"src": "docs/reference/b57_front_source.png", "erase": [(680, 0, 856, 48), (0, 357, 856, 375)],
                   "display_width": 80, "gear_regions": [], "prop": None, "points": {}},   # span 19.5 m
     "f16_front": {
