@@ -95,6 +95,8 @@ permission (owner decides later).
 - `docs/notes/UI.md`: start screen steps, HUD layout and parts, radar,
   instructor portrait, result screen, saves
 - `docs/notes/COMBAT.md`: air-to-ground mission, bombs, targets, bomb sight
+- `docs/notes/SCRAMBLE.md`: Scramble mission (alert hut, walking pilot, ladder, IL-78
+  tanker, boom / probe refuelling, assist)
 - `docs/notes/AEROBATICS.md`: Sherdils display mode (formation, figures, scoring, clear HUD)
 - `docs/notes/TECH.md`: stack, project structure, Godot to JS map, rendering,
   performance rules, testing recipes, git, sprite tools
