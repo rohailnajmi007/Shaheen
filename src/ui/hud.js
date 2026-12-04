@@ -107,7 +107,8 @@ export class Hud {
     this.cockpit.setAircraft(d);
     this.cue.hide();
     this.cache.clear();
-    this.el.weapon.classList.toggle('show', flight.armed);
+    this.el.weapon.classList.toggle('show', flight.armed || !!flight.vip);
+    this.el.weapon.classList.toggle('vipcard', !!flight.vip);
     this.el.wname.textContent = d.weaponName || '';
     const strike = flight.mode === 'strike';
     // Aerobatics (owner 2026-12-04): a clear screen, instruments only (CSS #hud.display).
@@ -185,6 +186,18 @@ export class Hud {
       this.set('whp', this.el.whp, `${hp}%`, 'width');
       this.cls('whp', this.el.weapon, 'dmg', hp < 60);
       this.cls('whp2', this.el.weapon, 'crit', hp < 30);
+    } else if (f.vip) {
+      // VIP flying: the Air Marshal's comfort (the bar), what's rough right now, the clock.
+      const V = f.vip, pct = V.pct;
+      this.set('wname', this.el.wname, `VIP COMFORT ${pct}%`);
+      this.set('wstate', this.el.wstate, a.crashed ? 'AIRCRAFT LOST' : V.label || 'SMOOTH');
+      this.cls('wstate', this.el.weapon, 'hot', !V.label && !a.crashed);
+      this.cls('wrough', this.el.weapon, 'rough', !!V.label);
+      const t = f.flightTime, clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+      this.set('wsub', this.el.wsub, `TIME ${clock(t)} · TARGET ${clock(V.parS)}`);
+      this.set('whp', this.el.whp, `${pct}%`, 'width');
+      this.cls('whp', this.el.weapon, 'dmg', pct < 60);
+      this.cls('whp2', this.el.weapon, 'crit', pct < 30);
     } else if (f.mode === 'strike') {
       this.set('wname', this.el.wname, `${d.weaponName || 'WEAPON'}  x${a.bombsLeft}`);
       let state = 'EMPTY';

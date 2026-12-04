@@ -142,6 +142,25 @@ export const COMMON = {
   rocket: null,
 };
 
+// VIP flying jets (owner 2026-12-04): shared settings. Flown only in the VIP mission.
+const VIP_COMMON = {
+  ...COMMON,
+  era: 'vip', modes: ['vip'], homeBase: 'noorkhan',
+  gEffects: false, instructorLines: 'minimal',
+  afterburnerN: 0, engineSpoolS: 5, idleBurnFraction: 0.15,
+  // Soft wheel brakes and air brake: hard braking throws the passengers forward.
+  brakeStrength: 0.5, airbrakeDrag: 0.6,
+  // Flaps and gear add real drag, so the approach comes down without floating.
+  flapDrag: [0, 0.2, 0.7], gearDrag: 0.3,
+  maxGroundPitchDeg: 12, tailStrikeDeg: 14, gearTransitS: 4,
+  perfectFpm: 150, goodFpm: 280, firmFpm: 450, hardFpm: 900,
+  serviceCeilingM: 9000, gaugeVsiMaxFpm: 4000,
+  // Camera: the big jets are framed a little wider (x the usual zoom).
+  camZoom: 1,
+  // Prop blur discs drawn over still props in the art (C-130): [{ c: [x, y], r }] texture px.
+  propDiscs: null,
+};
+
 // Start-screen order (owner 2026-11-21): trainers (Mushshak, K-8), then F-7PG, Mirage V, JF-17, F-16A, F-16D, J-10C.
 export const AIRCRAFT = [
   {
@@ -573,6 +592,116 @@ export const AIRCRAFT = [
     gun: null,
     countermeasures: 12,
     lights: { navNear: [150, 112], navFar: [165, 108], tail: [6, 66], beacon: [30, 4], landing: [530, 130] },
+  },
+  // --- VIP flying (owner 2026-12-04): the VIP mission's own aircraft, flown from Noor Khan
+  // (src/data/vip.js). era 'vip': listed only for that mission, never in free flight.
+  // Owner's art (tools/make_vip_sprites.py): moving tailplane, gear legs that fold (the
+  // C-130's wheels slide up into their pods). Slow, gentle pitch (smooth is the point),
+  // soft brakes and air brake (no lurching), no G effects. Ranks: my picks.
+  {
+    ...VIP_COMMON,
+    id: 'phenom',
+    name: 'Phenom 100',
+    role: 'Light VIP jet',
+    rank: 'FLT LT', rankCall: 'Flight Lieutenant', rankFull: 'Flight Lieutenant', rankBadge: 'white',
+    stats: { speed: 0.4, agility: 0.5, difficulty: 0.3 },
+    massKg: 4800, maxThrustN: 19800, dragCoef: 0.47, engineSpoolS: 3,
+    fuelKg: 1300, burnFullKgS: 1.1,
+    stallKt: 90, rotateKt: 105, maxSpeedKt: 400, pitchRateDeg: 14, pitchAccelDeg: 32,
+    cockpitStyle: 'colorGlass',
+    sprite: 'phenom_body', gearTravel: 30,
+    gearParts: [
+      { sprite: 'phenom_gear_nose', kind: 'leg', hinge: [352.7, 106.2], deg: 95 },
+      { sprite: 'phenom_gear_main', kind: 'leg', hinge: [200.3, 109.5], deg: -90 },
+    ],
+    elevatorSprite: 'phenom_elevator', elevatorHinge: [41.8, 3.9], elevatorMaxDeg: 12,
+    pivot: [197, 136], nozzle: [108, 72], flameLength: 0, flameWidth: 12,
+    lights: { navNear: [196, 105], navFar: [206, 101], tail: [1, 5], beacon: [47, 2], landing: [392, 98] },
+  },
+  {
+    ...VIP_COMMON,
+    id: 'falcon20',
+    name: 'Falcon 20',
+    role: 'VIP jet',
+    rank: 'SQN LDR', rankCall: 'Squadron Leader', rankFull: 'Squadron Leader', rankBadge: 'blue',
+    stats: { speed: 0.5, agility: 0.45, difficulty: 0.4 },
+    massKg: 13000, maxThrustN: 48500, dragCoef: 0.87,
+    fuelKg: 4000, burnFullKgS: 3,
+    stallKt: 100, rotateKt: 118, maxSpeedKt: 460, pitchRateDeg: 12, pitchAccelDeg: 28,
+    cockpitStyle: 'analog', camZoom: 0.95,
+    sprite: 'falcon20_body', gearTravel: 32,
+    gearParts: [
+      { sprite: 'falcon20_gear_main', kind: 'leg', hinge: [213.8, 129.0], deg: -90 },
+      { sprite: 'falcon20_gear_nose', kind: 'leg', hinge: [407.6, 128.3], deg: 95 },
+    ],
+    elevatorSprite: 'falcon20_elevator', elevatorHinge: [42.8, 58.4], elevatorMaxDeg: 12,
+    pivot: [214, 168], nozzle: [104, 93], flameLength: 0, flameWidth: 14,
+    lights: { navNear: [276, 123], navFar: [286, 119], tail: [1, 57], beacon: [27, 3], landing: [488, 115] },
+  },
+  {
+    ...VIP_COMMON,
+    id: 'gulfstream',
+    name: 'Gulfstream IV-SP',
+    role: 'VIP jet',
+    rank: 'WG CDR', rankCall: 'Wing Commander', rankFull: 'Wing Commander', rankBadge: 'red',
+    stats: { speed: 0.55, agility: 0.4, difficulty: 0.5 },
+    massKg: 33000, maxThrustN: 129500, dragCoef: 2.02,
+    fuelKg: 10000, burnFullKgS: 7.5,
+    stallKt: 108, rotateKt: 128, maxSpeedKt: 490, pitchRateDeg: 11, pitchAccelDeg: 24,
+    cockpitStyle: 'colorGlass', camZoom: 0.88,
+    sprite: 'gulfstream_body', gearTravel: 36,
+    gearParts: [
+      { sprite: 'gulfstream_gear_nose', kind: 'leg', hinge: [590.1, 141.5], deg: 95 },
+      { sprite: 'gulfstream_gear_main', kind: 'leg', hinge: [296.6, 147.9], deg: -90 },
+    ],
+    elevatorSprite: 'gulfstream_elevator', elevatorHinge: [57.9, 8.8], elevatorMaxDeg: 12,
+    pivot: [293, 187], nozzle: [132, 97], flameLength: 0, flameWidth: 16,
+    lights: { navNear: [295, 142], navFar: [305, 138], tail: [1, 6], beacon: [88, 2], landing: [648, 129] },
+  },
+  {
+    ...VIP_COMMON,
+    id: 'c130',
+    name: 'C-130 Hercules',
+    role: 'Transport',
+    rank: 'SQN LDR', rankCall: 'Squadron Leader', rankFull: 'Squadron Leader', rankBadge: 'blue',
+    stats: { speed: 0.3, agility: 0.35, difficulty: 0.45 },
+    // Four turboprops: strong pull at low speed that fades with speed (thrustZeroSpeedKt).
+    massKg: 70000, maxThrustN: 343000, thrustZeroSpeedKt: 430, dragCoef: 4.16, engineSpoolS: 4,
+    hasPropeller: true, sound: 'prop',
+    fuelKg: 9000, burnFullKgS: 7,
+    stallKt: 90, rotateKt: 105, maxSpeedKt: 320, pitchRateDeg: 10, pitchAccelDeg: 20,
+    cockpitStyle: 'analog', camZoom: 0.82,
+    sprite: 'c130_body', gearTravel: 32,
+    // The wheels slide straight up into the fuselage and the gear pods.
+    gearParts: [
+      { sprite: 'c130_gear_nose', kind: 'leg', hinge: [667.8, 278.8], slide: 32.5 },
+      { sprite: 'c130_gear_main', kind: 'leg', hinge: [408.8, 278.8], slide: 31.4 },
+    ],
+    elevatorSprite: 'c130_elevator', elevatorHinge: [89.1, 181.4], elevatorMaxDeg: 12,
+    // The props are drawn still in the art; running, a blur disc is drawn over each (texture px).
+    propDiscs: [{ c: [515, 193], r: 50 }, { c: [495, 189], r: 48 }],
+    pivot: [411, 311], nozzle: null, flameLength: 0, flameWidth: 0,
+    lights: { navNear: [372, 170], navFar: [382, 166], tail: [1, 178], beacon: [66, 2], landing: [689, 245] },
+  },
+  {
+    ...VIP_COMMON,
+    id: 'a321',
+    name: 'Airbus A321',
+    role: 'VIP airliner',
+    rank: 'WG CDR', rankCall: 'Wing Commander', rankFull: 'Wing Commander', rankBadge: 'red',
+    stats: { speed: 0.55, agility: 0.3, difficulty: 0.6 },
+    massKg: 89000, maxThrustN: 331800, dragCoef: 5.4,
+    fuelKg: 15000, burnFullKgS: 11,
+    stallKt: 118, rotateKt: 140, maxSpeedKt: 480, pitchRateDeg: 9, pitchAccelDeg: 18,
+    cockpitStyle: 'colorGlass', camZoom: 0.75,
+    sprite: 'a321_body', gearTravel: 40,
+    gearParts: [
+      { sprite: 'a321_gear_main', kind: 'leg', hinge: [461.3, 211.9], deg: -90 },
+      { sprite: 'a321_gear_nose', kind: 'leg', hinge: [828.7, 214.4], deg: 95 },
+    ],
+    elevatorSprite: 'a321_elevator', elevatorHinge: [66.4, 158.0], elevatorMaxDeg: 10,
+    pivot: [459, 271], nozzle: [386, 217], flameLength: 0, flameWidth: 18,
+    lights: { navNear: [555, 223], navFar: [565, 219], tail: [1, 152], beacon: [24, 5], landing: [931, 198] },
   },
 ];
 

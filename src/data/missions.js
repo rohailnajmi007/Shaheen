@@ -11,6 +11,16 @@ export const MISSIONS = [
     aircraft: ['f16a', 'f16d', 'j10c', 'jf17'],
     ready: true,
   },
+  {
+    // Owner 2026-12-04: the second mission. An Air Marshal on board from PAF Base Noor
+    // Khan to the base you choose (dest: the destination page): smooth and on time.
+    id: 'vip',
+    name: 'VIP flying',
+    note: 'Fly the Air Marshal smoothly, land softly, arrive on time.',
+    aircraft: ['phenom', 'falcon20', 'gulfstream', 'c130', 'a321'],
+    dest: true,
+    ready: true,
+  },
 ];
 
 export const missionById = (id) => MISSIONS.find((m) => m.id === id) || MISSIONS[0];

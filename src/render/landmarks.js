@@ -7,6 +7,7 @@
 // in (seen on the approach). Kinds come from BASES[id].landmarks (src/data/world.js):
 //   Karachi (Masroor): port_cranes, teen_talwar, bahria_icon, mazar_e_quaid, masjid_e_tooba, skyline
 //   Sargodha plains (Mushaf): fields, orchard (kinnow), banyan, village
+//   Rawalpindi (Noor Khan): faisal_mosque
 // Drawn in Godot px (the old 640x360 screen, base on y = 0, growing up), each kind once
 // into an offscreen canvas when the world is set up; frames only drawImage them.
 import { makeCanvas, rng } from './assets.js';
@@ -21,7 +22,7 @@ export const LANDMARKS = {
 // Each kind drawn this much larger than its base drawing (owner: bigger and clearer).
 const SCALE = {
   sea: 1.0, port_cranes: 1.5, teen_talwar: 1.8, bahria_icon: 1.3, mazar_e_quaid: 1.7, masjid_e_tooba: 1.7,
-  skyline: 1.4, fields: 1.0, orchard: 1.4, banyan: 1.6, village: 1.5,
+  skyline: 1.4, fields: 1.0, orchard: 1.4, banyan: 1.6, village: 1.5, faisal_mosque: 0.8,
 };
 
 // [kind, camera offset m]
@@ -36,13 +37,14 @@ const LAYOUT = {
   orchard: [['orchard', -480], ['orchard', 520]],
   banyan: [['banyan', -1000], ['banyan', -820], ['banyan', -560], ['banyan', -250], ['banyan', 0], ['banyan', 300], ['banyan', 700]],
   village: [['village', -700], ['village', -100], ['village', 820]],
+  faisal_mosque: [['faisal_mosque', 40]], // in view at the start of a VIP flight
 };
 
 // Drawing bounds per kind in Godot px: [left, right, height].
 const BOUNDS = {
   port_cranes: [-76, 72, 52], teen_talwar: [-15, 15, 52], bahria_icon: [-10, 26, 130], mazar_e_quaid: [-47, 47, 60],
   masjid_e_tooba: [-35, 52, 76], skyline: [-62, 116, 50], fields: [-422, 502, 12], orchard: [-74, 76, 16],
-  banyan: [-36, 36, 38], village: [-86, 112, 46],
+  banyan: [-36, 36, 38], village: [-86, 112, 46], faisal_mosque: [-50, 50, 88],
 };
 
 // --- a tiny Godot-style pen (colours are [r, g, b, a?] in 0..1) ---
@@ -278,8 +280,41 @@ function village(p) {
 
 const DRAW = {
   port_cranes: port, teen_talwar: teenTalwar, bahria_icon: bahriaIcon, mazar_e_quaid: mazar,
-  masjid_e_tooba: tooba, skyline, fields, orchard, banyan, village,
+  masjid_e_tooba: tooba, skyline, fields, orchard, banyan, village, faisal_mosque: faisalMosque,
 };
+
+// --- Rawalpindi / Islamabad (PAF Base Noor Khan, VIP flying) ---
+
+// Faisal Mosque: the white tent-shaped prayer hall (concave slopes to a high ridge, a
+// gold finial) on a wide plinth, and four tall pencil minarets, two each side.
+function faisalMosque(p) {
+  let white = p.c([0.95, 0.95, 0.92]), shade = p.c([0.78, 0.8, 0.82]);
+  if (p.night) { white = p.lamp([0.9, 0.9, 0.86]); shade = p.lamp([0.62, 0.65, 0.7]); }
+  const stone = p.c([0.74, 0.72, 0.66]), gold = p.night ? p.lamp([1, 0.82, 0.4]) : p.c([0.86, 0.7, 0.3]);
+  p.rect(-40, -4, 80, 4, stone);
+  // The hall: a tent with concave sides (a curve from each eave up to the ridge).
+  const x = p.x;
+  x.fillStyle = white;
+  x.beginPath();
+  x.moveTo(-26, -4); x.lineTo(-26, -10);
+  x.quadraticCurveTo(-7, -14, -2, -40); x.lineTo(2, -40);
+  x.quadraticCurveTo(7, -14, 26, -10); x.lineTo(26, -4);
+  x.closePath(); x.fill();
+  // The near facet in shade, the ridge line and a band of windows.
+  x.fillStyle = shade;
+  x.beginPath(); x.moveTo(0, -40); x.lineTo(2, -40); x.quadraticCurveTo(7, -14, 26, -10); x.lineTo(26, -8); x.quadraticCurveTo(9, -12, 0, -40); x.closePath(); x.fill();
+  p.rect(-22, -9, 44, 1, shade);
+  p.rect(-0.5, -46, 1, 6, gold);
+  // Minarets: a slim shaft, a balcony, a pencil point.
+  for (const mx of [-44, -36, 36, 44]) {
+    const far = Math.abs(mx) === 36;
+    const col = far ? shade : white;
+    p.rect(mx - 1.4, -70, 2.8, 70, col);
+    p.rect(mx - 2.2, -52, 4.4, 1.6, col);
+    p.poly([[mx - 1.4, -70], [mx + 1.4, -70], [mx, -84]], col);
+    if (p.night) p.circle(mx, -85, 1.2, p.lamp([1, 0.2, 0.15]));
+  }
+}
 
 // Build the landmark band for these bases. res: canvas px per (720p) px.
 // Returns [{canvas, left, w, h, camX}] with left/w/h in Godot px (already scaled by SCALE).

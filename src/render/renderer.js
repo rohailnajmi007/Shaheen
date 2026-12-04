@@ -290,6 +290,8 @@ export class Renderer {
     const sf = flight && this.scrDraw && !flight.ac.crashed ? this.scrDraw.camFocus(flight) : null;
     if (sf) { z = sf.zoom; midX = sf.x; }
     if (!attack && !pair) z *= c.userZoom;
+    // Big jets (VIP flying): framed a little wider (camZoom in src/data/aircraft.js).
+    if (flight && !pair && !sf) z *= flight.data.camZoom || 1;
     const k = 1 - Math.exp(-dt * (pair ? DOGFIGHT_CAM.zoomRate : 1.6));
     c.zoom += (z - c.zoom) * k;
     v.S = (v.H / 720) * 7.2 * c.zoom;
@@ -1241,7 +1243,18 @@ export class Renderer {
       ctx.drawImage(tinted(images[d.canardSprite], light), -h[0], -h[1]);
       ctx.restore();
     }
-    if (d.hasPropeller) {
+    if (d.propDiscs) {
+      // Turboprops (C-130): the art's props stand still; running, a faint blur disc over each.
+      if (s.rpm > 0.3) {
+        for (const pd of d.propDiscs) {
+          const flick = 0.85 + 0.15 * Math.sin(s.propAngle * 5 + pd.c[0]);
+          ctx.fillStyle = `rgba(${210 * light[0] | 0},${214 * light[1] | 0},${220 * light[2] | 0},${0.28 * s.rpm * flick})`;
+          ctx.beginPath(); ctx.ellipse(pd.c[0], pd.c[1], pd.r * 0.16, pd.r, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = `rgba(40,42,46,${0.18 * s.rpm})`;
+          ctx.beginPath(); ctx.ellipse(pd.c[0], pd.c[1], pd.r * 0.05, pd.r * 0.98, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else if (d.hasPropeller) {
       const pc = d.propCenter;
       if (s.rpm > 0.6 && images[d.propSprite]) {
         ctx.globalAlpha = 0.75 + 0.25 * Math.sin(s.propAngle * 3);
@@ -1302,7 +1315,9 @@ export class Renderer {
       if (kind === 'leg') {
         const k = Math.min(1, up / G.legsUpBy);
         const e = k * k * (3 - 2 * k); // ease in and out
-        ctx.translate(p.hinge[0], p.hinge[1]); ctx.rotate(p.deg * e * Math.PI / 180); ctx.translate(-p.hinge[0], -p.hinge[1]);
+        // slide (C-130): the wheels go straight up into the fuselage instead of swinging.
+        if (p.slide) ctx.translate(0, -p.slide * e);
+        else { ctx.translate(p.hinge[0], p.hinge[1]); ctx.rotate(p.deg * e * Math.PI / 180); ctx.translate(-p.hinge[0], -p.hinge[1]); }
       } else {
         const k = Math.max(0, Math.min(1, (up - G.doorsFrom) / (1 - G.doorsFrom)));
         if (k >= 1) { ctx.restore(); continue; }

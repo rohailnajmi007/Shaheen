@@ -1,7 +1,7 @@
 // One flight: world layout, mission rules, landing judge, weapons, instructor.
 import { Aircraft, KT, FT, G, MACH_KT } from './aircraft.js';
 import { aircraftById, SONIC } from '../data/aircraft.js';
-import { BASES, baseOf, ferryLayout, recoveryBases, REFUEL, TAXI } from '../data/world.js';
+import { BASES, baseOf, ferryLayout, recoveryBases, REFUEL, TAXI, VIP_ROUTE_M } from '../data/world.js';
 import { GROUND_UNITS, STRIKE, AIR_DEFENCE, EJECT, DOGFIGHT, ROCKETS, ROCKET_AIM } from '../data/combat.js';
 import { Combat } from './combat.js';
 import { Dogfight } from './dogfight.js';
@@ -10,7 +10,9 @@ import { DISPLAY } from '../data/display.js';
 import { opponentById } from '../data/opponents.js';
 import { Scramble } from './scramble.js';
 import { SCRAMBLE } from '../data/scramble.js';
-import { missionById } from '../data/missions.js';
+import { MISSIONS, missionById } from '../data/missions.js';
+import { Vip } from './vip.js';
+import { VIP, vipParS, vipTitle } from '../data/vip.js';
 import { Tutorial } from './tutorial.js';
 import { TUTORIAL, lessonById } from '../data/tutorial.js';
 
@@ -63,8 +65,8 @@ export class Flight {
     if (this.lesson) opts = this.opts = { ...opts, aircraftId: this.lesson.aircraft, skin: null, mode: this.lesson.mode, opponent: this.lesson.opponent ?? opts.opponent };
     this.data = aircraftById(opts.aircraftId, opts.skin);
     // Missions (src/data/missions.js) list their own jets; free flight uses the jet's modes.
-    const mission = opts.mode === 'scramble' ? missionById('scramble') : null;
-    this.mode = mission ? (mission.aircraft.includes(this.data.id) ? 'scramble' : 'ferry')
+    const mission = MISSIONS.some((m) => m.id === opts.mode) ? missionById(opts.mode) : null;
+    this.mode = mission ? (mission.aircraft.includes(this.data.id) ? mission.id : 'ferry')
       : (this.data.modes || ['ferry']).includes(opts.mode) ? opts.mode : 'ferry';
     this.armed = this.mode === 'strike' || this.mode === 'dogfight' || this.mode === 'scramble'; // gun, damage, eject
     // Air to air: each jet's dogfight power and agility (airCombat in src/data/aircraft.js).
@@ -129,6 +131,13 @@ export class Flight {
       this.disp = new Display(this);
       return;
     }
+    this.vip = null;        // VIP flying: the Air Marshal's comfort (src/sim/vip.js)
+    if (this.mode === 'vip') {
+      this.vip = new Vip(this);
+      this.vip.parS = vipParS(this.dest.x - this.bases[0].x, this.data);
+      this.vip.say(VIP.says.start);
+      return;
+    }
     this.say(`${this.callsign()}! Engine start: E. Then throttle up. Move it!`);
   }
 
@@ -163,6 +172,17 @@ export class Flight {
         { x: -900, theme: BASES[home].theme }, { x: 2100, theme: BASES[home].theme },
         { x: 3800, theme: 'desert' }, { x: far - 2500, theme: 'desert' },
         { x: far - 900, theme: this.dest.theme }, { x: far + this.dest.runwayM + 900, theme: this.dest.theme },
+      ];
+    } else if (this.mode === 'vip') {
+      // Straight from Noor Khan to the chosen base (VIP_ROUTE_M); nothing in between.
+      const destId = VIP_ROUTE_M[this.opts.dest] ? this.opts.dest : Object.keys(VIP_ROUTE_M)[0];
+      const far = VIP_ROUTE_M[destId];
+      this.bases = [{ ...baseOf(home, era), x: 0, visible: true }, { ...baseOf(destId, era), x: far, visible: true }];
+      this.dest = this.bases[1];
+      const mid = far * 0.5;
+      this.themeStops = [
+        { x: -900, theme: BASES[home].theme }, { x: mid - 1500, theme: BASES[home].theme },
+        { x: mid + 1500, theme: this.dest.theme }, { x: far + this.dest.runwayM + 900, theme: this.dest.theme },
       ];
     } else if (this.mode === 'ferry') {
       this.bases = ferryLayout(home).map(([id, x]) => ({ ...baseOf(id, era), x, visible: true }));
@@ -513,6 +533,7 @@ export class Flight {
     if (this.armed) this.cb.step(dt, input);
     if (this.df) this.df.step(dt);
     if (this.scr) this.scr.step(dt);
+    if (this.vip) this.vip.step(dt);
     if (this.tut) {
       this.tut.step(dt);
       if (this.tut.complete && this.state !== 'done' && this.time - this.tut.doneAt > TUTORIAL.endS) this.finishLesson();
@@ -566,7 +587,12 @@ export class Flight {
           this.worstFpm = 0; this.noseFirst = false; this.overran = false;
         }
         break;
-      case 'touchdown': this.onTouchdown(e.vy); a.maybeBounce(); break;
+      case 'touchdown': {
+        const first = this.state === 'flying';
+        this.onTouchdown(e.vy); a.maybeBounce();
+        if (first && this.vip && a.bounced && this.state === 'rollout') this.vip.bounced();
+        break;
+      }
       case 'tailStrike':
         this.crash('Tail strike: you over-rotated near the ground.', Math.max(-a.vel.y, 0) * FT * 60);
         break;
@@ -601,6 +627,7 @@ export class Flight {
         this.say('NOSE WHEEL FIRST?! Main wheels first, raise the nose!', true);
       } else if (fpm <= d.goodFpm) this.say('Smooth. Now brakes! Hold B!', false);
       else this.say('Firm! Brakes, hold B!', false);
+      if (this.vip) this.vip.touchdown(Math.min(this.gradeFor(fpm) + (this.noseFirst ? 1 : 0), 3), false);
       this.state = 'rollout';
       this.landedOn = where;
     }
@@ -964,6 +991,7 @@ export class Flight {
         hits: this.df.hitsOnBandit, over: this.df.phase === 'over',
       } : null,
       scramble: this.scr ? { scrambleS: this.scr.scrambleS, refuelled: this.scr.refuelled } : null,
+      vip: this.vip ? { comfort: this.vip.pct, parS: this.vip.parS, lost: this.vip.lost, title: vipTitle(this.vip.pct) } : null,
       mode: this.mode,
       from: this.bases[0].short,
       aircraft: this.data.name,
@@ -984,9 +1012,14 @@ export class Flight {
       if (this.noseFirst) { g = Math.min(g + 1, 3); r.reasons.push('Nose wheel touched first (one grade lower).'); }
       if (this.overran) { g = Math.min(g + 1, 3); r.reasons.push('Rolled past the runway end (one grade lower).'); }
       r.grade = GRADES[g];
-      r.title = `${GRADES[g]} LANDING`;
+      r.title = r.vip ? r.vip.title : `${GRADES[g]} LANDING`;
       const lines = ['Shabash! That is how it is done.', 'Good. Not bad at all.', 'Firm. My back hurts. Again.', 'HARD! You nearly broke it!'];
-      this.say(lines[g], true);
+      if (!r.vip) this.say(lines[g], true);
+      else {
+        // What cost the Air Marshal most (VIP flying), so you know what to fix.
+        const [k, lost] = Object.entries(r.vip.lost).sort((p, q) => q[1] - p[1])[0] || [];
+        if (lost >= 1) r.reasons.push(`Most comfort lost: ${k === 'touchdown' ? 'the touchdown' : VIP.labels[k].split(' · ')[0].toLowerCase()} (${Math.round(lost)}%).`);
+      }
     }
     r.score = this.score(r);
     this.end(r);
@@ -1001,6 +1034,11 @@ export class Flight {
     // Scramble: quick off the ground (under goodS), and refuelled.
     const S = SCRAMBLE, sc = r.scramble;
     const scr = sc ? Math.round(Math.max(0, S.goodS - (sc.scrambleS ?? S.goodS)) * S.pointsPerSecond) + (sc.refuelled ? 400 : 0) : 0;
+    // VIP flying: comfort and time in place of fuel.
+    if (r.vip) {
+      const V = VIP.score, late = Math.max(0, r.timeS - r.vip.parS);
+      return base + Math.round(r.vip.comfort * V.comfortPerPct) + Math.round(Math.max(0, V.timeMax - late * V.latePerS));
+    }
     return base + fuel + tgt + def + scr;
   }
 

@@ -86,6 +86,19 @@ export const BASES = {
       { sprite: 'emblem_no11_body', board: 'NO. 11 MR SQN|ARROWS' },
     ],
   },
+  // VIP flying (owner 2026-12-04): every VIP flight starts here. Rawalpindi, the Potohar
+  // plateau and the Margalla hills; the Faisal Mosque in the distance. vipOnly: not a
+  // ferry or recovery base for the other missions. A long runway for the big jets.
+  noorkhan: {
+    id: 'noorkhan', name: 'PAF Base Noor Khan', city: 'Rawalpindi', short: 'NOOR KHAN', vipOnly: true,
+    hangarPlane: 'c130_front_body',
+    runwayM: 1800, hangars: 2, towerM: 28, theme: 'potohar', taxiFromM: 5, holdM: 120,
+    // A line of Hercules on the transport apron (my pick: the only front view of a VIP type).
+    parkedGroups: [{ sprite: 'c130_front_body', from: -70, count: 3, gapM: 44, shelters: false, board: 'NO. 6 ATS|ANTELOPES' }],
+    // The VIP squadron's board just past the Hercules (boards sit at apron[0] + 80).
+    boards: ['NO. 12 VIP SQN|BURQ'], boardColor: '#14305a', boardTrim: '#e8c25a', apron: [20, 20],
+    landmarks: ['faisal_mosque', 'village'],
+  },
 };
 
 // Home base per aircraft (owner, 2026-11-19): the Mushshak flies from Risalpur, the
@@ -168,7 +181,7 @@ export const ERA_BASES = {
 export const baseOf = (id, era) => ({ ...BASES[id], ...((ERA_BASES[era] || {})[id] || {}) });
 
 // Landing bases after a mission (strike, air to air): any base but home, at random.
-export const recoveryBases = (home) => Object.keys(BASES).filter((id) => id !== home);
+export const recoveryBases = (home) => Object.keys(BASES).filter((id) => id !== home && !BASES[id].vipOnly);
 // What you see on the way to each base (route notes on the start screen).
 const ROUTE_NOTE = {
   risalpur: 'Mountains and the PAF Academy',
@@ -184,8 +197,16 @@ export function ferryLayout(home) {
   return [[home, 0], ...dests.map((id, i) => [id, ROUTE_M[i]])];
 }
 
+// VIP flying (owner 2026-12-04: short flights, any base, the distances telling): from
+// Noor Khan straight to the chosen base, this far (m), nearest first. No stops on the way.
+export const VIP_ROUTE_M = { kamra: 8000, risalpur: 11500, mushaf: 16000, shahbaz: 23000, masroor: 29000 };
+
 // Start-screen routes from this home base.
 export function routesFrom(home, era) {
+  if (home === 'noorkhan') {
+    const h = BASES.noorkhan;
+    return Object.entries(VIP_ROUTE_M).map(([id, m]) => ({ id, label: `${cap(h.short)} → ${cap(BASES[id].short)}`, km: m / 1000, note: ROUTE_NOTE[id] }));
+  }
   const h = baseOf(BASES[home] ? home : 'risalpur', era);
   const dests = ROUTES_FROM[h.id];
   return dests.map((id, i) => ({
@@ -231,6 +252,15 @@ export const THEMES = {
     trees: '#26443a',
     ground: '#e8edf2', groundDark: '#c3cdd8',
     sea: false, city: false, pines: true,
+  },
+  // Rawalpindi (Noor Khan, VIP flying): the Potohar plateau, low ridges and ravines,
+  // the blue-green Margalla hills behind (no snow), scrub and dry fields.
+  potohar: {
+    mountains: '#6f8597', mountainsHi: 0.3, snow: false,
+    hills: '#8b9466', hillsHi: 0.14,
+    trees: '#3f5530',
+    ground: '#9a9a62', groundDark: '#83854f',
+    sea: false, city: false,
   },
   // Jacobabad (Shahbaz, owner 2026-11-21): flat Sindh desert, low dunes, palm groves.
   sindh: {

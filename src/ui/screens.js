@@ -17,7 +17,7 @@ export function loadSettings() {
   } catch { return { name: '', aircraft: 'mushshak', mode: 'ferry', dest: 'masroor', opponent: 'mig21', time: 'day', quality: 'high', vol: { master: 0.8, engine: 0.7, effects: 0.8 } }; }
 }
 export function saveSettings(s) { localStorage.setItem('shaheen.settings', JSON.stringify(s)); }
-const bestKey = (s) => `${s.aircraft}|${s.mode}|${s.mode === 'ferry' ? s.dest : s.mode === 'dogfight' ? s.opponent : s.mode}`;
+const bestKey = (s) => `${s.aircraft}|${s.mode}|${s.mode === 'ferry' || s.mode === 'vip' ? s.dest : s.mode === 'dogfight' ? s.opponent : s.mode}`;
 export function getBest(s) { try { return JSON.parse(localStorage.getItem('shaheen.best') || '{}')[bestKey(s)] || 0; } catch { return 0; } }
 export function setBest(s, v) {
   let all = {};
@@ -48,7 +48,7 @@ const STEPS = [
 ];
 const TRACKS = [
   { id: 'tutorial', label: 'Tutorial', note: 'New? Learn the controls here.' }, // owner 2026-12-04: first
-  { id: 'missions', label: 'Missions', note: 'Scramble: run to your jet, intercept, refuel.' }, // owner 2026-12-04: in the centre
+  { id: 'missions', label: 'Missions', note: 'Scramble and VIP flying.' }, // owner 2026-12-04: in the centre
   { id: 'free', label: 'Free flight', note: 'Any jet, any era.' },
 ];
 // Simple line icons (stroke = currentColor).
@@ -71,6 +71,8 @@ ICON.modern = '<svg viewBox="0 0 96 64"><path d="M18 31.5 L2 34.5 L18 37.5 Z" fi
 ICON.free = '<svg viewBox="0 0 96 64"><path d="M6 50 h84" stroke-dasharray="6 5"/><path d="M30 30 l22 0 l9 -8 l4 0 l-5 9 l9 1 l0 3 l-9 1 l5 9 l-4 0 l-9 -8 l-22 0 z" fill="currentColor" stroke="none"/></svg>';
 ICON.missions = '<svg viewBox="0 0 96 64"><path d="M34 46 v-14 a14 14 0 0 1 28 0 v14 z" fill="currentColor" stroke="none"/><path d="M28 52 h40"/><path d="M48 6 v8 M24 14 l6 6 M72 14 l-6 6 M14 32 h8 M74 32 h8"/></svg>';
 ICON.scramble = ICON.missions;
+// VIP flying: an airliner under a star (the Air Marshal's).
+ICON.vip = '<svg viewBox="0 0 96 64"><path d="M48 4 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1 z" fill="currentColor" stroke="none"/><path d="M14 44 h52 l14 -3 l4 2 l-4 3 l-14 3 h-52 l-4 -4 z" fill="currentColor" stroke="none"/><path d="M14 44 l-6 -12 h6 l10 12 M40 46 l-12 10 h7 l16 -10" fill="currentColor" stroke="none"/><path d="M10 58 h76" stroke-dasharray="5 5"/></svg>';
 // Tutorial: a mortarboard. Lessons: numbered roundels.
 ICON.tutorial = '<svg viewBox="0 0 96 64"><path d="M48 12 L84 26 L48 40 L12 26 Z" fill="currentColor" stroke="none"/><path d="M28 33 v11 q20 10 40 0 v-11"/><path d="M80 28 v16"/></svg>';
 const TIME_ICON = {
@@ -104,13 +106,14 @@ function fitsTag(s) {
   return tagCtx.measureText(t).width + (t.length + 1) * TAG.spacingEm * TAG.px <= TAG.innerPx;
 }
 function fitName(s) { let t = s; while (t && !fitsTag(t)) t = t.slice(0, -1); return t; }
-const MODE_NAME = { scramble: 'SCRAMBLE', ferry: 'FERRY FLIGHT', strike: 'AIR TO GROUND', dogfight: 'AIR TO AIR', display: 'AEROBATICS · SHERDILS' };
+const MODE_NAME = { vip: 'VIP FLIGHT', scramble: 'SCRAMBLE', ferry: 'FERRY FLIGHT', strike: 'AIR TO GROUND', dogfight: 'AIR TO AIR', display: 'AEROBATICS · SHERDILS' };
 // Which missions an aircraft can fly.
 const modeOk = (m, a) => (a.modes || ['ferry']).includes(m);
 // What it carries, by kind, one line each (owner 2026-11-21): "4 laser guided bombs", "20 mm cannon".
 // Per mission (owner 2026-11-21): air to ground lists the strike weapon, air to air the
 // missiles; the gun goes on both; ferry lists everything the jet can carry.
 function armament(a, mode = 'ferry') {
+  if (a.era === 'vip') return '<span>VIP transport · unarmed</span>';
   const out = [];
   if (mode !== 'dogfight' && a.strikeCapable && a.weaponLabel) out.push(`${a.bombCount} ${a.weaponLabel.toLowerCase()}s`);
   if (mode !== 'strike' && a.aam) out.push(`${a.aam.count} ${AAMS[a.aam.type].short} missiles`);
@@ -246,7 +249,7 @@ export class Menu {
       lesson: tut,
       aircraft: ready,
       skin: ready && !!this.ac()?.skins,
-      dest: free && this.s.mode === 'ferry',
+      dest: (free && this.s.mode === 'ferry') || (!free && !tut && !!this.mission().dest),
       opponent: free && this.s.mode === 'dogfight',
     })[st.id]);
   }
@@ -522,6 +525,12 @@ export class Briefing {
     } else if (f.mode === 'display') {
       head = 'Sherdils display';
       orders = ['Fly No. 2, low in the diamond. Stay in the bracket.', 'Do what the big text at the top tells you: pull, push, smoke on, smoke off.'];
+    } else if (f.mode === 'vip') {
+      const par = f.vip.parS, mm = Math.floor(par / 60), ss = String(Math.round(par % 60)).padStart(2, '0');
+      head = 'VIP flight';
+      orders = [`The Air Marshal is on board. Fly him from ${dep.short} to ${f.dest.short}, ${(f.dest.x / 1000).toFixed(1)} km.`,
+        'Smooth: tap the keys, no steep climbs or dives, ease the power, brake gently.',
+        'Keep the comfort bar (right) full. Land softly.', `Target time ${mm}:${ss}.`];
     } else if (f.mode === 'scramble') {
       const ft = Math.round(SCRAMBLE.tanker.altM * 3.281 / 100) * 100;
       head = 'Scramble';
@@ -597,6 +606,7 @@ export class Result {
     let head, sub = '', tone;
     const shot = crash && r.reasons.some((x) => x.startsWith('Shot down'));
     const scr = r.mode === 'scramble';
+    const vip = r.mode === 'vip' ? r.vip : null;
     const tut = r.tutorial;
     const nextL = tut && tut.complete ? nextLesson(tut.id) : null;
     const air = r.mode === 'dogfight' || scr;
@@ -604,6 +614,9 @@ export class Result {
     if (tut) {
       if (tut.complete) { head = 'LESSON COMPLETE'; sub = nextL ? `NEXT: ${nextL.name.toUpperCase()}` : 'TUTORIAL DONE · READY FOR THE REAL THING'; tone = 'ok'; }
       else { head = 'TRY AGAIN'; sub = crash ? 'AIRCRAFT LOST' : 'LESSON NOT FINISHED'; tone = 'bad'; }
+    } else if (vip) {
+      if (crash) { head = 'AIRCRAFT LOST'; sub = 'WITH THE AIR MARSHAL ON BOARD'; tone = 'bad'; }
+      else { head = 'VIP FLIGHT COMPLETE'; sub = vip.title; tone = vip.comfort >= 85 ? 'ok' : vip.comfort >= 50 ? 'warn' : 'bad'; }
     } else if (show) {
       if (crash) { head = 'DISPLAY ABANDONED'; sub = r.reasons[0]?.startsWith('Mid-air') ? 'MID-AIR COLLISION' : 'AIRCRAFT LOST'; tone = 'bad'; }
       else { head = r.title; sub = `AVERAGE ${r.display.average}%`; tone = r.display.average >= 75 ? 'ok' : r.display.average >= 55 ? 'warn' : 'bad'; }
@@ -635,7 +648,12 @@ export class Result {
     ].join('') : show ? [
       ...ds.figures.map((x) => row(x.name.toUpperCase(), `${x.pct}%`, pctCls(x.pct))),
       ds.figures.length < ds.count && row('NOT FLOWN', `${ds.count - ds.figures.length} FIGURE${ds.count - ds.figures.length > 1 ? 'S' : ''}`, 'bad'),
-    ].filter(Boolean).join('') : scr ? [
+    ].filter(Boolean).join('') : vip ? [
+      row('ROUTE', `${r.from} > ${r.dest}`.toUpperCase()),
+      row('VIP COMFORT', `${vip.comfort}%`, pctCls(vip.comfort)),
+      row('TIME', `${mm}:${String(ss).padStart(2, '0')} · TARGET ${Math.floor(vip.parS / 60)}:${String(Math.round(vip.parS % 60)).padStart(2, '0')}`, crash ? '' : r.timeS <= vip.parS ? 'ok' : 'warn'),
+      recovery,
+    ].join('') : scr ? [
       row('SCRAMBLE TIME', r.scramble.scrambleS == null ? 'NOT AIRBORNE' : `${Math.round(r.scramble.scrambleS)} S`, r.scramble.scrambleS == null ? 'bad' : r.scramble.scrambleS <= SCRAMBLE.goodS ? 'ok' : 'warn'),
       row('BANDITS DESTROYED', `${dfr.kills} / ${dfr.total}`, dfr.kills === dfr.total ? 'ok' : dfr.kills ? 'warn' : 'bad'),
       row('AIR-TO-AIR REFUEL', r.scramble.refuelled ? 'DONE' : 'NOT DONE', r.scramble.refuelled ? 'ok' : 'bad'),
@@ -653,8 +671,8 @@ export class Result {
     if (tut?.wings) { this.showWings(opts); return; }
     this.root.innerHTML = `
       <div class="modal debrief ${tone}">
-        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${tut ? 'TUTORIAL' : show ? 'DISPLAY REPORT' : strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
-        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${tut ? 'TUTORIAL' : show ? 'SHERDILS' : scr ? 'SCRAMBLE' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
+        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${tut ? 'TUTORIAL' : show ? 'DISPLAY REPORT' : vip ? 'VIP FLIGHT REPORT' : strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
+        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${tut ? 'TUTORIAL' : show ? 'SHERDILS' : vip ? 'VIP FLIGHT' : scr ? 'SCRAMBLE' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
         <div class="stamp"><div class="shead">${head}</div><div class="ssub">${esc(sub)}</div></div>
         <div class="drows">${rows}</div>
         ${r.reasons.length ? `<ul class="reasons">${r.reasons.slice(0, 2).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
