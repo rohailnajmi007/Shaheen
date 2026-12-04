@@ -15,6 +15,8 @@ export const MUSIC = {
   flightVol: 0.2,
   fadeS: 1.2,
   duck: 0,
+  // First song of each playlist (owner 2026-12-04: each category starts with its own song).
+  firstSong: { modern: 'Aasmaan', missions: 'Sher Dil', '1965': 'Aesay Hum Jiyen' },
   tracks: [
     { title: 'Aasmaan', file: '/audio/aasmaan.mp4', start: 0 },
     { title: 'Sher Dil', file: '/audio/sherdil.mp4', start: 24 },

@@ -50,19 +50,24 @@ export class MusicPlayer {
     this.render();
   }
 
-  // The playlist of the current era (indexes into tracks).
+  // The playlist (indexes into tracks): the era's songs, starting with that playlist's
+  // first song (MUSIC.firstSong: modern Aasmaan, missions Sher Dil, 1965 its own).
   list() {
-    const l = this.tracks.map((t, i) => ((t.era || 'modern') === this.era ? i : -1)).filter((i) => i >= 0);
-    return l.length ? l : this.tracks.map((t, i) => i);
+    const era = this.era === '1965' ? '1965' : 'modern';
+    let l = this.tracks.map((t, i) => ((t.era || 'modern') === era ? i : -1)).filter((i) => i >= 0);
+    if (!l.length) l = this.tracks.map((t, i) => i);
+    const k = l.findIndex((i) => this.tracks[i].title === MUSIC.firstSong?.[this.era]);
+    return k > 0 ? [...l.slice(k), ...l.slice(0, k)] : l;
   }
 
-  // 1965 or modern (start-screen choice, or the jet being flown): its own playlist.
+  // Playlist: 'modern', '1965' (start-screen choice, or the jet being flown) or 'missions'
+  // (owner 2026-12-04: the missions start with Sher Dil). A new playlist starts at its first song.
   setEra(era) {
-    era = era === '1965' ? '1965' : 'modern';
+    era = era === '1965' || era === 'missions' ? era : 'modern';
     if (era === this.era) return;
     this.era = era;
     const first = this.list()[0];
-    if (this.list().includes(this.i)) return;
+    if (first === this.i) return;
     if (!this.wanted || !this.started || this.el.paused) { this.level = 0; this.apply(); this.load(first); if (this.wanted) this.play(); return; }
     this.fade(0, () => { this.load(first); this.play(); });
   }

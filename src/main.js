@@ -233,7 +233,9 @@ function frame(now) {
   if (fps.t > 0.5) { fps.v = Math.round(fps.n / fps.t); fps.n = 0; fps.t = 0; fpsEl.textContent = `${fps.v} FPS · ${canvas.width}×${canvas.height}`; }
   handleActions();
   // Music playlist by era: the start screen's choice, or the jet being flown.
-  music.setEra(mode === 'flight' && flight ? flight.data.era : settings.era);
+  // Missions (menu or flight) have their own playlist, starting with Sher Dil.
+  const missions = mode === 'flight' && flight ? flight.mode === 'scramble' : settings.track === 'missions';
+  music.setEra(missions ? 'missions' : mode === 'flight' && flight ? flight.data.era : settings.era);
   if (mode === 'menu') {
     music.setScene('menu');
     demoT += dt;
