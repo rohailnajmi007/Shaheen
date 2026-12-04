@@ -4,6 +4,7 @@ import { AIRCRAFT } from '../data/aircraft.js';
 import { BASES } from '../data/world.js';
 import { OPPONENTS } from '../data/opponents.js';
 import { AAMS } from '../data/combat.js';
+import { SCRAMBLE } from '../data/scramble.js';
 
 // Every sprite named in the aircraft and base data, plus the HUD name-tag wings.
 const SPRITES = [...new Set([
@@ -13,6 +14,7 @@ const SPRITES = [...new Set([
   ...Object.values(BASES).flatMap((b) => [b.parked, ...(b.parkedGroups || []).map((g) => g.sprite), ...(b.decor || []).map((d) => d.sprite), ...(b.billboards || []).map((d) => d.sprite), b.hangarPlane]),
   ...OPPONENTS.map((o) => o.sprite),
   ...Object.values(AAMS).map((m) => m.sprite), // air-to-air missiles (were missing: invisible)
+  SCRAMBLE.tanker.sprite, SCRAMBLE.tanker.boomSprite,
 ].filter(Boolean))];
 
 export const images = {};

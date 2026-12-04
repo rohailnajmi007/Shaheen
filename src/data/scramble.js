@@ -8,7 +8,7 @@
 export const SCRAMBLE = {
   // Where things stand at the home base (m from the runway threshold, base.x).
   hutM: -14,                // the alert hut's centre
-  hutW: 9, hutH: 3.6,       // its size (m)
+  hutW: 11, hutH: 6.4,      // its size (m; like the jets and people, drawn about 2x true size)
   doorM: -10.5,             // the pilot comes out of the door here
   jetM: 14,                 // the jet's main wheels (parked, nose toward the runway)
   fuelFrac: 0.45,           // you scramble with this share of a full tank (the tanker tops you up)
@@ -32,7 +32,7 @@ export const SCRAMBLE = {
     altM: 1500, kt: 290, aheadM: 1600,
     // Hose and basket (probe jets): from the refuelling pod's tail (texture px), trailing
     // hoseM behind and hoseDeg below, swaying swayM.
-    podTail: [561, 344], hoseM: 22, hoseDeg: 14, swayM: 0.5, swayS: 2.3, basketR: 0.55,
+    podTail: [561, 344], hoseM: 22, hoseDeg: 14, swayM: 0.5, swayS: 2.3, basketR: 1.3,
     // Boom (F-16s): drawn from root to tip (texture px); the operator telescopes it up to
     // extendM further along it to meet your receptacle.
     boomRoot: [270, 371], boomTip: [60, 482], extendM: 4,
@@ -47,4 +47,21 @@ export const SCRAMBLE = {
     // of climb or sink against the tanker, at most pitchMax; your own stick still wins).
     pitchPerM: 0.12, pitchPerMs: 0.35, pitchMax: 0.4 },
   nextBanditS: 6,           // the second bandit comes this long after you're full
+  // Drawing (src/render/scramble.js): code-drawn people, hut and ladder.
+  look: {
+    personM: 4,             // pilot / crewman height (m, ~2.2x true like the jets)
+    doorH: 4.6, window: [1.9, 4.9], // the hut's door height, its window sill and top (m)
+    strideM: 2.2,           // one running stride (legs cycle once per 2 strides)
+    pilotSuit: '#5f6b45', pilotHelmet: '#e4e2da', visor: '#202833', glove: '#2c2a26',
+    crewSuit: '#2f4c75', crewVest: '#e3b42e', skin: '#a8724c',
+    hutWall: '#cdbb93', hutBase: '#a8987a', hutRoof: '#55534d', hutDoor: '#4c5a44', hutWindow: '#2c2e2c', hutLight: '#f3d38a',
+    ladder: '#e2b33a', ladderRungM: 0.6,
+    camZoom: 2.6,           // zoomed in on the hut and the jet till the ladder is away
+    camAtM: 0,              // framing centre (m from the threshold)
+    hoseOutS: 4, boomOutS: 3, // the tanker reels its hose out / lowers its boom over this long
+    boomAimMax: 0.15,       // rad: how far the boom operator swings the boom to meet you
+    frameTankerM: 500,      // closer than this: the camera frames you and the tanker
+    hoseM: 0.18,            // hose thickness (m)
+    tankerCol: 'rgba(126,224,143,0.95)', // marker colour
+  },
 };

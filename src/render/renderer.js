@@ -9,6 +9,7 @@ import { KT } from '../sim/aircraft.js';
 import { SONIC } from '../data/aircraft.js';
 import { DISPLAY } from '../data/display.js';
 import { framePoint } from '../sim/display.js';
+import { ScrambleDraw } from './scramble.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -276,13 +277,16 @@ export class Renderer {
       }
       if (flight.state === 'done') z = Math.max(z, 0.9);
     }
+    // Scramble on the ground: the hut, the pilot and the jet, zoomed in.
+    const sf = flight && this.scrDraw && !flight.ac.crashed ? this.scrDraw.camFocus(flight) : null;
+    if (sf) { z = sf.zoom; midX = sf.x; }
     if (!attack && !pair) z *= c.userZoom;
     const k = 1 - Math.exp(-dt * (pair ? DOGFIGHT_CAM.zoomRate : 1.6));
     c.zoom += (z - c.zoom) * k;
     v.S = (v.H / 720) * 7.2 * c.zoom;
     // Look-ahead in metres (dogfight: the offset to the midpoint between the jets).
-    const lookM = pair ? midX - st.x : clamp(st.vx / 240, -0.3, 1) * 0.2 * v.W * (attack ? ATTACK_CAM.lookFactor : 1) / v.S;
-    const leadM = pair ? midY - st.y : clamp(st.vy * 0.5, -40, 40) * (attack ? ATTACK_CAM.leadFactor : 1);
+    const lookM = pair || sf ? midX - st.x : clamp(st.vx / 240, -0.3, 1) * 0.2 * v.W * (attack ? ATTACK_CAM.lookFactor : 1) / v.S;
+    const leadM = sf ? 0 : pair ? midY - st.y : clamp(st.vy * 0.5, -40, 40) * (attack ? ATTACK_CAM.leadFactor : 1);
     const pr = pair ? DOGFIGHT_CAM.panRate : 1.2;
     c.look += (lookM * v.S - c.look) * (1 - Math.exp(-dt * pr));
     c.lead += (leadM - c.lead) * (1 - Math.exp(-dt * (pair ? pr : 1.5)));
@@ -345,6 +349,8 @@ export class Renderer {
     // Camera: the live bandit, or for a few seconds the one just shot down (break-up).
     const fw = df && !df.b && df.falling.length ? df.falling[df.falling.length - 1] : null;
     this.camB = this.bst || (fw && fw.t < WATCH_KILL_S ? df.renderState(alpha, fw.ac, fw.prev) : null);
+    // Scramble: near the tanker, frame you and it.
+    if (flight.scr) { this.scrDraw ??= new ScrambleDraw(); this.camB ??= this.scrDraw.framePartner(flight, alpha); } else this.scrDraw = null;
     // Aerobatics: the team (lead, No. 3, No. 4); a reposition clears the old smoke.
     const disp = flight.disp;
     this.team = disp ? disp.team(alpha) : null;
@@ -365,6 +371,7 @@ export class Renderer {
     this.drawTaxi(ctx, v, flight);
     this.drawTargets(ctx, v, flight);
     this.drawFuelTruck(ctx, v, flight);
+    if (this.scrDraw) this.scrDraw.back(this, ctx, v, flight, alpha);
     this.drawAids(ctx, v, flight, st);
     if (!flight.ac.crashed) this.drawShadow(ctx, v, st, flight.data);
     this.particles.draw(ctx, v, this.timeData.lights ? 0.6 : 1);
@@ -387,6 +394,7 @@ export class Renderer {
       this.drawAircraft(ctx, v, flight.data, T.four);
     }
     if (!flight.ac.crashed) this.drawAircraft(ctx, v, flight.data, st);
+    if (this.scrDraw) this.scrDraw.front(this, ctx, v, flight, alpha, st);
     if (this.team && !disp.broken && !disp.fadePhase && !flight.ac.crashed) this.drawSlotMark(ctx, v, disp);
     if (df) this.drawAams(ctx, v, flight);
     if (flight.armed && !flight.ac.crashed && flight.cb.firing) this.drawMuzzleAt(ctx, v, flight.data, st);
@@ -399,6 +407,7 @@ export class Renderer {
     if (flight.armed) this.drawThreatArrows(ctx, v, flight);
     if (df) this.drawAamLock(ctx, v, flight); // over the clouds: the seeker box must always show
     if (this.bst && !df.fleeing) this.drawBanditMarker(ctx, v, flight, this.bst);
+    if (this.scrDraw) this.scrDraw.marker(this, ctx, v, flight, alpha);
     this.drawScreenFx(ctx, v, flight.ac);
     if (disp && disp.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${disp.fade})`; ctx.fillRect(0, 0, v.W, v.H); }
   }
