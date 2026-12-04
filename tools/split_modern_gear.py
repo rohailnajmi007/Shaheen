@@ -23,6 +23,8 @@ CONFIGS = {
     "mirage5": {"sprite": "mirage5", "doors": [(275, 111, 312, 124)]},
     "jf17": {"sprite": "jf17"},
     "f16d": {"sprite": "f16"},
+    "j10c_camo": {"sprite": "j10c_camo"},  # owner skins 2026-12-04
+    "jf17_grey": {"sprite": "jf17_grey"},
 }
 GAP = 8           # px of empty columns that separate two legs
 COVER = 0.985     # share of a folded leg that must lie inside the body

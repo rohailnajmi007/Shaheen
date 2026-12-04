@@ -124,6 +124,47 @@ CONFIGS = {
                    "poly_src": [(384, 141), (428, 142), (448, 143), (468, 145), (495, 150), (495, 157),
                                 (483, 160), (472, 166), (440, 171), (404, 171), (401, 160), (393, 151)]},
     },
+    "j10c_camo": {
+        # Owner's J-10C camouflage skin (22-105, 2026-12-04), nose LEFT (flipped), gear DOWN
+        # (cut to legs that fold up: tools/split_modern_gear.py). Only the picture WITH the
+        # canards: the body under them is blended in (inpaint_lerp). Coordinates in the
+        # unflipped source. Same length on screen as the standard J-10C.
+        "src": "docs/reference/j10c_camo_source.png", "flip": True, "src_unflipped": True,
+        "erase": [(0, 0, 150, 14)],  # phone share buttons (flipped coordinates)
+        "unflip": [(712, 104, 753, 139), (686, 141, 752, 161)],  # flag, serial
+        "display_width": 122,
+        # Nose gear (strut, brace, wheel); main gear below the PL-15 (its fin stays on the body).
+        "gear_regions": [(283, 321, 263, 263), (514, 546, 276, 276), (546, 558, 285, 285)],
+        "gear_cut_y": 263,
+        "prop": None,
+        "points": {"nozzle": (792, 212), "main_wheel": (536, 320), "nose_wheel": (297, 320), "canard_hinge": (335, 203),
+                   "light_nav_near": (560, 240), "light_nav_far": (545, 236), "light_tail": (800, 170),
+                   "light_beacon": (790, 48), "light_landing": (300, 268), "gun_port": (330, 248),
+                   "aam_near": (600, 268), "aam_far": (560, 266)},
+        "canard": {"inpaint_lerp": True, "under_erase": [(0, 0, 150, 14)],
+                   "poly_src": [(271, 199), (285, 196), (330, 195), (365, 193), (380, 190), (397, 189), (399, 195),
+                                (386, 198), (372, 203), (362, 211), (346, 215), (310, 216), (285, 212), (272, 206)]},
+    },
+    "jf17_grey": {
+        # Owner's JF-17 grey skin (23-319, "Haiders", 2026-12-04), nose LEFT (flipped), gear
+        # DOWN (legs: tools/split_modern_gear.py). Only the picture WITH the tailplane: the
+        # body under it is blended in (inpaint_lerp); its tip past the nozzle is cleared.
+        "src": "docs/reference/jf17_grey_source.png", "flip": True, "src_unflipped": True,
+        "erase": [(0, 0, 150, 14)],
+        "unflip": [(110, 204, 196, 226), (752, 44, 778, 68), (728, 84, 772, 114), (686, 120, 772, 142), (778, 40, 808, 146)],
+        "display_width": 114,
+        "gear_regions": [(240, 281, 255, 255), (508, 557, 279, 279)],
+        "gear_cut_y": 255,
+        "prop": None,
+        "points": {"nozzle": (838, 205), "main_wheel": (532, 318), "nose_wheel": (262, 318), "elevator_hinge": (735, 238),
+                   "light_nav_near": (540, 215), "light_nav_far": (520, 210), "light_tail": (790, 150),
+                   "light_beacon": (770, 24), "light_landing": (262, 262), "gun_port": (300, 248),
+                   "hard_near": (520, 258), "hard_far": (500, 262)},
+        "elevator": {"inpaint_lerp": True, "under_erase": [(0, 0, 150, 14)],
+                     "inpaint_clear": [[(812, 233), (845, 233), (845, 246), (812, 246)]],
+                     "poly_src": [(690, 231), (760, 231), (800, 232), (812, 229), (830, 228), (832, 234), (818, 240),
+                                  (800, 243), (770, 248), (745, 250), (715, 248), (695, 240)]},
+    },
     "k8": {
         # Owner's K-8 Karakoram art (822, 2026-11-21), gear down, nose LEFT (flipped).
         # Only the picture WITH the tailplane: the body under it is made by continuing
@@ -329,11 +370,46 @@ def unflip_cfg(cfg, w):
     c["gear_regions"] = [(fx(x1), fx(x0), y1, y0) for x0, x1, y0, y1 in cfg["gear_regions"]]
     c["gear_fill"] = [(fx(x1), fx(x0), y0, y1) for x0, x1, y0, y1 in cfg.get("gear_fill", [])]
     c["points"] = {k: (fx(x), y) for k, (x, y) in cfg["points"].items()}
-    if cfg.get("elevator"):
-        e = dict(cfg["elevator"])
-        e["poly_src"] = [(fx(x), y) for x, y in e["poly_src"]]
-        c["elevator"] = e
+    for key in ("elevator", "canard"):
+        if cfg.get(key):
+            e = dict(cfg[key])
+            e["poly_src"] = [(fx(x), y) for x, y in e["poly_src"]]
+            c[key] = e
     return c
+
+
+def inpaint_lerp(raw, poly, clear=()):
+    """The body under a moving part when there is no picture without it: each row of the
+    part's outline (poly, raw px) is filled with a blend from the colour just left of it to
+    the colour just right of it (one side only where the other is background). Inside the
+    clear polygons it becomes background (where the part sticks out past the body)."""
+    under = raw.copy()
+    m = Image.new("L", raw.size, 0)
+    ImageDraw.Draw(m).polygon(poly, fill=255)
+    cm = Image.new("L", raw.size, 0)
+    for c in clear:
+        ImageDraw.Draw(cm).polygon(c, fill=255)
+    mp, cp, up = m.load(), cm.load(), under.load()
+    for y in range(raw.height):
+        xs = [x for x in range(raw.width) if mp[x, y]]
+        if not xs:
+            continue
+        x0, x1 = min(xs), max(xs)
+        lc = up[max(0, x0 - 2), y]
+        rc = up[min(raw.width - 1, x1 + 2), y]
+        if is_bg(lc) and is_bg(rc):
+            lc = rc = (255, 255, 255, 255)
+        elif is_bg(lc):
+            lc = rc
+        elif is_bg(rc):
+            rc = lc
+        for x in xs:
+            f = (x - x0) / max(1, x1 - x0)
+            up[x, y] = tuple(round(a + (b - a) * f) for a, b in zip(lc, rc))[:3] + (255,)
+        for x in xs:
+            if cp[x, y]:
+                up[x, y] = (255, 255, 255, 255)
+    return under
 
 
 def orient(im, cfg):
@@ -368,8 +444,13 @@ def build(name, cfg):
     if cfg.get("src_unflipped"):
         raw = im.copy()
         cfg = unflip_cfg(cfg, im.width)
-        e = cfg.get("elevator")
-        if e and e.get("inpaint_until_x"):
+        e = cfg.get("elevator") or cfg.get("canard")
+        if e and e.get("inpaint_lerp"):
+            # Polygons back to the unflipped source (configs are written in it).
+            back = lambda pts: [(raw.width - 1 - x, y) for x, y in pts]
+            e["under_img"] = orient(inpaint_lerp(raw, back(e["poly_src"]), e.get("inpaint_clear", [])), cfg)
+            e["under_offset"] = (0, 0)
+        elif e and e.get("inpaint_until_x"):
             # No picture without the tailplane: continue each row's colour from just left
             # of the outline up to inpaint_until_x, background beyond.
             under = raw.copy()
