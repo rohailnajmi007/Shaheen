@@ -375,12 +375,16 @@ export class Menu {
     for (const b of r.querySelectorAll('.eras .mcard')) b.classList.toggle('sel', b.dataset.v === this.era());
     const modes = this.modes().map((m) => m.id);
     for (const b of r.querySelectorAll('[data-step="mode"] .mcard')) { b.classList.toggle('sel', b.dataset.v === s.mode); b.hidden = !modes.includes(b.dataset.v); }
+    // Missions (owner 2026-12-04): every jet of the mission's era is listed, the ones that
+    // can't fly it greyed out.
+    const mis = this.track() === 'missions' ? this.mission().aircraft : null;
+    const misEras = mis && new Set(AIRCRAFT.filter((x) => mis.includes(x.id)).map(eraOf));
     for (const b of r.querySelectorAll('.accard[data-id]')) {
       // Every jet is listed; the ones that don't fly this mission are greyed out.
       const acd = AIRCRAFT.find((x) => x.id === b.dataset.id);
-      b.hidden = eraOf(acd) !== this.era(); // only the chosen era's aircraft
-      b.disabled = !modeOk(s.mode, acd);
-      const wl = armament(acd, s.mode);
+      b.hidden = mis ? !misEras.has(eraOf(acd)) : eraOf(acd) !== this.era(); // only the chosen era's aircraft
+      b.disabled = mis ? !mis.includes(acd.id) : !modeOk(s.mode, acd);
+      const wl = armament(acd, mis ? 'dogfight' : s.mode);
       if (b._wpn !== wl) { b._wpn = wl; b.querySelector('.acwpn').innerHTML = wl; }
       b.classList.toggle('sel', b.dataset.id === s.aircraft);
     }
