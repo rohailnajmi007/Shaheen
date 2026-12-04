@@ -90,6 +90,37 @@ CONFIGS = {
     },
 }
 
+# Nur Khan's board (owner's photo 2026-12-05: the base crest over HOME OF AIR MOBILITY on a
+# plastered wall): the photo, cropped, becomes the face of a freestanding wall with a
+# coping on top and a stone plinth. -> public/sprites/nurkhan_board_body.png
+BOARD = {"src": "docs/reference/nurkhan_board_source.jpg", "crop": (40, 18, 600, 250), "width": 560,
+         "coping": (8, (168, 160, 146)), "plinth": (22, (122, 114, 102))}
+
+
+def board():
+    from PIL import Image, ImageDraw
+    b = BOARD
+    face = Image.open(b["src"]).convert("RGBA").crop(b["crop"])
+    face = face.resize((b["width"], round(face.height * b["width"] / face.width)), Image.LANCZOS)
+    ch, cc = b["coping"]
+    ph, pc = b["plinth"]
+    W, H = face.width + 12, ch + face.height + ph
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(out)
+    d.rectangle((0, 0, W - 1, ch - 1), fill=cc + (255,))
+    d.rectangle((0, ch - 2, W - 1, ch - 1), fill=tuple(v - 30 for v in cc) + (255,))
+    out.paste(face, (6, ch))
+    d.rectangle((0, ch, 5, ch + face.height - 1), fill=tuple(v - 18 for v in cc) + (255,))
+    d.rectangle((W - 6, ch, W - 1, ch + face.height - 1), fill=tuple(v - 18 for v in cc) + (255,))
+    d.rectangle((0, H - ph, W - 1, H - 1), fill=pc + (255,))
+    for x in range(0, W, 28):  # stone joints
+        d.line((x, H - ph, x, H - 1), fill=tuple(v - 25 for v in pc) + (255,))
+    d.line((0, H - ph // 2, W, H - ph // 2), fill=tuple(v - 25 for v in pc) + (255,))
+    out.save("public/sprites/nurkhan_board_body.png")
+    print("== nurkhan_board: %dx%d" % out.size)
+
+
 if __name__ == "__main__":
-    for n in sys.argv[1:] or list(CONFIGS):
-        build(n, CONFIGS[n])
+    names = sys.argv[1:] or list(CONFIGS) + ["board"]
+    for n in names:
+        board() if n == "board" else build(n, CONFIGS[n])

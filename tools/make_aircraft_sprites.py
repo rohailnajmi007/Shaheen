@@ -332,6 +332,9 @@ CONFIGS = {
     # C-130 front view (owner's art 2026-11-21), inside the hangars at the fighter bases.
     "c130_front": {"src": "docs/reference/c130_front_source.png", "erase": [(770, 0, 960, 60)],
                    "display_width": 160, "gear_regions": [], "prop": None, "points": {}},
+    # C-130 front view for Nur Khan (owner's art 2026-12-05), parked on its apron. erase: the caption.
+    "c130nk_front": {"src": "docs/reference/c130_front_nurkhan_source.jpg", "erase": [(1050, 1220, 1700, 1380)],
+                     "display_width": 160, "gear_regions": [], "prop": None, "points": {}},   # span 40.4 m
     # Mirage V front view (owner's art 2026-11-21), parked at Mushaf.
     "mirage5_front": {"src": "docs/reference/mirage5_front_source.png", "erase": [(670, 0, 808, 50)],
                       "display_width": 33, "gear_regions": [], "prop": None, "points": {}},

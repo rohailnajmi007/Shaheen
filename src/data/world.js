@@ -95,7 +95,11 @@ export const BASES = {
     id: 'nurkhan', name: 'PAF Base Nur Khan', city: 'Rawalpindi', short: 'NUR KHAN', vipOnly: true,
     runwayM: 1800, hangars: 2, towerM: 28, theme: 'pindi', taxiFromM: 5, holdM: 120,
     boards: [],
-    welcome: ['WELCOME TO PAF BASE NUR KHAN', 'RAWALPINDI'], welcomeX: [62], // between the jet's nose and the holding point, in view at the start
+    // Owner 2026-12-05: his C-130 front view on the apron (behind you at the start) and his
+    // "HOME OF AIR MOBILITY" wall (the base crest over it) in place of a welcome sign, in
+    // view between your nose and the holding point (tools/make_vip_sprites.py board).
+    parkedGroups: [{ sprite: 'c130nk_front_body', from: -100, count: 3, gapM: 44, shelters: false }],
+    decor: [{ sprite: 'nurkhan_board_body', x: 76, hM: 9 }],
     landmarks: ['faisal_mosque', 'skyline'],
   },
 };
