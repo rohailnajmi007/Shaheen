@@ -64,6 +64,7 @@ export const SCRAMBLE = {
     hoseOutS: 4, boomOutS: 3, // the tanker reels its hose out / lowers its boom over this long
     boomAimMax: 0.15,       // rad: how far the boom operator swings the boom to meet you
     frameTankerM: 500,      // closer than this: the camera frames you and the tanker
+    frameUpM: 30,           // ... aiming this much above them, so they sit below the top HUD
     hoseM: 0.18,            // hose thickness (m)
     tankerCol: 'rgba(126,224,143,0.95)', // marker colour
   },

@@ -189,7 +189,7 @@ export class ScrambleDraw {
     const q = scr.target(T);
     const a = flight.ac;
     if (Math.hypot(q.x - a.pos.x, q.y - a.pos.y) > SCRAMBLE.look.frameTankerM) return null;
-    return { x: (q.x + T.x) / 2, y: (q.y + T.y) / 2 };
+    return { x: (q.x + T.x) / 2, y: (q.y + T.y) / 2 + SCRAMBLE.look.frameUpM }; // framed a little high: the pair sits below the HUD
   }
 
   // Behind your jet: the hut, the IL-78's body.

@@ -14,8 +14,9 @@ const NAMETAG_FONT_PX = 20;
 const NAMETAG_TEXT_W = 148;
 // Touch EJECT button: second tap must come within this many seconds.
 const EJECT_ARM_S = 2.5;
-// Touch screens: the instructor's line shows this long, then hides (the sight keeps his spot).
-const INSTRUCTOR_LIVE_S = 4;
+// The instructor's line (written on screen, top centre; owner 2026-12-04: no card) shows
+// this long, then hides.
+const INSTRUCTOR_LIVE_S = 5;
 // GUNS cue when the nose is this close to the lead point (air to air).
 const GUN_SOLUTION = { rangeM: 900, coneDeg: 1.5 };
 // Radar (owner 2026-11-21): while your weapons, SAMs or a bandit are in the air it zooms
@@ -32,13 +33,15 @@ export class Hud {
     this.input = input;
     root.innerHTML = `
       <div class="hud-top">
-        <div class="card instructor">
-          <div class="avatar">${HELMET}</div>
-          <div class="ibody"><div class="iname">INSTRUCTOR</div><div class="itext"></div></div>
-        </div>
         <div class="card radar">
           <canvas class="radar-cv"></canvas>
           <div class="radar-foot"><span class="phase">PRE-FLIGHT</span><span class="togo"></span></div>
+        </div>
+        <div class="hcentre">
+          <div class="taxicue"><b></b><small></small></div>
+          <div class="instructor"><div class="avatar">${HELMET}</div><div class="ibody"><div class="iname">INSTRUCTOR</div><div class="itext"></div></div></div>
+          <div class="warnings"></div>
+          <canvas class="cue-cv"></canvas>
         </div>
         <div class="rcol">
           <div class="card panel"><canvas class="cockpit-cv"></canvas></div>
@@ -46,13 +49,10 @@ export class Hud {
           <button class="tejectbtn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V8M6 13l6-6 6 6M5 3h14"/></svg><span>EJECT</span></button>
         </div>
       </div>
-      <div class="warnings"></div>
       <div class="callout"></div>
-      <div class="taxicue"><b></b><small></small></div>
       <div class="dispbar"><b></b><small></small></div>
       <div class="dispcard"><b></b><small></small></div>
       <div class="dispcue"><b></b><small></small></div>
-      <canvas class="cue-cv"></canvas>
       <button class="ejectcue">EJECT<small>PRESS E</small></button>
       <div class="card refuel"><label>FUEL TRUCK</label><div class="rbar"><i></i></div></div>
       <div class="nameplate"><div class="rank"></div><img class="wings" alt="" /><div class="tagname"></div></div>
@@ -240,6 +240,8 @@ export class Hud {
       this.el.warnings.innerHTML = w.map(([t, c]) => `<span class="w ${c}">${t}</span>`).join('');
     }
 
+    // Refuelling from the tanker (owner 2026-12-04): a clear screen, instruments only.
+    this.cls('clear', this.root, 'clear', !!(f.scr && f.scr.tanker && !f.scr.refuelled && !a.crashed));
     // Phase and distance.
     this.set('phase', this.el.phase, f.phase);
     // Taxi prompt (owner 2026-11-21): taxi to the holding point, stop, cleared.
