@@ -111,6 +111,13 @@ Original reference layout (TU-95), kept for the intent; positions superseded by 
 
 - **Paint scheme step (owner 2026-12-04):** after the aircraft, only for jets with `skins` (J-10C, JF-17): one card per scheme with the jet's picture in it; the sortie order gets a PAINT row. See `docs/notes/AIRCRAFT.md` "Paint schemes".
 
+## Start screen, fewer pages (owner 2026-12-04: "too many clicks"; one question per page stays)
+- Pages: **name** (first time only; CHANGE PILOT on the next page brings it back) -> **FREE FLIGHT or MISSIONS** -> free flight: era -> flight (ferry / air to ground / air to air / Sherdils) -> aircraft -> paint (J-10C, JF-17) -> destination (ferry) / opponent (air to air); missions: mission (`src/data/missions.js`; Scramble shows COMING SOON until built) -> aircraft (the mission's jets) -> paint. FLY opens the briefing.
+- Gone: the time-of-day page and the sortie order. **Time of day is chosen on the briefing** (four boxes, click or left / right, labelled TIME OF DAY "click or <- -> to change"); the world is rebuilt behind it (`Briefing.onTime`).
+- Card lines kept short (owner: no long descriptions): Free flight "Any jet, any era."; Missions "Scramble: run to your jet, intercept, refuel."; flights one short line each. No "fly again" button on the start screen (owner).
+- **Briefing (owner 2026-12-04: just what to do):** the mission's name and its orders, a numbered line each (take off from X, shoot down N bandits / destroy N targets / fly to Y and land), then the time of day. No pilot, aircraft, paint, loadout or sortie number.
+- **Debrief (owner 2026-12-04: simplify, no rounds fired):** the stamp, then outcome rows only: ferry ROUTE + LANDING; air to air BANDITS DESTROYED + RECOVERY; air to ground TARGETS DESTROYED + RECOVERY; Sherdils the five figure %. At most two remarks. Score and best stay.
+
 ## Pause menu, simplified (owner 2026-11-21: "overcluttered")
 - Supersedes "Pause menu (chunk 2.2)". Olive debrief style: RESUME (Esc) / RESTART (R) / MAIN MENU as three big buttons; **Volume**: one slider (master; engine and effects keep their saved mix) with an ON/OFF mute button; **Graphics**: Low / Medium / High as three buttons; the key list is hidden behind CONTROLS.
 - **Name length (owner 2026-11-21):** only what fits on the flying name tag: measured in the tag's font (`fitsTag` in `src/ui/screens.js`, `TAG`), so about 8 capitals, more with narrow letters; extra letters are refused (the box shakes red). A longer saved name is trimmed when the menu opens.
