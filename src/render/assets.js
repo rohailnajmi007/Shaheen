@@ -1,7 +1,7 @@
 // Image loading, tinting and small generated sprites.
 
 import { AIRCRAFT } from '../data/aircraft.js';
-import { BASES } from '../data/world.js';
+import { BASES, ERA_BASES } from '../data/world.js';
 import { OPPONENTS } from '../data/opponents.js';
 import { AAMS } from '../data/combat.js';
 import { SCRAMBLE } from '../data/scramble.js';
@@ -11,7 +11,7 @@ const SPRITES = [...new Set([
   ...AIRCRAFT.flatMap((a) => (a.skins || []).flatMap((k) => k.look ? [k.look.sprite, k.look.canardSprite, k.look.elevatorSprite, ...(k.look.gearParts || []).map((g) => g.sprite)] : [])),
   ...AIRCRAFT.flatMap((a) => [a.sprite, a.gearSprite, a.elevatorSprite, a.canardSprite, a.propSprite, a.weaponSprite, ...(a.gearParts || []).map((g) => g.sprite),
     a.rankBadge && `paf_pilot_wings_${a.rankBadge}`]),
-  ...Object.values(BASES).flatMap((b) => [b.parked, ...(b.parkedGroups || []).map((g) => g.sprite), ...(b.decor || []).map((d) => d.sprite), ...(b.billboards || []).map((d) => d.sprite), b.hangarPlane]),
+  ...[...Object.values(BASES), ...Object.values(ERA_BASES).flatMap((e) => Object.values(e))].flatMap((b) => [b.parked, ...(b.parkedGroups || []).map((g) => g.sprite), ...(b.decor || []).map((d) => d.sprite), ...(b.billboards || []).map((d) => d.sprite), b.hangarPlane]),
   ...OPPONENTS.map((o) => o.sprite),
   ...Object.values(AAMS).map((m) => m.sprite), // air-to-air missiles (were missing: invisible)
   SCRAMBLE.tanker.sprite, SCRAMBLE.tanker.boomSprite,

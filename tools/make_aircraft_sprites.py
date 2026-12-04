@@ -335,6 +335,16 @@ CONFIGS = {
     # Mirage V front view (owner's art 2026-11-21), parked at Mushaf.
     "mirage5_front": {"src": "docs/reference/mirage5_front_source.png", "erase": [(670, 0, 808, 50)],
                       "display_width": 33, "gear_regions": [], "prop": None, "points": {}},
+    # 1965/71 front views (owner's art 2026-12-04), parked at the 1965 bases. erase: the phone
+    # buttons (top right), the ground line and the caption under it.
+    "f86_front": {"src": "docs/reference/f86_front_source.png", "erase": [(680, 0, 832, 48), (0, 345, 832, 365)],
+                  "display_width": 46, "gear_regions": [], "prop": None, "points": {}},   # span 11.3 m
+    "f6_front": {"src": "docs/reference/f6_front_source.png", "erase": [(680, 0, 800, 48), (0, 338, 800, 398)], "holes": 30,
+                 "display_width": 38, "gear_regions": [], "prop": None, "points": {}},    # span 9.0 m
+    "f104_front": {"src": "docs/reference/f104_front_source.png", "erase": [(600, 0, 747, 60), (0, 345, 747, 395)],
+                   "display_width": 32, "gear_regions": [], "prop": None, "points": {}},  # span 7.7 m with tip tanks
+    "b57_front": {"src": "docs/reference/b57_front_source.png", "erase": [(680, 0, 856, 48), (0, 357, 856, 375)],
+                  "display_width": 80, "gear_regions": [], "prop": None, "points": {}},   # span 19.5 m
     "f16_front": {
         "src": "docs/reference/f16_front_source.png",
         "display_width": 42,   # F-16 span 9.96 m incl. wingtip missiles
@@ -507,6 +517,24 @@ def build(name, cfg):
     remove_background(im)
     w, h = im.size
     px = im.load()
+    if cfg.get("holes"):
+        # Background trapped inside the outline (between wing and fuselage): pure-white
+        # pockets of at least `holes` px are cleared too.
+        seen = bytearray(w * h)
+        white = lambda p: p[3] > 0 and min(p[:3]) >= 248
+        for sy in range(h):
+            for sx in range(w):
+                if seen[sy * w + sx] or not white(px[sx, sy]):
+                    continue
+                comp = []; q = deque([(sx, sy)]); seen[sy * w + sx] = 1
+                while q:
+                    cx, cy = q.popleft(); comp.append((cx, cy))
+                    for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if 0 <= nx < w and 0 <= ny < h and not seen[ny * w + nx] and white(px[nx, ny]):
+                            seen[ny * w + nx] = 1; q.append((nx, ny))
+                if len(comp) >= cfg["holes"]:
+                    for cx, cy in comp:
+                        px[cx, cy] = (0, 0, 0, 0)
     if cfg.get("largest"):
         # Keep only the biggest opaque shape.
         seen = bytearray(w * h); best = []

@@ -790,8 +790,9 @@ export function buildBase(base, time, R) {
     }
     rows.push([base.apron[0], end]);
   }
-  // Squadron rows (Kamra): count front-view jets from x = from (every third in a
-  // shelter, like above), the squadron's board right after the last one.
+  // Squadron rows (Kamra): count front-view jets from x = from, gapM apart (default 15;
+  // every third in a shelter unless shelters: false, e.g. the B-57), the squadron's
+  // board right after the last one.
   for (const g of groups) {
     const front = images[g.sprite];
     if (!front) continue;
@@ -799,8 +800,8 @@ export function buildBase(base, time, R) {
     const ac = { canvas: tinted(front, acLight, g.sprite), wM: front.width / 16, hM: front.height / 16 };
     const acSh = { canvas: tinted(front, shLight, g.sprite), wM: ac.wM * 0.8, hM: ac.hM * 0.8 };
     let x = g.from, end = x;
-    for (let n = 0; n < g.count; n++, x += 15) {
-      if (n % 3 === 2) { add(sh, x - 6, -1); add(acSh, x - 6 + 14 - ac.wM * 0.4); end = x - 6 + 28; }
+    for (let n = 0; n < g.count; n++, x += g.gapM ?? 15) {
+      if (n % 3 === 2 && g.shelters !== false) { add(sh, x - 6, -1); add(acSh, x - 6 + 14 - ac.wM * 0.4); end = x - 6 + 28; }
       else { add(ac, x); end = x + ac.wM; }
     }
     if (g.board) addBoard(g.board, end + 2);
