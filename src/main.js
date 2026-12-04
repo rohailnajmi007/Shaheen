@@ -82,7 +82,7 @@ const briefing = new Briefing(document.getElementById('briefing'), {
 
 function setupDemo(o) {
   // Backdrop: the selected aircraft's home base.
-  const d = aircraftById(o.aircraft);
+  const d = aircraftById(o.aircraft, o.skin);
   const home = BASES[d.homeBase] ? baseOf(d.homeBase, d.era) : BASES.risalpur;
   renderer.setupWorld({
     bases: [{ ...home, x: 0, visible: true }],
@@ -99,7 +99,7 @@ function startFlight(o) {
   renderer.resetScale();
   sound.unlock();
   flightOpts = o;
-  flight = new Flight({ aircraftId: o.aircraft, mode: o.mode, dest: o.dest, name: o.name, opponent: o.opponent });
+  flight = new Flight({ aircraftId: o.aircraft, skin: o.skin, mode: o.mode, dest: o.dest, name: o.name, opponent: o.opponent });
   renderer.setupWorld({ bases: flight.bases, themeStops: flight.themeStops, timeId: o.time });
   renderer.cam.zoom = 1; renderer.cam.look = 0; renderer.cam.lead = 0;
   renderer.burnX = null;

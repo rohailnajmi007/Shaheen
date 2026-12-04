@@ -296,6 +296,25 @@ export const AIRCRAFT = [
     missile: { rangeMin: 1500, rangeMax: 8000, lockS: 2, dropS: 0.9, burnS: 60, speed: 240, accel: 50, turnDeg: 18,
       loft: 0, loftMax: 0, cruiseAltM: 60, diveM: 900, flame: 0.4, trail: 0.25 },
     lights: { navNear: [110, 118], navFar: [120, 115], tail: [20, 75], beacon: [41, 3], landing: [328, 143] },
+    // Paint schemes (owner 2026-12-04): only the look changes, everything else is this jet.
+    // Each skin's look replaces the sprite fields (texture px of its own art). Art:
+    // tools/make_aircraft_sprites.py "jf17_grey" (+ tools/split_modern_gear.py).
+    skins: [
+      { id: 'standard', name: 'Thunder stripes', note: '23-323, the black and white tiger scheme' },
+      { id: 'grey', name: 'Haiders grey', note: '23-319, two-tone air superiority grey',
+        look: {
+          sprite: 'jf17_grey_body', gearTravel: 34,
+          gearParts: [
+            { sprite: 'jf17_grey_gear_main', kind: 'leg', hinge: [171.1, 135.0], deg: -90 },
+            { sprite: 'jf17_grey_gear_nose', kind: 'leg', hinge: [319.4, 121.0], deg: -90 },
+          ],
+          elevatorSprite: 'jf17_grey_elevator', elevatorHinge: [59, 123],
+          pivot: [171, 167], nozzle: [4, 105],
+          hardpoints: [[178, 134], [189, 136]],
+          gunPort: [300, 129],
+          lights: { navNear: [167, 110], navFar: [178, 108], tail: [28, 74], beacon: [39, 4], landing: [321, 136] },
+        } },
+    ],
   },
   {
     ...COMMON,
@@ -377,6 +396,24 @@ export const AIRCRAFT = [
     gun: { name: 'GSH-23 23MM', rps: 55, muzzleMs: 715, dragK: 0.0004, spreadMrad: 5, dmg: 4, rounds: 200, port: [330, 122], tracerEvery: 4 },
     countermeasures: 30,
     lights: { navNear: [85, 125], navFar: [95, 122], tail: [21, 81], beacon: [24, 2], landing: [340, 135] },
+    // Paint schemes (owner 2026-12-04): only the look changes (see the JF-17). The camo art
+    // has its gear down: legs cut from it fold up (no code-drawn gear: gearX cleared).
+    skins: [
+      { id: 'standard', name: 'Standard grey', note: '22-105, low-visibility grey' },
+      { id: 'camo', name: 'Camouflage', note: '22-105, green and grey disruptive camo',
+        look: {
+          sprite: 'j10c_camo_body', canardSprite: 'j10c_camo_canard', canardHinge: [298, 96],
+          gearX: null, gearTopY: null, gearWheel: null, gearDeg: null, gearTravel: 36,
+          gearParts: [
+            { sprite: 'j10c_camo_gear_main', kind: 'leg', hinge: [175.1, 130.0], deg: -90 },
+            { sprite: 'j10c_camo_gear_nose', kind: 'leg', hinge: [316.1, 125.0], deg: 90 },
+          ],
+          pivot: [175, 168], nozzle: [20, 102],
+          aamPoints: [[136, 136], [161, 135]],
+          gunPort: [301, 124],
+          lights: { navNear: [161, 119], navFar: [170, 116], tail: [15, 76], beacon: [21, 2], landing: [319, 136] },
+        } },
+    ],
   },
 
   // ---------------- 1965 war (owner 2026-11-22) ----------------
@@ -501,4 +538,16 @@ export const AIRCRAFT = [
   },
 ];
 
-export const aircraftById = (id) => AIRCRAFT.find((a) => a.id === id) || AIRCRAFT[0];
+// The aircraft with a paint scheme (skins, owner 2026-12-04): the skin's look replaces
+// the sprite fields; gunPort / aamPoints go into gun.port / aam.points. No skin, or one
+// without a look (the standard scheme): the aircraft as it is.
+export function withSkin(a, skinId) {
+  const k = a.skins?.find((x) => x.id === skinId);
+  if (!k?.look) return a;
+  const { gunPort, aamPoints, ...look } = k.look;
+  const d = { ...a, ...look, skin: k.id };
+  if (gunPort && a.gun) d.gun = { ...a.gun, port: gunPort };
+  if (aamPoints && a.aam) d.aam = { ...a.aam, points: aamPoints };
+  return d;
+}
+export const aircraftById = (id, skin = null) => withSkin(AIRCRAFT.find((a) => a.id === id) || AIRCRAFT[0], skin);

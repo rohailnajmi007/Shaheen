@@ -52,7 +52,7 @@ export function predictImpact(pos, vel, k, out) {
 export class Flight {
   constructor(opts) {
     this.opts = opts;
-    this.data = aircraftById(opts.aircraftId);
+    this.data = aircraftById(opts.aircraftId, opts.skin);
     this.mode = (this.data.modes || ['ferry']).includes(opts.mode) ? opts.mode : 'ferry';
     this.armed = this.mode === 'strike' || this.mode === 'dogfight'; // gun, damage, eject
     // Air to air: each jet's dogfight power and agility (airCombat in src/data/aircraft.js).
