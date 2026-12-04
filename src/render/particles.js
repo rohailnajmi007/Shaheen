@@ -14,7 +14,7 @@ function tintSmoke(c) {
   return s;
 }
 
-const MAX = 2500;
+const MAX = 3500; // aerobatics: four smoke trails at once (was 2500)
 
 export class Particles {
   constructor() {

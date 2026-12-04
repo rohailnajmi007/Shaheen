@@ -171,7 +171,7 @@ export const AIRCRAFT = [
   {
     ...COMMON,
     id: 'k8',
-    modes: ['ferry'],
+    modes: ['ferry', 'display'], // display: Aerobatics: Sherdils (owner 2026-12-04)
     // Owner 2026-11-21: jet trainer at Risalpur, more powerful than the Mushshak, well
     // below the fighters; no afterburner; aerobatic display smoke on Space.
     name: 'K-8 Karakoram',

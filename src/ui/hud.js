@@ -49,6 +49,8 @@ export class Hud {
       <div class="warnings"></div>
       <div class="callout"></div>
       <div class="taxicue"><b></b><small></small></div>
+      <div class="dispbar"><b></b><small></small></div>
+      <div class="dispcard"><b></b><small></small></div>
       <canvas class="cue-cv"></canvas>
       <button class="ejectcue">EJECT<small>PRESS E</small></button>
       <div class="card refuel"><label>FUEL TRUCK</label><div class="rbar"><i></i></div></div>
@@ -56,7 +58,7 @@ export class Hud {
       <div class="keys"></div>
       <div class="touch"></div>`;
     this.el = {};
-    for (const k of ['itext', 'phase', 'togo', 'warnings', 'callout', 'weapon', 'refuel', 'keys', 'touch', 'ejectcue', 'tejectbtn', 'instructor', 'wname', 'wstate', 'wsub'])
+    for (const k of ['itext', 'phase', 'togo', 'warnings', 'callout', 'weapon', 'refuel', 'keys', 'touch', 'ejectcue', 'tejectbtn', 'instructor', 'wname', 'wstate', 'wsub', 'dispbar', 'dispcard'])
       this.el[k] = $(`.${k}`, root);
     this.cockpit = new Cockpit($('.cockpit-cv', root));
     this.cue = new ReleaseCue($('.cue-cv', root));
@@ -107,7 +109,11 @@ export class Hud {
     this.el.weapon.classList.toggle('show', flight.armed);
     this.el.wname.textContent = d.weaponName || '';
     const strike = flight.mode === 'strike';
-    this.el.keys.innerHTML = KEY_HELP.filter((k) => !k[2] || (k[2] === 'strike' ? strike : k[2] === 'smoke' ? !!(flight.data.smoke && flight.mode === 'ferry') : k[2] === 'aam' ? !!(flight.data.aam && flight.mode === 'dogfight') : flight.armed)).map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
+    // Aerobatics (owner 2026-12-04): a clear screen, instruments only (CSS #hud.display).
+    const show = flight.mode === 'display';
+    this.root.classList.toggle('display', show);
+    $('.iname', this.root).textContent = show ? 'SHERDIL LEAD' : 'INSTRUCTOR';
+    this.el.keys.innerHTML = KEY_HELP.filter((k) => !k[2] || (k[2] === 'strike' ? strike : k[2] === 'smoke' ? !!(flight.data.smoke && (flight.mode === 'ferry' || show)) : k[2] === 'aam' ? !!(flight.data.aam && flight.mode === 'dogfight') : flight.armed)).map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
     this.msgQueue = []; this.msgT = 0; this.trail = [];
     this.el.itext.textContent = '';
     this.el.keys.classList.remove('hide');
@@ -275,6 +281,7 @@ export class Hud {
     if (f.refuel) this.set('rf', this.el.rfill, `${clamp((f.refuel.t - REFUEL.driveS) / REFUEL.pumpS, 0, 1) * 100}%`, 'width');
 
     if (f.airborneOnce && !this.keysAuto && f.flightTime > 25) { this.keysAuto = true; if (!this.keysHidden) this.toggleKeys(); }
+    if (f.disp) { this.updateDisplay(f); return; } // no radar in the display
     // Guided weapons: the bomb sight takes the radar's place during the target run, and
     // stays after you fire (owner 2026-11-21; it marks where your weapons will land).
     // Also with a SAM in the air (its arrow and warning are on the screen).
@@ -283,6 +290,19 @@ export class Hud {
     this.sizeRadar();
     if (sight) drawBombSight(this.radar, f, this.time);
     else this.drawRadar(f, dt);
+  }
+
+  // Aerobatics: figure name and live slot keeping (top centre, small), and the card
+  // between figures (last figure's score, the next one).
+  updateDisplay(f) {
+    const D = f.disp, bar = this.el.dispbar, card = this.el.dispcard;
+    const pct = D.livePct;
+    this.set('dbT', bar.firstElementChild, D.phase);
+    this.set('dbS', bar.lastElementChild, D.broken ? 'BREAK · YOUR OWN WAY' : pct == null ? 'JOIN UP · SMOKE ON THE CALL' : `SLOT ${pct}%${f.smokeOn ? ' · SMOKE' : ''}`);
+    this.cls('dbin', bar, 'inslot', D.inSlot && D.leadSmoke && !D.broken);
+    const c = D.card;
+    this.cls('dcard', card, 'show', !!c);
+    if (c) { this.set('dcT', card.firstElementChild, c.title.toUpperCase()); this.set('dcS', card.lastElementChild, c.sub.toUpperCase()); }
   }
 
   // Weapon cue lamp in the cockpit panel (took the flap box's place, owner 2026-11-20).

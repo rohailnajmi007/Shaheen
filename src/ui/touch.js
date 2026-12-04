@@ -24,6 +24,7 @@ const ICONS = {
   gun: svg('<path d="M3 21V11Q3 6 5 3Q7 6 7 11V21Z"/><path d="M3 12h4"/><path d="M10 21V11Q10 6 12 3Q14 6 14 11V21Z"/><path d="M10 12h4"/><path d="M17 21V11Q17 6 19 3Q21 6 21 11V21Z"/><path d="M17 12h4"/>', 1.6), // three rounds
   flares: svg('<circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M5 19l2.8-2.8M16.2 7.8 19 5"/>'),
   pause: svg('<path d="M9 5v14M15 5v14"/>'),
+  smoke: svg('<path d="M21 9c-3 0-3 3-6 3s-3-3-6-3-3 3-6 3"/><path d="M21 15c-3 0-3 3-6 3s-3-3-6-3-3 3-6 3" opacity="0.6"/>'),
 };
 // id: [label, icon, kind ('act' one press | 'hold'), input action]
 const BUTTONS = {
@@ -33,6 +34,7 @@ const BUTTONS = {
   gear: ['GEAR', 'gear', 'act', 'gear'],
   engine: ['ENGINE', 'engine', 'act', 'engine'],
   brake: ['BRAKE', 'brake', 'hold', 'brake'],
+  smoke: ['SMOKE', 'smoke', 'act', 'drop'],
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const isTouch = () => /[?&]touch=1/.test(location.search) || matchMedia('(pointer: coarse)').matches;
@@ -106,6 +108,8 @@ export class TouchControls {
     if (a.onGround) return f.state === 'preflight' || !a.engineOn ? ['engine', 'brake'] : ['brake', 'engine'];
     const list = [];
     if (!a.engineOn) list.push('engine');
+    // Aerobatics (owner 2026-12-04): smoke and the air brake, nothing else.
+    if (f.mode === 'display') return [...list, 'smoke', 'brake'];
     // Air to air (owner 2026-11-21), gear up until the fight is over: gun, and the
     // air brake to make him overshoot. Take-off and landing: the usual buttons.
     if (f.mode === 'dogfight' && !f.revealed && a.gearPos <= 0) return [...list, 'gun', 'flares', 'brake'];
@@ -147,6 +151,7 @@ export class TouchControls {
     }
     this.label('gear', a.gearDown ? 'GEAR UP' : 'GEAR DN');
     this.label('engine', a.engineOn ? 'ENG OFF' : 'ENG ON');
+    this.btn.smoke.classList.toggle('hot', !!f.smokeOn);
     this.btn.fire.classList.toggle('hot', f.mode === 'strike' && this.fireHot(f));
     if (document.activeElement !== this.thr) this.thr.value = Math.round(a.throttle * 100);
   }

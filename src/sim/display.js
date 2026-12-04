@@ -1,0 +1,303 @@
+// Aerobatics: Sherdils display (owner 2026-12-04). Numbers and figures: src/data/display.js.
+// The lead is a normal Aircraft flown by an autopilot (same flight model as you), so
+// whatever he does your jet can do too. No. 3 and No. 4 sit exactly in their slots in
+// his frame (drawn only); you (No. 2) fly your own slot. Scored while his smoke is on:
+// how close you stay to the slot, and whether your smoke matches his. No DOM.
+import { Aircraft, KT } from './aircraft.js';
+import { DISPLAY, FIGURES, BREAK_PATHS } from '../data/display.js';
+
+const D2R = Math.PI / 180;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+
+// A point in a jet's own frame (m: x along the nose, y up) in the world.
+export function framePoint(pos, pitch, [lx, ly]) {
+  const c = Math.cos(pitch), s = Math.sin(pitch);
+  return { x: pos.x + lx * c - ly * s, y: pos.y + lx * s + ly * c };
+}
+
+export class Display {
+  constructor(flight) {
+    this.f = flight;
+    const runway = flight.bases[0];
+    this.showX = runway.x + runway.runwayM / 2; // show centre: the middle of the runway
+    this.lead = new Aircraft(flight.data);
+    this.figures = FIGURES;
+    this.fi = -1;            // figure index
+    this.scores = [];        // per figure: { name, slot, smoke, pct }
+    this.fade = 0;           // 0 clear .. 1 black (renderer)
+    this.fadePhase = null;   // 'out' | 'black' | 'in' | null
+    this.fadeT = 0;
+    this.card = null;        // between figures: { title, sub } (HUD)
+    this.repoN = 0;          // bumps on every reposition (renderer clears the smoke)
+    this.wing = {};          // No. 3 / No. 4 after the break (free flying)
+    this.leadSmoke = false;
+    this.broken = false;
+    this.over = false;
+    this.lostT = 0;
+    this.err = 0;            // your distance from the slot now (m)
+    this.startFigure(0);
+  }
+
+  get figure() { return this.figures[this.fi]; }
+  get seg() { return this.figure.segs[this.si]; }
+  // Live score of the figure in progress (HUD).
+  get livePct() { return this.slotT > 0 ? Math.round(this.slotSum / this.slotT * 100) : null; }
+  get inSlot() { return this.err <= DISPLAY.tightM * 2; }
+
+  // Put the team on the run-in of figure i, you in your slot.
+  startFigure(i) {
+    const fig = this.figures[i];
+    const f = this.f, a = f.ac, L = this.lead;
+    this.fi = i;
+    L.setAirborne(this.showX + fig.startM, fig.altM, fig.kt / KT, 0.8);
+    L.pitchRate = 0;
+    const p = this.slot('two');
+    a.setAirborne(p.x, p.y, fig.kt / KT, 0.8);
+    a.pitch = L.pitch; a.pitchRate = 0; a.elevator = 0; a.stalled = false; a.gLoad = 1; a.blackout = 0; a.redout = 0;
+    a.fuel = Math.max(a.fuel, f.data.fuelKg * 0.6);
+    f.prev = f.snap();
+    this.prev = this.snapLead();
+    f.smokeOn = false;
+    this.leadSmoke = false;
+    this.wing = {};
+    this.broken = false;
+    this.si = -1;
+    this.slotSum = 0; this.slotT = 0;
+    this.smokeOk = 0; this.smokeT = 0; this.smokeGrace = 0;
+    this.lostT = 0;
+    this.repoN++;
+    this.nextSeg();
+    f.say(fig.intro, true);
+  }
+
+  nextSeg() {
+    this.si++;
+    const s = this.seg;
+    if (!s) return;
+    const L = this.lead;
+    this.segT = 0;
+    this.turned = 0;
+    this.holdAlt = s.altM === null ? L.pos.y : s.altM ?? this.figure.altM;
+    this.holdKt = s.kt ?? this.figure.kt;
+    if (s.smoke != null && s.smoke !== this.leadSmoke) {
+      this.leadSmoke = s.smoke;
+      this.smokeGrace = DISPLAY.smokeGraceS;
+      this.f.emit('teamSmoke', { on: s.smoke });
+    }
+    if (s.thr != null) this.thr = s.thr;
+    if (s.k === 'break') this.breakUp();
+    if (s.call) this.f.say(s.call, true);
+  }
+
+  // Your slot (or No. 3 / No. 4's) in the lead's frame, now.
+  slot(id) { return framePoint(this.lead.pos, this.lead.pitch, DISPLAY.slots[id]); }
+
+  snapLead() { const L = this.lead; return { x: L.pos.x, y: L.pos.y, pitch: L.pitch, vx: L.vel.x, vy: L.vel.y, elevator: L.elevator }; }
+
+  // The team for the renderer: lead and the two AI wingmen, between the last two steps.
+  team(alpha) {
+    const L = this.lead, p = this.prev || this.snapLead(), c = this.snapLead();
+    const l = (k) => p[k] + (c[k] - p[k]) * alpha;
+    const pitch = p.pitch + wrap(c.pitch - p.pitch) * alpha;
+    const pos = { x: l('x'), y: l('y') };
+    const base = { gearPos: 0, onGround: false, afterburner: 0, rpm: 1, propAngle: 0, bombsLeft: 0, engineOn: true, mach: 0, vx: l('vx'), vy: l('vy'), elevator: l('elevator') };
+    const out = { lead: { ...base, x: pos.x, y: pos.y, pitch, smoke: this.leadSmoke } };
+    for (const id of ['three', 'four']) {
+      const w = this.wing[id];
+      if (w) {
+        const wp = w.prev || w;
+        const wpitch = wp.pitch + wrap(w.pitch - wp.pitch) * alpha;
+        out[id] = { ...base, x: wp.x + (w.x - wp.x) * alpha, y: wp.y + (w.y - wp.y) * alpha, pitch: wpitch, vx: w.vx, vy: w.vy, smoke: true };
+      } else {
+        const q = framePoint(pos, pitch, DISPLAY.slots[id]);
+        out[id] = { ...base, x: q.x, y: q.y, pitch, smoke: this.leadSmoke };
+      }
+    }
+    return out;
+  }
+
+  // BREAK: No. 3 and No. 4 leave their slots and fly their own paths; scoring stops.
+  breakUp() {
+    this.broken = true;
+    const L = this.lead;
+    for (const id of ['three', 'four']) {
+      const q = this.slot(id);
+      const sp = L.speed * BREAK_PATHS[id].speed;
+      this.wing[id] = { x: q.x, y: q.y, pitch: L.pitch, vx: Math.cos(L.pitch) * sp, vy: Math.sin(L.pitch) * sp, speed: sp, rate: BREAK_PATHS[id].rate * D2R };
+    }
+    this.breakT = 0;
+    this.endFigureScore();
+  }
+
+  // Lead autopilot: stick for the wanted pitch rate (rad/s), throttle by segment.
+  autopilot(dt) {
+    const L = this.lead, s = this.seg, A = DISPLAY.autopilot, d = L.data;
+    let rate = 0;
+    const speed = Math.max(L.speed, 1);
+    const holdPitch = (p) => clamp((p * D2R - L.pitch) * A.holdGain, -A.maxHoldRateDeg * D2R, A.maxHoldRateDeg * D2R);
+    let thr = this.thr ?? 0.8;
+    if (!s || s.k === 'level') {
+      // Altitude hold: the climb angle that closes the height error, plus his angle of attack.
+      const vs = clamp((this.holdAlt - L.pos.y) * A.altGain, -A.maxVsMs, A.maxVsMs);
+      const gamma = Math.asin(clamp(vs / speed, -0.5, 0.5));
+      const path = Math.atan2(L.vel.y, L.vel.x);
+      const want = gamma + wrap(L.pitch - path);
+      rate = clamp(wrap(want - L.pitch) * A.pitchGain, -A.maxLevelRateDeg * D2R, A.maxLevelRateDeg * D2R);
+      thr = clamp(0.75 + (this.holdKt - L.speedKt) * A.speedGain, A.thrMin, A.thrMax);
+    } else if (s.k === 'pull') rate = s.rate * D2R;
+    else if (s.k === 'to') {
+      const err = wrap(s.pitch * D2R - L.pitch);
+      rate = Math.sign(s.rate) * Math.min(Math.abs(s.rate) * D2R, Math.abs(err) * A.holdGain + 0.02);
+      if (Math.sign(err) !== Math.sign(s.rate)) rate = 0;
+    } else if (s.k === 'hold') rate = holdPitch(s.pitch);
+    else if (s.k === 'break') rate = holdPitch(88);
+    const authority = clamp(speed / (d.rotateKt / KT), 0.25, 1);
+    const stick = rate / (d.pitchRateDeg * D2R * authority);
+    return { pitch: clamp(stick, -1, 1), throttle: 0, brake: false, gun: false, throttleSet: thr };
+  }
+
+  // Is the current segment done?
+  segDone() {
+    const s = this.seg, L = this.lead;
+    if (!s) return false;
+    if (s.k === 'level') return s.untilX != null ? L.pos.x - this.showX >= s.untilX : this.segT >= s.t;
+    if (s.k === 'pull') return Math.abs(this.turned) >= s.turn * D2R;
+    if (s.k === 'to') return Math.abs(wrap(s.pitch * D2R - L.pitch)) < 0.5 * D2R || Math.sign(wrap(s.pitch * D2R - L.pitch)) !== Math.sign(s.rate);
+    if (s.k === 'hold') return this.segT >= s.t;
+    if (s.k === 'break') return this.segT >= 0.6;
+    return true;
+  }
+
+  step(dt) {
+    const f = this.f, a = f.ac;
+    this.stepFade(dt);
+    if (this.over || f.state === 'done') return;
+    // Lead.
+    this.prev = this.snapLead();
+    const before = this.lead.pitch;
+    this.lead.step(dt, this.autopilot(dt));
+    this.lead.events.length = 0;
+    this.turned += wrap(this.lead.pitch - before);
+    this.segT += dt;
+    if (this.seg && this.segDone()) this.nextSeg();
+    // Wingmen after the break.
+    for (const w of Object.values(this.wing)) {
+      w.prev = { x: w.x, y: w.y, pitch: w.pitch };
+      w.pitch = wrap(w.pitch + w.rate * dt);
+      w.vx = Math.cos(w.pitch) * w.speed; w.vy = Math.sin(w.pitch) * w.speed;
+      w.x += w.vx * dt; w.y += w.vy * dt;
+    }
+    if (a.crashed || a.shotDown) return;
+    // Your slot.
+    const p = this.slot('two');
+    this.err = Math.hypot(a.pos.x - p.x, a.pos.y - p.y);
+    if (!this.broken && !this.fadePhase) this.score(dt);
+    this.coach(dt);
+    this.checkCollision();
+    // Figure finished: fade to the next one (or the end of the display).
+    if (this.broken) {
+      this.breakT += dt;
+      if (this.breakT >= DISPLAY.endAfterBreakS && !this.fadePhase) this.finish();
+    } else if (!this.seg && !this.fadePhase) {
+      this.endFigureScore();
+      this.beginFade();
+    }
+  }
+
+  score(dt) {
+    const a = this.f.ac;
+    this.smokeGrace = Math.max(0, this.smokeGrace - dt);
+    if (this.smokeGrace <= 0) {
+      this.smokeT += dt;
+      if (!!this.f.smokeOn === this.leadSmoke && a.engineOn) this.smokeOk += dt;
+    }
+    if (!this.leadSmoke) return; // the crowd only sees you while the smoke is on
+    const S = DISPLAY;
+    const q = clamp(1 - (this.err - S.tightM) / (S.looseM - S.tightM), 0, 1);
+    this.slotSum += q * dt;
+    this.slotT += dt;
+  }
+
+  endFigureScore() {
+    if (this.scores.length > this.fi) return;
+    const W = DISPLAY.weights;
+    const slot = this.slotT > 0 ? this.slotSum / this.slotT : 0;
+    const smoke = this.smokeT > 0 ? this.smokeOk / this.smokeT : 1;
+    const pct = Math.round((W.slot * slot + W.smoke * smoke) * 100);
+    this.scores.push({ id: this.figure.id, name: this.figure.name, slot: Math.round(slot * 100), smoke: Math.round(smoke * 100), pct });
+    this.f.emit('figureDone', { pct });
+  }
+
+  // The lead's coaching (short, urgent, rate-limited by the key's time slot).
+  coach(dt) {
+    const f = this.f, a = f.ac, S = DISPLAY;
+    if (this.broken || this.fadePhase) return;
+    const slot = Math.floor(f.time / 6);
+    if (this.err > S.lostM) {
+      this.lostT += dt;
+      if (this.lostT > 1.5) f.say('Two, where the h*ll are you?! Rejoin, NOW!', true, `lost${slot}`);
+      return;
+    }
+    this.lostT = 0;
+    if (this.leadSmoke && this.err > S.looseM) {
+      // Which way to go, in his frame: ahead / behind, high / low.
+      const L = this.lead;
+      const dx = a.pos.x - L.pos.x, dy = a.pos.y - L.pos.y;
+      const c = Math.cos(L.pitch), s = Math.sin(L.pitch);
+      const fwd = dx * c + dy * s - S.slots.two[0], up = -dx * s + dy * c - S.slots.two[1];
+      const line = Math.abs(fwd) > Math.abs(up)
+        ? (fwd < 0 ? 'Two, you\'re dragging! Power up!' : 'Two, you\'re sliding ahead! Power off!')
+        : (up > 0 ? 'Two, you\'re high! Ease down!' : 'Two, you\'re low! Up, up!');
+      f.say(line, true, `pos${slot}`);
+    }
+    if (this.smokeGrace <= 0 && !!f.smokeOn !== this.leadSmoke && this.smokeT > 0) {
+      f.say(this.leadSmoke ? 'Two, SMOKE! Space!' : 'Two, smoke OFF!', true, `smk${Math.floor(f.time / 4)}`);
+    }
+  }
+
+  // Too close to the lead: mid-air. (No. 3 and No. 4 are off to the side in a real
+  // diamond, so flying across them in the side view is not a collision.)
+  checkCollision() {
+    const a = this.f.ac, L = this.lead.pos;
+    if (Math.hypot(a.pos.x - L.x, a.pos.y - L.y) < DISPLAY.collideM) this.f.crash('Mid-air collision with the lead.', -1);
+  }
+
+  beginFade() { this.fadePhase = 'out'; this.fadeT = 0; }
+
+  stepFade(dt) {
+    if (!this.fadePhase) { this.fade = 0; return; }
+    const F = DISPLAY.fade;
+    this.fadeT += dt;
+    if (this.fadePhase === 'out') {
+      this.fade = clamp(this.fadeT / F.outS, 0, 1);
+      if (this.fadeT >= F.outS) {
+        this.fadePhase = 'black'; this.fadeT = 0;
+        const last = this.scores[this.scores.length - 1];
+        const next = this.figures[this.fi + 1];
+        this.card = { title: `${last.name} · ${last.pct}%`, sub: next ? `NEXT: ${next.name}` : '' };
+        if (next) this.startFigure(this.fi + 1);
+      }
+    } else if (this.fadePhase === 'black') {
+      this.fade = 1;
+      if (this.fadeT >= F.blackS) { this.fadePhase = 'in'; this.fadeT = 0; }
+    } else {
+      this.fade = 1 - clamp(this.fadeT / F.inS, 0, 1);
+      if (this.fadeT >= F.inS) { this.fadePhase = null; this.fade = 0; this.card = null; }
+    }
+  }
+
+  // Average figure % (0-100).
+  get average() { return this.scores.length ? Math.round(this.scores.reduce((s, x) => s + x.pct, 0) / this.figures.length) : 0; }
+
+  finish() {
+    this.over = true;
+    this.f.finishDisplay();
+  }
+
+  // Phase box text.
+  get phase() {
+    if (this.broken) return 'BOMB BURST · BREAK';
+    return `${this.figure.name.toUpperCase()} · ${this.fi + 1}/${this.figures.length}`;
+  }
+}

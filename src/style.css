@@ -164,6 +164,22 @@ body.era1965 .w { border-radius: 2px; }
 .taxicue.go { border-color: rgba(110,220,130,0.7); }
 .taxicue.go b { color: #7ee08f; }
 .callout.pop { animation: pop 0.9s ease-out; }
+/* Aerobatics: Sherdils (owner 2026-12-04): a clear screen, instruments only. The radar,
+   weapon card, name tag and touch eject go; the lead's call box, the cockpit panel and
+   warnings stay. Top centre: the figure and slot keeping, small, no card. */
+.dispbar, .dispcard { display: none; }
+#hud.display .weapon, #hud.display .nameplate, #hud.display .tejectbtn, #hud.display .taxicue { display: none !important; }
+#hud.display .radar { visibility: hidden; } /* keeps its column: the panel stays top right */
+#hud.display .dispbar { display: flex; position: absolute; top: 18px; left: 50%; transform: translateX(-50%); flex-direction: column; align-items: center; gap: 3px; pointer-events: none; text-shadow: 0 1px 4px rgba(0,0,0,0.7); }
+#hud.display .dispbar b { font-size: 15px; letter-spacing: 0.22em; color: #f1ead2; }
+#hud.display .dispbar small { font-size: 11px; letter-spacing: 0.24em; color: #e8e2c8; opacity: 0.8; }
+#hud.display .dispbar.inslot small { color: #7ee08f; opacity: 1; }
+#hud.display .dispcard { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+#hud.display .dispcard.show { display: flex; animation: dispin 0.4s ease; }
+@keyframes dispin { from { opacity: 0; } }
+#hud.display .dispcard b { font-size: 34px; letter-spacing: 0.18em; color: #f1ead2; }
+#hud.display .dispcard small { font-size: 14px; letter-spacing: 0.3em; color: #e0b84a; }
+@media (max-width: 760px) { #hud.display .dispbar { top: auto; bottom: 10px; } #hud.display .dispcard b { font-size: 22px; } }
 @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -40%) scale(0.8); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60%); } }
 
 
@@ -248,6 +264,7 @@ body.era1965 .w { border-radius: 2px; }
 .tb.active { background: rgba(57,217,138,0.45); border-color: var(--green); }
 .tb-fire { border-color: rgba(255,130,120,0.6); color: #ffcfca; }
 .tb-fire.hot { background: rgba(255,60,50,0.85); border-color: #ff8a80; color: #fff; box-shadow: 0 0 18px rgba(255,60,50,0.7); }
+.tb-smoke.hot { background: rgba(40,170,70,0.85); border-color: #9be8ae; color: #fff; box-shadow: 0 0 16px rgba(60,200,100,0.6); }
 .tthr { position: absolute; right: 12px; bottom: 30px; width: 44px; height: clamp(150px, 42vh, 220px); pointer-events: auto; touch-action: none;
   writing-mode: vertical-lr; direction: rtl; accent-color: var(--accent); }
 .tthr-lab { position: absolute; right: 22px; bottom: 10px; font-size: 10px; letter-spacing: 0.12em; color: var(--dim); }

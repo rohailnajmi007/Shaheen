@@ -7,6 +7,8 @@ import { THEMES, TIMES, REFUEL, TAXI } from '../data/world.js';
 import { GROUND_UNITS, AIR_DEFENCE, DAMAGE } from '../data/combat.js';
 import { KT } from '../sim/aircraft.js';
 import { SONIC } from '../data/aircraft.js';
+import { DISPLAY } from '../data/display.js';
+import { framePoint } from '../sim/display.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -53,6 +55,9 @@ export const AAM_VIEW = {
   smoke: { lifeS: 3.5, rM0: 0.6, growM: 3.4, px0: 2.2, pxGrow: 6, riseMs: 1.2, wobbleM: 2.5,
     alpha: 0.85, spacing: 0.45, maxPerSeg: 48, edgeAlpha: 0.16, edgeScale: 1.25 },
 };
+// Aerobatics (owner 2026-12-04): your slot marker, four corner ticks round the slot,
+// turned with the lead (sizeM across), faint until you're in it.
+export const SLOT_MARK = { sizeM: 10, tickM: 2.6, lineW: 2, col: 'rgba(240,236,214,0.35)', inCol: 'rgba(126,224,143,0.8)' };
 export const DOGFIGHT_CAM = {
   fillW: 0.6, fillH: 0.5,     // the two jets span at most this share of the screen
   smallH: 520, smallFillW: 0.42, smallFillH: 0.22, // phones (height under smallH px): HUD covers the edges...
@@ -260,6 +265,10 @@ export class Renderer {
       midX = st.x + clamp(midX - st.x, -mx, mx); midY = st.y + clamp(midY - st.y, -my, my);
       if (small) midY += (C.smallDrop * v.H) / ((v.H / 720) * 7.2 * Math.max(c.zoom, 0.01));
     }
+    // Aerobatics: frame the formation (between you and the lead) at a fixed zoom; low
+    // down the ground stays on screen (see updateDisplayCam).
+    const disp = flight && flight.disp && this.team && !flight.ac.crashed ? flight.disp : null;
+    if (disp) { this.updateDisplayCam(dt, st); return; }
     if (flight) {
       if (flight.revealed && flight.state === 'flying') {
         const toGo = flight.dest.x - st.x;
@@ -282,6 +291,25 @@ export class Renderer {
     // moves on screen; higher up the camera follows the jet and the ground drops away.
     const minY = (0.24 * v.H) / v.S;
     c.y = Math.max(st.y + c.lead, minY);
+    c.shake = Math.max(0, c.shake - dt * 1.8);
+  }
+
+  updateDisplayCam(dt, st) {
+    const v = this.view, c = this.cam, C = DISPLAY.cam, L = this.team.lead;
+    const k = 1 - Math.exp(-dt * C.rate);
+    c.zoom += (C.zoom * c.userZoom - c.zoom) * k;
+    v.S = (v.H / 720) * 7.2 * c.zoom;
+    const mx = (st.x + L.x) / 2, my = (st.y + L.y) / 2;
+    c.look = (mx - st.x) * v.S; c.lead = 0;
+    c.x = mx;
+    // High up: centred on the formation. Low: the camera sinks below it (up to
+    // C.lowShift of the screen) so the ground stays at groundAtH of the height, but
+    // the highest jet never goes above topH.
+    const hM = v.H / v.S;
+    const groundCy = (C.groundAtH - 0.5) * hM;
+    const top = Math.max(st.y, L.y);
+    const shift = C.lowShift * hM * clamp(1 - (my - groundCy) / hM, 0, 1);
+    c.y = Math.max(groundCy, top - (0.5 - C.topH) * hM, my - shift);
     c.shake = Math.max(0, c.shake - dt * 1.8);
   }
 
@@ -317,6 +345,10 @@ export class Renderer {
     // Camera: the live bandit, or for a few seconds the one just shot down (break-up).
     const fw = df && !df.b && df.falling.length ? df.falling[df.falling.length - 1] : null;
     this.camB = this.bst || (fw && fw.t < WATCH_KILL_S ? df.renderState(alpha, fw.ac, fw.prev) : null);
+    // Aerobatics: the team (lead, No. 3, No. 4); a reposition clears the old smoke.
+    const disp = flight.disp;
+    this.team = disp ? disp.team(alpha) : null;
+    if (disp && this.repoN !== disp.repoN) { this.repoN = disp.repoN; this.particles = new Particles(); this.cam.zoom = DISPLAY.cam.zoom * this.cam.userZoom; }
     this.checkBases(); // moved landing base (air to air) or a late sprite
     // Ejected: the camera follows the pilot.
     const ej = flight.eject;
@@ -348,7 +380,14 @@ export class Renderer {
         if (df.firing) this.drawMuzzleAt(ctx, v, df.opp, this.bst);
       }
     }
+    if (this.team) {
+      const T = this.team;
+      this.drawAircraft(ctx, v, flight.data, T.three, DISPLAY.farTint); // far side: behind, darker
+      this.drawAircraft(ctx, v, flight.data, T.lead);
+      this.drawAircraft(ctx, v, flight.data, T.four);
+    }
     if (!flight.ac.crashed) this.drawAircraft(ctx, v, flight.data, st);
+    if (this.team && !disp.broken && !disp.fadePhase && !flight.ac.crashed) this.drawSlotMark(ctx, v, disp);
     if (df) this.drawAams(ctx, v, flight);
     if (flight.armed && !flight.ac.crashed && flight.cb.firing) this.drawMuzzleAt(ctx, v, flight.data, st);
     this.drawShards(ctx, v);
@@ -361,6 +400,26 @@ export class Renderer {
     if (df) this.drawAamLock(ctx, v, flight); // over the clouds: the seeker box must always show
     if (this.bst && !df.fleeing) this.drawBanditMarker(ctx, v, flight, this.bst);
     this.drawScreenFx(ctx, v, flight.ac);
+    if (disp && disp.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${disp.fade})`; ctx.fillRect(0, 0, v.W, v.H); }
+  }
+
+  // Your slot in the formation: corner ticks, turned with the lead.
+  drawSlotMark(ctx, v, disp) {
+    const M = SLOT_MARK, L = this.team.lead;
+    const p = framePoint(L, L.pitch, DISPLAY.slots.two);
+    const h = M.sizeM / 2, t = M.tickM;
+    ctx.save();
+    ctx.translate(v.sx(p.x), v.sy(p.y + 2.5)); // about the middle of the jet (the slot is its wheels)
+    ctx.rotate(-L.pitch);
+    ctx.scale(v.S, v.S);
+    ctx.strokeStyle = disp.inSlot ? M.inCol : M.col;
+    ctx.lineWidth = M.lineW / v.S;
+    ctx.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      ctx.moveTo(sx * h, sy * h - sy * t); ctx.lineTo(sx * h, sy * h); ctx.lineTo(sx * h - sx * t, sy * h);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Menu backdrop: slow flypast of a formation over the start base.
@@ -2016,6 +2075,23 @@ export class Renderer {
           const f = Math.random();
           P.spawn('tint', p.x - a.vel.x * dt * f, p.y - a.vel.y * dt * f, a.vel.x * 0.05, 0.3, Z.size, Z.life,
             { grow: Z.grow, alpha: Z.alpha, ground: false, drag: 0.6, color: col });
+        }
+      }
+      // Aerobatics: the team's smoke (lead, No. 3, No. 4) from their tails.
+      if (this.team) {
+        const Z = DISPLAY.teamSmoke;
+        for (const id of ['lead', 'three', 'four']) {
+          const j = this.team[id];
+          if (!j.smoke) continue;
+          const lx = (d.nozzle[0] - d.pivot[0]) * d.texM, ly = -(d.nozzle[1] - d.pivot[1]) * d.texM;
+          const p = framePoint(j, j.pitch, [lx, ly]);
+          let n = Z.perS * dt;
+          for (; n > 0; n -= 1) {
+            if (n < 1 && Math.random() > n) break;
+            const f = Math.random();
+            P.spawn('tint', p.x - j.vx * dt * f, p.y - j.vy * dt * f, j.vx * 0.05, 0.3, Z.size, Z.life,
+              { grow: Z.grow, alpha: Z.alpha, ground: false, drag: 0.6, color: DISPLAY.smoke[id] });
+          }
         }
       }
       // Smoky engines (data: engineSmoke): Mirage grey when not in afterburner, JF-17 a thin black trail.

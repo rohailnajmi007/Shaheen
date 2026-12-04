@@ -1,0 +1,76 @@
+# Aerobatics: Sherdils display
+
+Owner request 2026-12-04: an aerobatic display mode after the Sherdils (the PAF's
+aerobatic team, K-8s from the PAF Academy at Risalpur). The screen must be very clear:
+instruments only, no radar, no lock-on boxes.
+
+## How it plays
+- Start screen, MISSION step: **Aerobatics: Sherdils**, the fourth card after Air to air.
+  Modern era only (the card is hidden in 1965; the menu falls back to Ferry if it was
+  picked). Only the K-8 flies it (`modes` in `src/data/aircraft.js`).
+- You are **Sherdil 2, the low wing of a 4-ship diamond** (side view): the lead in front,
+  you below and behind him, No. 3 above and behind (far side: drawn behind, a little
+  darker), No. 4 in the slot behind the lead.
+- The flight starts **airborne on the run-in** over Risalpur, in formation (no taxi,
+  no take-off, no landing yet). Five figures, each flown over the show centre (the
+  middle of the Risalpur runway): **Arrival** (low flypast), **Diamond loop**,
+  **Roller coaster** (pull / push waves), **Climb and push-over** (60 degrees up, then
+  negative G over the top), **Bomb burst** (pull to the vertical, then BREAK: the team
+  splits and you're free). About 2 minutes in all.
+- Between figures the screen fades to black, shows the figure's score and the next one,
+  and the team is put back on the next run-in with you exactly in your slot (old smoke
+  cleared).
+- **Hold your slot**: a faint corner-tick bracket turned with the lead marks it (green
+  when you're in it). Throttle and air brake (B) for fore / aft, the nose for high / low.
+- **Smoke**: Space on the lead's call ("Smoke on... NOW!", "Smoke off"). Your smoke is
+  green (K-8 colour 0); lead and No. 4 white, No. 3 green.
+- Mid-air: closer than 6 m to the lead = crash. Crossing No. 3 / No. 4 in the side view is
+  not a collision (in a real diamond they are off to the side).
+
+## Scoring
+- Slot keeping counts only while the lead's smoke is on (what the crowd sees): 100% inside
+  `tightM` (5 m) of the slot, falling to 0 at `looseM` (35 m).
+- Smoke timing: share of the figure your smoke matches his, with `smokeGraceS` (0.7 s)
+  after each of his switches.
+- Figure % = 75% slot + 25% smoke. Display score = average % x 20 (max 2000), kept as the
+  best score per aircraft and mode.
+- Grades by average: 90+ SHERDIL STANDARD, 75+ DISPLAY READY, 55+ NEEDS PRACTICE,
+  else BACK TO THE CIRCUIT. Crash: DISPLAY ABANDONED (MID-AIR COLLISION / AIRCRAFT LOST).
+- Measured headless (bots, keys only): one that copies the lead's attitude 0.2 s late
+  and corrects position scores ~1800-1840 (SHERDIL STANDARD); 0.35 s late ~1740; 0.5 s
+  late ~1500. The loop and bomb burst are the hard figures. Hands off: you drift into the
+  lead in the first loop.
+
+## Screen
+- `#hud.display` (src/style.css): radar hidden (its column kept, so the panel stays top
+  right), no weapon card, name tag, touch EJECT or taxi cue. Kept: the lead's call box
+  (labelled SHERDIL LEAD, his lines are the instructor's urgent lines), the cockpit panel,
+  warnings. Top centre, no card: figure name and n/5, then SLOT x% (green while in the
+  slot) / SMOKE. Between figures a big card: figure and %, NEXT: figure.
+- Touch: SMOKE (lights green while on) and BRAKE only.
+- Camera (`DISPLAY.cam`): fixed zoom 0.62 (Z still changes it), centred between you and
+  the lead; low down it sinks so the ground stays near the bottom, but the highest jet
+  stays below `topH` (30%) of the screen, clear of the HUD.
+
+## Code
+- Numbers and figures: `src/data/display.js` (`DISPLAY`, `FIGURES`, `BREAK_PATHS`).
+  Figures are segment lists for the lead's autopilot: `level` (altitude and speed hold
+  until x from the show centre or t s), `pull` (pitch rate until turned n deg), `to`
+  (rate until a pitch), `hold` (pitch for t s), `break`. Each can switch the lead's smoke
+  and carry his radio call.
+- `src/sim/display.js` (`Display`): the lead is a normal `Aircraft` on that autopilot,
+  so your identical jet can always follow (he flies at most ~22 deg/s and 0.92 throttle;
+  you have 30 deg/s and full power). No. 3 and No. 4 are exact points in his frame
+  (`framePoint`) until the break, then fly their own fixed-rate arcs. Scoring, coaching
+  lines (dragging / sliding ahead / high / low / rejoin / smoke), fade and reposition.
+- `Flight`: mode `display` (one base, Risalpur; starts airborne; `finishDisplay` ends it
+  with the result after the break), `Flight.disp`. Renderer: `team`, `drawSlotMark`,
+  `updateDisplayCam`, team smoke in `emitContinuous`, black fade. Particle pool raised to
+  3500 (four smoke trails).
+- Headless check: a Node script driving `Flight` with mode `display` and a bot.
+
+## TODO (owner to decide)
+- Formation take-off and landing at Risalpur (the display now starts and ends airborne).
+- A crowd line / show-centre marker at Risalpur.
+- More figures (an inverted pass needs a roll, which the side view can't show yet).
+- Other slots (fly No. 3 or No. 4), and the Mushshak as a cadet aerobatic display.

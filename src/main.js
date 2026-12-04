@@ -160,6 +160,7 @@ function soundFx(f) {
       case 'banditAam': sound.launch(); break;
       case 'aamNoLock': sound.tone(300, 0.12, 0.08, 'square'); break;
       case 'smokeOn': sound.burst({ freq: 2500, type: 'highpass', dur: 0.4, vol: 0.15 }); break;
+      case 'figureDone': sound.chime(e.pct >= 75); break; // aerobatics: figure scored
       case 'acHit': sound.metalHit(e.bandit ? 0.45 : 1); break;
       case 'airBurst': sound.explosion(0.45 * (e.power || 1)); break;
       default: break;

@@ -46,6 +46,8 @@ const ICON = {
   ferry: '<svg viewBox="0 0 96 64"><path d="M10 50 Q48 4 86 50" fill="none" stroke-dasharray="5 5"/><circle cx="10" cy="52" r="4"/><circle cx="86" cy="52" r="4"/><path d="M38 24 l16 0 l8 -6 l3 0 l-4 7 l7 1 l0 3 l-7 1 l4 7 l-3 0 l-8 -6 l-16 0 z" fill="currentColor" stroke="none"/></svg>',
   // A bomb falling on a target on the ground.
   strike: '<svg viewBox="0 0 96 64"><path d="M48 6 c6 0 9 6 9 14 c0 8 -4 14 -9 18 c-5 -4 -9 -10 -9 -18 c0 -8 3 -14 9 -14 z" fill="currentColor" stroke="none"/><path d="M42 8 l-5 -5 h22 l-5 5"/><path d="M14 58 h68"/><path d="M30 52 l6 -8 M66 52 l-6 -8 M48 50 v-6"/></svg>',
+  // Aerobatics (owner 2026-12-04): a smoke loop with a jet climbing round it.
+  display: '<svg viewBox="0 0 96 64"><path d="M48 58 C20 58 18 30 30 18 C40 8 56 8 66 18 C76 28 72 46 60 52" fill="none" stroke-dasharray="4 4"/><path d="M8 58 h80"/><path d="M60 52 l-14 4" opacity="0.5"/><path d="M53 52 l12 -5 l4 -6 l2 1 l-2 6 l5 2 l-1 2 l-6 -1 l-2 6 l-2 0 l0 -6 l-9 2 z" fill="currentColor" stroke="none"/></svg>',
   // A gunsight on an enemy jet.
   dogfight: '<svg viewBox="0 0 96 64"><circle cx="48" cy="32" r="22"/><path d="M48 4 v12 M48 48 v12 M20 32 h12 M64 32 h12"/><path d="M36 33 l14 0 l6 -5 l3 0 l-3 6 l6 1 l0 2 l-6 1 l3 6 l-3 0 l-6 -5 l-14 0 z" fill="currentColor" stroke="none"/></svg>',
 };
@@ -69,6 +71,7 @@ const MODES = [
   { id: 'ferry', label: 'Ferry', note: 'Take off from your home base and deliver the jet to another PAF base.' },
   { id: 'strike', label: 'Air to ground', note: 'Destroy the enemy ground targets past their SAMs, then land.' },
   { id: 'dogfight', label: 'Air to air', note: 'Intercept the incoming bandits, then land.' },
+  { id: 'display', label: 'Aerobatics: Sherdils', note: 'Fly No. 2 in the Sherdils diamond. Hold your slot, smoke on the call.' },
 ];
 // Name length (owner 2026-11-21): only what fits on the flying name tag (HUD .nameplate:
 // 168 px wide, 10 px padding each side; .tagname 20 px bold, 0.22em spacing plus a
@@ -82,7 +85,7 @@ function fitsTag(s) {
   return tagCtx.measureText(t).width + (t.length + 1) * TAG.spacingEm * TAG.px <= TAG.innerPx;
 }
 function fitName(s) { let t = s; while (t && !fitsTag(t)) t = t.slice(0, -1); return t; }
-const MODE_NAME = { ferry: 'FERRY FLIGHT', strike: 'AIR TO GROUND', dogfight: 'AIR TO AIR' };
+const MODE_NAME = { ferry: 'FERRY FLIGHT', strike: 'AIR TO GROUND', dogfight: 'AIR TO AIR', display: 'AEROBATICS · SHERDILS' };
 // Which missions an aircraft can fly.
 const modeOk = (m, a) => (a.modes || ['ferry']).includes(m);
 // What it carries, by kind, one line each (owner 2026-11-21): "4 laser guided bombs", "20 mm cannon".
@@ -228,6 +231,9 @@ export class Menu {
   // Aircraft of the chosen era that can fly the chosen mission.
   era() { return this.s.era === '1965' ? '1965' : 'modern'; }
   fleet() { return AIRCRAFT.filter((a) => eraOf(a) === this.era() && modeOk(this.s.mode, a)); }
+  // Missions some aircraft of the chosen era can fly (Sherdils: modern day only).
+  modes() { return MODES.filter((m) => AIRCRAFT.some((a) => eraOf(a) === this.era() && modeOk(m.id, a))); }
+  fixMode() { if (!this.modes().some((m) => m.id === this.s.mode)) this.s.mode = 'ferry'; }
   usable(a) { return !!a && this.fleet().includes(a); }
 
   // Left / right on a choice page.
@@ -235,7 +241,7 @@ export class Menu {
     const id = this.current().id;
     let opts;
     if (id === 'aircraft') opts = this.fleet().map((a) => a.id);
-    else if (id === 'mode') opts = MODES.map((m) => m.id);
+    else if (id === 'mode') opts = this.modes().map((m) => m.id);
     else if (id === 'era') opts = ERAS.map((e) => e.id);
     else if (id === 'dest') opts = this.routes().map((r) => r.id);
     else if (id === 'opponent') opts = opponentsOf(this.era()).map((o) => o.id);
@@ -252,6 +258,7 @@ export class Menu {
 
   pick(key, v) {
     this.s[key] = v;
+    this.fixMode();
     let visual = key === 'aircraft' || key === 'time';
     // Era and mission come first: keep the aircraft one of that era that can fly it.
     if (!this.usable(this.ac())) { this.s.aircraft = this.fleet()[0].id; visual = true; }
@@ -279,6 +286,7 @@ export class Menu {
   }
 
   refresh() {
+    this.fixMode();
     if (!this.usable(this.ac())) this.s.aircraft = this.fleet()[0].id;
     this.fixDest();
     const s = this.s;
@@ -295,7 +303,8 @@ export class Menu {
     np.classList.toggle('on', !!name);
     $('.tagname', np).textContent = name;
     for (const b of r.querySelectorAll('.eras .mcard')) b.classList.toggle('sel', b.dataset.v === this.era());
-    for (const b of r.querySelectorAll('[data-step="mode"] .mcard')) b.classList.toggle('sel', b.dataset.v === s.mode);
+    const modes = this.modes().map((m) => m.id);
+    for (const b of r.querySelectorAll('[data-step="mode"] .mcard')) { b.classList.toggle('sel', b.dataset.v === s.mode); b.hidden = !modes.includes(b.dataset.v); }
     for (const b of r.querySelectorAll('.accard')) {
       // Every jet is listed; the ones that don't fly this mission are greyed out.
       const acd = AIRCRAFT.find((x) => x.id === b.dataset.id);
@@ -450,7 +459,18 @@ export class Briefing {
     const dep = f.bases[0];
     const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 'S'}`;
     let rows, head, sub;
-    if (air) {
+    const show = f.mode === 'display';
+    if (show) {
+      head = 'AEROBATIC DISPLAY';
+      sub = 'SHERDILS · DIAMOND';
+      rows = [
+        row('VENUE', dep.short),
+        row('FORMATION', '4 SHIP DIAMOND'),
+        row('POSITION', 'SHERDIL 2 · LOW WING'),
+        row('SEQUENCE', f.disp.figures.map((x) => x.name.toUpperCase()).join(' · ')),
+        row('SMOKE', "ON THE LEAD'S CALL"),
+      ];
+    } else if (air) {
       const df = f.df, o = df.opp;
       head = 'AIR COMBAT';
       sub = `${df.total} x ${o.name.toUpperCase()}`;
@@ -488,7 +508,7 @@ export class Briefing {
     const ref = `SORTIE ${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
     this.root.innerHTML = `
       <div class="modal debrief brief ${strike || air ? 'warn' : 'ok'}">
-        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${strike || air ? 'MISSION BRIEFING' : 'FLIGHT ORDERS'}</span></div>
+        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${show ? 'DISPLAY BRIEFING' : strike || air ? 'MISSION BRIEFING' : 'FLIGHT ORDERS'}</span></div>
         <div class="dmeta"><span>${esc(`${pilot} · ${d.name}`.toUpperCase())}</span><span>${ref}</span></div>
         <div class="stamp"><div class="shead">${head}</div><div class="ssub">${esc(sub)}</div></div>
         <div class="drows">${rows.filter(Boolean).join('')}</div>
@@ -527,7 +547,11 @@ export class Result {
     let head, sub = '', tone;
     const shot = crash && r.reasons.some((x) => x.startsWith('Shot down'));
     const air = r.mode === 'dogfight';
-    if (air) {
+    const show = r.mode === 'display';
+    if (show) {
+      if (crash) { head = 'DISPLAY ABANDONED'; sub = r.reasons[0]?.startsWith('Mid-air') ? 'MID-AIR COLLISION' : 'AIRCRAFT LOST'; tone = 'bad'; }
+      else { head = r.title; sub = `AVERAGE ${r.display.average}%`; tone = r.display.average >= 75 ? 'ok' : r.display.average >= 55 ? 'warn' : 'bad'; }
+    } else if (air) {
       const { kills, total } = r.dogfight;
       if (crash) { head = 'MISSION FAILED'; sub = shot ? (r.ejected ? 'SHOT DOWN · PILOT EJECTED' : 'SHOT DOWN · PILOT LOST') : r.ejected ? 'AIRCRAFT LOST · PILOT EJECTED' : 'AIRCRAFT LOST'; tone = 'bad'; }
       else if (kills === total) { head = 'MISSION SUCCESSFUL'; sub = 'ALL BANDITS DESTROYED'; tone = 'ok'; }
@@ -545,7 +569,16 @@ export class Result {
     const landing = crash ? 'CRASHED' : wrongBase ? 'WRONG BASE' : `${r.grade}${r.fpm ? ` · ${Math.round(r.fpm)} FPM` : ''}`;
     const row = (k, v, cls = '') => `<div class="drow ${cls}"><span>${k}</span><i></i><b>${esc(v)}</b></div>`;
     const dfr = r.dogfight;
-    const rows = air ? [
+    const ds = r.display;
+    const pctCls = (p) => (p >= 90 ? 'ok' : p >= 60 ? '' : p >= 40 ? 'warn' : 'bad');
+    const avgOf = (k) => (ds.figures.length ? Math.round(ds.figures.reduce((t, x) => t + x[k], 0) / ds.figures.length) : 0);
+    const rows = show ? [
+      ...ds.figures.map((x) => row(x.name.toUpperCase(), `${x.pct}%`, pctCls(x.pct))),
+      ds.figures.length < ds.count && row('NOT FLOWN', `${ds.count - ds.figures.length} FIGURE${ds.count - ds.figures.length > 1 ? 'S' : ''}`, 'bad'),
+      ds.figures.length && row('SLOT KEEPING', `${avgOf('slot')}%`),
+      ds.figures.length && row('SMOKE TIMING', `${avgOf('smoke')}%`),
+      row('DISPLAY TIME', `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`),
+    ].filter(Boolean).join('') : air ? [
       row('BANDITS DESTROYED', `${dfr.kills} / ${dfr.total} ${dfr.opponent.toUpperCase()}`, dfr.kills === dfr.total ? 'ok' : dfr.kills ? 'warn' : 'bad'),
       row('OPPONENT', `${dfr.opponent} · ${dfr.difficulty}`.toUpperCase()),
       row('HITS ON BANDITS', String(dfr.hits)),
@@ -569,8 +602,8 @@ export class Result {
     ].filter(Boolean).join('');
     this.root.innerHTML = `
       <div class="modal debrief ${tone}">
-        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
-        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
+        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${show ? 'DISPLAY REPORT' : strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
+        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${show ? 'SHERDILS' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
         <div class="stamp"><div class="shead">${head}</div><div class="ssub">${esc(sub)}</div></div>
         <div class="drows">${rows}</div>
         ${r.reasons.length ? `<ul class="reasons">${r.reasons.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}

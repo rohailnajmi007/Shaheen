@@ -5,6 +5,8 @@ import { BASES, baseOf, ferryLayout, recoveryBases, REFUEL, TAXI } from '../data
 import { GROUND_UNITS, STRIKE, AIR_DEFENCE, EJECT, DOGFIGHT } from '../data/combat.js';
 import { Combat } from './combat.js';
 import { Dogfight } from './dogfight.js';
+import { Display } from './display.js';
+import { DISPLAY } from '../data/display.js';
 import { opponentById } from '../data/opponents.js';
 
 const GRADES = ['PERFECT', 'GOOD', 'FIRM', 'HARD'];
@@ -52,7 +54,7 @@ export class Flight {
     this.opts = opts;
     this.data = aircraftById(opts.aircraftId);
     this.mode = (this.data.modes || ['ferry']).includes(opts.mode) ? opts.mode : 'ferry';
-    this.armed = this.mode !== 'ferry'; // gun, damage, eject (strike and dogfight)
+    this.armed = this.mode === 'strike' || this.mode === 'dogfight'; // gun, damage, eject
     // Air to air: each jet's dogfight power and agility (airCombat in src/data/aircraft.js).
     if (this.mode === 'dogfight' && this.data.airCombat) this.data = { ...this.data, ...this.data.airCombat };
     this.ac = new Aircraft(this.data);
@@ -87,6 +89,17 @@ export class Flight {
       this.df = new Dogfight(this, opponentById(opts.opponent, this.data.era));
       this.ac.burnScale = DOGFIGHT.burnScale;
     }
+    this.disp = null;       // aerobatic display (Sherdils): the team, figures, scores
+    if (this.mode === 'display') {
+      // Starts airborne on the run-in, in formation (no taxi, no take-off).
+      this.taxi.done = true;
+      this.taxi.doneAt = -99;
+      this.state = 'flying';
+      this.airborneOnce = true;
+      this.smokeIdx = DISPLAY.youSmokeIdx;
+      this.disp = new Display(this);
+      return;
+    }
     this.say(`${this.callsign()}! Engine start: E. Then throttle up. Move it!`);
   }
 
@@ -100,7 +113,15 @@ export class Flight {
     const home = BASES[this.data.homeBase] ? this.data.homeBase : 'risalpur';
     const era = this.data.era; // 1965: the bases' 1965 names (baseOf)
     this.home = home;
-    if (this.mode === 'dogfight') {
+    if (this.mode === 'display') {
+      // Over the home base (Risalpur, the Sherdils' home); no other base.
+      this.bases = [{ ...baseOf(home, era), x: 0, visible: true }];
+      this.dest = this.bases[0];
+      this.revealed = false;
+      this.themeStops = [{ x: -1e5, theme: BASES[home].theme }, { x: 1e5, theme: BASES[home].theme }];
+      this.lastX = 1e9;
+      return;
+    } else if (this.mode === 'dogfight') {
       // Take off from home; the landing base (any other base, at random) is placed
       // and shown only when the fight is over (dogfightOver), so it sits ahead of you.
       const others = recoveryBases(home);
@@ -194,6 +215,7 @@ export class Flight {
     if (this.state === 'done') return this.result?.grade === 'CRASH' ? 'CRASHED' : 'COMPLETE';
     if (this.state === 'stopover') return 'REFUEL STOP';
     if (this.state === 'rollout') return 'LANDED';
+    if (this.disp) return this.disp.phase;
     if (a.onGround && !this.taxi.done) return a.speed > 0.5 ? 'TAXI' : 'PRE-FLIGHT';
     if (a.onGround) return a.speed > 1 ? 'TAKE OFF ROLL' : 'LINED UP';
     if (this.mode === 'strike' && !this.revealed) return a.bombsLeft > 0 ? 'ATTACK RUN' : 'EGRESS';
@@ -218,7 +240,7 @@ export class Flight {
       case 'eject': this.bailOut(); break; // touch EJECT button: any time airborne in a strike
       case 'gear': a.toggleGear(); break;
       case 'drop':
-        if (this.data.smoke && this.mode === 'ferry') this.toggleSmoke();
+        if (this.data.smoke && (this.mode === 'ferry' || this.mode === 'display')) this.toggleSmoke();
         else if (this.df) this.df.fireAam(); // air to air: missile (after a lock)
         else this.dropStore();
         break;
@@ -229,7 +251,8 @@ export class Flight {
   // Display smoke (K-8): on with the next colour, or off.
   toggleSmoke() {
     if (this.smokeOn) { this.smokeOn = false; return; }
-    this.smokeIdx = ((this.smokeIdx ?? -1) + 1) % this.data.smoke.colors.length;
+    // Display: your colour in the team's smoke (fixed); ferry: the next colour.
+    if (!this.disp) this.smokeIdx = ((this.smokeIdx ?? -1) + 1) % this.data.smoke.colors.length;
     this.smokeOn = true;
     this.emit('smokeOn');
   }
@@ -415,6 +438,7 @@ export class Flight {
     this.stepEject(dt);
     if (this.armed) this.cb.step(dt, input);
     if (this.df) this.df.step(dt);
+    if (this.disp) this.disp.step(dt);
     for (const t of this.targets) if (!t.alive) t.deadAt += dt;
     if (this.state === 'done') return;
 
@@ -782,6 +806,18 @@ export class Flight {
     this.emit('revealed');
   }
 
+  // Display over (after the finale's break): the result, no landing.
+  finishDisplay() {
+    const r = this.baseResult();
+    const avg = this.disp.average;
+    const g = DISPLAY.grades.find(([min]) => avg >= min);
+    r.grade = 'DISPLAY';
+    r.title = g[1];
+    r.score = avg * DISPLAY.scorePerPoint;
+    this.say(avg >= 90 ? 'Shabash, Two! That was Sherdil standard!' : avg >= 75 ? 'Not bad, Two. The crowd liked it.' : 'Sloppy, Two. My grandmother flies tighter. Again!', true);
+    this.end(r);
+  }
+
   gradeFor(fpm) {
     const d = this.data;
     const lim = [d.perfectFpm, d.goodFpm, d.firmFpm];
@@ -801,6 +837,7 @@ export class Flight {
       damage: this.armed ? Math.round(100 - this.cb.hp) : 0,
       countermeasures: this.armed ? { used: this.cb.stats.cmUsed, evaded: this.cb.stats.evaded } : null,
       weapons: this.mode === 'strike' ? { used: this.data.bombCount - this.ac.bombsLeft, total: this.data.bombCount, name: this.data.weaponName } : null,
+      display: this.disp ? { figures: this.disp.scores, count: this.disp.figures.length, average: this.disp.average } : null,
       dogfight: this.df ? {
         kills: this.df.kills, total: this.df.total, opponent: this.df.opp.name, difficulty: this.df.opp.difficulty,
         hits: this.df.hitsOnBandit, over: this.df.phase === 'over',

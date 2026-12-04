@@ -58,7 +58,8 @@ out of scope until the owner says otherwise.
 - Controls (source of truth: `src/input.js`): Up/Down throttle (hold), Left nose
   up, Right nose down (WASD too), E engine, G gear (flaps follow the gear
   automatically: no flap key), B brake, Space fire weapon, V gun (hold),
-  X flares/chaff, E eject (once shot down) (air-to-ground mission), Z zoom, H help, M mute,
+  X flares/chaff, E eject (once shot down) (air-to-ground mission), Space smoke (K-8 ferry and
+  Sherdils display), Z zoom, H help, M mute,
   Esc/P pause, R restart, F3 FPS. (Old F1 debug label: not ported yet.)
 - Instructor (2026-11-20: full coaching for the trainer, urgent lines only for fighters). Lines: aggressive, short shouted English, occasional censored curse
   (d*mn, h*ll, sh*tting, f*ck), nothing corny, under ~110 characters.
@@ -94,5 +95,6 @@ permission (owner decides later).
 - `docs/notes/UI.md`: start screen steps, HUD layout and parts, radar,
   instructor portrait, result screen, saves
 - `docs/notes/COMBAT.md`: air-to-ground mission, bombs, targets, bomb sight
+- `docs/notes/AEROBATICS.md`: Sherdils display mode (formation, figures, scoring, clear HUD)
 - `docs/notes/TECH.md`: stack, project structure, Godot to JS map, rendering,
   performance rules, testing recipes, git, sprite tools
