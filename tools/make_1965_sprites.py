@@ -13,6 +13,8 @@ gear doors open. Each config lists, in SOURCE px (before the flip):
                          line (drawn squashed toward it) as the gear comes up
            rect  = (x0, y0, x1, y1): the part's opaque pixels inside this box
            hinge = the pivot (legs) / hinge line (doors: only y counts)
+           slide = (legs) source px the wheels slide straight up instead of rotating
+  flip   - False when the art already faces right (default True: it faces left)
   erase  - boxes cleared to background first (caption, stray pieces)
   unflip - text boxes (serials) flipped back after the flip so they read
   elevator - the tailplane (owner 2026-11-22: moving tailplanes on the fighters): poly
@@ -181,14 +183,16 @@ def build(name, cfg):
             a, b = bp[x, up], bp[x, dn]
             bp[x, y] = tuple(round(a[i] * (1 - t) + b[i] * t) for i in range(3)) + (255,)
         layers["elevator"] = lay
-    # Face right; serials flipped back so they read.
-    for k in layers:
-        layers[k] = layers[k].transpose(Image.FLIP_LEFT_RIGHT)
-    b = layers["body"]
-    for x0, y0, x1, y1 in cfg.get("unflip", []):
-        bx = (w - 1 - x1, y0, w - 1 - x0 + 1, y1)
-        b.paste(b.crop(bx).transpose(Image.FLIP_LEFT_RIGHT), bx[:2])
-    fx = lambda x: w - 1 - x
+    # Face right; serials flipped back so they read. flip: False = the art already faces right.
+    flip = cfg.get("flip", True)
+    if flip:
+        for k in layers:
+            layers[k] = layers[k].transpose(Image.FLIP_LEFT_RIGHT)
+        b = layers["body"]
+        for x0, y0, x1, y1 in cfg.get("unflip", []):
+            bx = (w - 1 - x1, y0, w - 1 - x0 + 1, y1)
+            b.paste(b.crop(bx).transpose(Image.FLIP_LEFT_RIGHT), bx[:2])
+    fx = (lambda x: w - 1 - x) if flip else (lambda x: x)
     # Crop to everything (gear down) and scale.
     full = Image.new("RGBA", im.size, (0, 0, 0, 0))
     for lay in layers.values():
@@ -197,13 +201,17 @@ def build(name, cfg):
     out_w = cfg["display_width"] * TEXTURE_SCALE
     k = out_w / (box[2] - box[0])
     out_h = round((box[3] - box[1]) * k)
+    # Scaling up (big VIP jets): a sharper filter so the pixel art stays crisp.
+    filt = Image.LANCZOS if k <= 1 else Image.BICUBIC
     t = lambda x, y: (round((fx(x) - box[0]) * k, 1), round((y - box[1]) * k, 1))
     for lname, lay in layers.items():
-        lay.crop(box).resize((out_w, out_h), Image.LANCZOS).save("public/sprites/%s_%s.png" % (name, lname))
+        lay.crop(box).resize((out_w, out_h), filt).save("public/sprites/%s_%s.png" % (name, lname))
     print("== %s: texture %dx%d" % (name, out_w, out_h))
     for p in cfg["parts"]:
         hx, hy = t(*p["hinge"])
-        if p["kind"] == "leg":
+        if p["kind"] == "leg" and "slide" in p:
+            print("  { sprite: '%s_%s', kind: 'leg', hinge: [%s, %s], slide: %s }," % (name, p["name"], hx, hy, round(p["slide"] * k, 1)))
+        elif p["kind"] == "leg":
             deg = p["deg"] if p["dir"] == "aft" else -p["deg"]
             print("  { sprite: '%s_%s', kind: 'leg', hinge: [%s, %s], deg: %s }," % (name, p["name"], hx, hy, deg))
         else:
