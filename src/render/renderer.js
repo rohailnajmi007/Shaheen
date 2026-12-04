@@ -32,12 +32,12 @@ export const ATTACK_CAM = {
   lookFactor: 0.5,  // look-ahead x this, so the ground behind (where bombs land) stays in view
   leadFactor: 0.5,  // vertical lead x this, so climbs and dives show as movement on screen
 };
-// Rocket run (owner 2026-12-04: "the plane on the left so the user has a lot to aim for"):
-// the jet at jetAtW of the screen width, the ground at groundAtH of the height, zoomed so
-// the next target (or the rockets' landing point, if further) fits up to reachAtW, and the
-// jet stays below jetTopH (clear of the top HUD). Zoom between minZoom and ATTACK_CAM.zoom;
-// only for targets within maxM. blendS: easing in and out of this framing.
-export const ROCKET_CAM = { jetAtW: 0.17, groundAtH: 0.86, reachAtW: 0.9, jetTopH: 0.24, minZoom: 0.09, maxM: 3500, marginM: 120, blendS: 1.2 };
+// Rocket run (owner 2026-12-04: "the plane on the left so the user has a lot to aim for";
+// second pass: zooming out to fit far targets made everything tiny). The jet at jetAtW
+// of the screen width, the ground kept on screen at groundAtH of the height; the zoom is
+// maxZoom (targets at their normal size) and only drops toward minZoom as the jet climbs,
+// so the jet stays below jetTopH. Higher than that the ground leaves the bottom.
+export const ROCKET_CAM = { maxZoom: 0.36, minZoom: 0.22, jetAtW: 0.2, groundAtH: 0.84, jetTopH: 0.26, blendS: 1.2 };
 // Air-to-ground combat drawing (owner, 2026-11-19).
 // Next-target marker at the screen edge (air to ground): margin, colours, distance under
 // which it blinks.
@@ -256,7 +256,7 @@ export class Renderer {
     // zoom = 42 / altitude kept the jet at one screen height whatever it did.
     if (attack) z = ATTACK_CAM.zoom;
     // Rocket run: zoom to fit the jet (left), the ground and the next target ahead.
-    const rf = attack ? this.rocketFrame(flight, st) : null;
+    const rf = attack ? this.rocketFrame(flight) : null;
     if (rf) z = rf.zoom;
     // Dogfight: frame both jets (centre between them, zoom to fit).
     const pair = flight && flight.df && !flight.ac.crashed && !flight.eject && this.camB;
@@ -318,20 +318,13 @@ export class Renderer {
     c.shake = Math.max(0, c.shake - dt * 1.8);
   }
 
-  // Rocket-run framing: the zoom that fits the next target (or the aim point, if further)
-  // ahead of the jet and the jet's height; null when there's nothing to frame.
-  rocketFrame(flight, st) {
-    const d = flight.data, a = flight.ac, R = ROCKET_CAM, v = this.view;
+  // Rocket run framing wanted: rockets left, the attack not over.
+  rocketFrame(flight) {
+    const d = flight.data, a = flight.ac;
     if (!d.rocket || a.bombsLeft <= 0 || flight.revealed) return null;
-    let tx = null;
-    for (const t of flight.targets) if (t.alive && t.objective && t.x > st.x + 50 && (tx == null || t.x < tx)) tx = t.x;
-    if (tx == null || tx - st.x > R.maxM) return null;
-    const aim = flight.bombImpact();
-    const reach = Math.max(tx, aim && aim.x - st.x < R.maxM ? aim.x : tx) - st.x + R.marginM;
-    const base = (v.H / 720) * 7.2;
-    const fitW = (R.reachAtW - R.jetAtW) * v.W / reach;
-    const fitH = (R.groundAtH - R.jetTopH) * v.H / Math.max(st.y, 1);
-    return { zoom: clamp(Math.min(fitW, fitH) / base, R.minZoom, ATTACK_CAM.zoom) };
+    const R = ROCKET_CAM, v = this.view, base = (v.H / 720) * 7.2;
+    const fitH = (R.groundAtH - R.jetTopH) * v.H / Math.max(a.pos.y, 1) / base;
+    return { zoom: clamp(fitH, R.minZoom, R.maxZoom) };
   }
 
   updateDisplayCam(dt, st) {

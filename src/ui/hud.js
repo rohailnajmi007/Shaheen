@@ -201,7 +201,7 @@ export class Hud {
         const imp = a.onGround ? null : f.bombImpact();
         if (a.onGround) state = 'ARMED';
         else if (imp && imp.onTarget) { state = d.bombGuided ? 'IN RANGE · FIRE' : 'ON TARGET · FIRE'; hot = true; }
-        else state = d.bombGuided ? 'PUT TARGET IN THE BRACKET' : d.rocket ? 'DIVE · RETICLE ON THE TARGET' : 'WATCH THE RELEASE CUE';
+        else state = d.bombGuided ? 'PUT TARGET IN THE BRACKET' : d.rocket ? 'LOW · RETICLE ON THE TARGET' : 'WATCH THE RELEASE CUE';
       }
       this.set('wstate', this.el.wstate, state);
       this.cls('wstate', this.el.weapon, 'hot', hot);
