@@ -154,7 +154,8 @@ function soundFx(f) {
   for (const e of f.fx) {
     switch (e.type) {
       case 'touchdown': sound.thump(Math.min(1, e.fpm / f.data.hardFpm)); break;
-      case 'explosion': sound.explosion(e.big ? 1 : 0.7); break;
+      case 'explosion': sound.explosion(e.rocket ? 0.4 : e.big ? 1 : 0.7); break;
+      case 'rocketFire': sound.whoosh(); break;
       case 'crash': sound.explosion(0.5 + e.severity * 0.5); sound.playCrashSong(); break;
       case 'gear': sound.gearMotor(f.data.gearTransitS); break;
       case 'gearLocked': sound.clunk(); break;

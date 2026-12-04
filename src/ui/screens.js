@@ -535,6 +535,7 @@ export class Briefing {
       const sams = f.defences.filter((t) => t.role === 'sam').length;
       head = 'Air to ground';
       orders = [`Take off from ${dep.short}.`, `Destroy ${n(f.objectives.length, 'target')}${sams ? `. Watch for ${n(sams, 'SAM site')}` : ''}.`, 'Then land at the base you are sent to.'];
+      if (f.data.rocket) orders.splice(2, 0, 'Rockets: dive at a target; when the cross on the ground turns green, Space.');
     } else {
       head = 'Ferry flight';
       orders = [`Take off from ${dep.short}.`, `Fly to ${f.dest.short} and land there.`];

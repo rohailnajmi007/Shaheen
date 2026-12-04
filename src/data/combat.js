@@ -64,6 +64,28 @@ export const AIR_DEFENCE = {
 // + g x (how hard it pulls, full at gFull). And a seduced missile whose seeker still
 // sees the jet within reacquireDeg of the decoy (jet flying on in line with it)
 // re-acquires the jet at reacquirePerS. So: decoys AND break across the missile.
+// Unguided air-to-ground rockets (owner 2026-12-04): the 1965/71 fighters carry these in
+// place of bombs (aircraft field rocket: id here, bombCount = rockets carried). Space fires
+// perSalvo of them, gapS apart. Each leaves along the nose at the jet's speed + ejectMs,
+// its motor pushes accel m/s^2 for burnS, then it coasts (drag dragK * v^2, gravity);
+// spreadMrad = 1-sigma aim scatter. A hit damages every unit within blastM (+ half its
+// width) by dmg x (armour + (1 - armour) x pen): soft targets go in one hit, a tank in
+// 2-3, a bunker in 3-4 (GROUND_UNITS hp). Drawn in code: len / dia (m), pods or rails.
+export const ROCKETS = {
+  // F-86F: 5-inch HVAR on rails under the wings (the Sabre's own rocket).
+  hvar: { name: '5 IN HVAR', perSalvo: 2, gapS: 0.12, ejectMs: 2, accel: 400, burnS: 1.05, dragK: 0.00028, spreadMrad: 2.5,
+    dmg: 110, pen: 0.55, blastM: 8, len: 1.7, dia: 0.13, mount: 'rails', boom: 0.6 },
+  // F-6: 57 mm S-5 in two UB-16 pods.
+  s5: { name: 'S-5 57 MM', perSalvo: 4, gapS: 0.06, ejectMs: 1, accel: 520, burnS: 1.1, dragK: 0.0004, spreadMrad: 4,
+    dmg: 55, pen: 0.45, blastM: 5.5, len: 1.4, dia: 0.06, mount: 'pods', podLen: 2.2, podDia: 0.4, boom: 0.42 },
+  // F-104A: 2.75-inch FFAR in two LAU-3 pods.
+  ffar: { name: '2.75 IN FFAR', perSalvo: 4, gapS: 0.06, ejectMs: 1, accel: 580, burnS: 1.1, dragK: 0.00035, spreadMrad: 3.5,
+    dmg: 60, pen: 0.5, blastM: 6, len: 1.4, dia: 0.07, mount: 'pods', podLen: 2.6, podDia: 0.4, boom: 0.45 },
+};
+// Rocket aiming cross (ground): shown with rockets left, while the rockets would land
+// within showM; prediction steps of stepS for at most maxS.
+export const ROCKET_AIM = { showM: 4500, stepS: 1 / 60, maxS: 8 };
+
 export const COUNTERMEASURES = {
   geomBase: 0.35, beamWeight: 0.5, gWeight: 0.35, gFull: 5, // owner 2026-11-20: was 0.12/0.6, SAMs near impossible
   reacquireDeg: 2.5, reacquirePerS: 1, // was 2.5 reacquireAfterS: 0.6, // ... checked once the decoy is this old

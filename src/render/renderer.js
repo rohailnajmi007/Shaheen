@@ -4,7 +4,7 @@ import { LAYERS, TILE_W, buildLayer, buildGround, buildClouds, buildStars, build
 import { Particles } from './particles.js';
 import { buildLandmarks, LANDMARKS } from './landmarks.js';
 import { THEMES, TIMES, REFUEL, TAXI } from '../data/world.js';
-import { GROUND_UNITS, AIR_DEFENCE, DAMAGE } from '../data/combat.js';
+import { GROUND_UNITS, AIR_DEFENCE, DAMAGE, ROCKETS, ROCKET_AIM } from '../data/combat.js';
 import { KT } from '../sim/aircraft.js';
 import { SONIC } from '../data/aircraft.js';
 import { DISPLAY } from '../data/display.js';
@@ -1073,6 +1073,24 @@ export class Renderer {
     const S = v.S;
     // Ground impact marker: a sighting aid for guided bombs only (as in Godot: the
     // Mirage's unguided bombs get just the release cue; the HARM gets the LOCK box).
+    // Rockets (1965/71 fighters): an aiming cross where the next salvo would land, green
+    // when it sits on a target (owner 2026-12-04).
+    if (flight.data.rocket) {
+      const ri = flight.bombImpact();
+      if (ri && ri.rangeM < ROCKET_AIM.showM) {
+        const u = Math.max(1, v.H / 360);
+        const x = v.sx(ri.x), y = v.groundY - 3 * u, r = 7 * u;
+        const col = ri.onTarget ? 'rgba(110,255,120,0.95)' : 'rgba(255,200,80,0.9)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 3.2 * u;
+        const cross = () => { ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x - r * 0.35, y); ctx.moveTo(x + r * 0.35, y); ctx.lineTo(x + r, y);
+          ctx.moveTo(x, y - r); ctx.lineTo(x, y - r * 0.35); ctx.moveTo(x, y + r * 0.35); ctx.lineTo(x, y + r); ctx.stroke(); };
+        cross();
+        ctx.strokeStyle = col; ctx.lineWidth = 1.6 * u; cross();
+        ctx.fillStyle = col; ctx.fillRect(x - 0.8 * u, y - 0.8 * u, 1.6 * u, 1.6 * u);
+        ctx.font = `600 ${Math.round(5 * u)}px "Chakra Petch"`; ctx.textAlign = 'center';
+        ctx.fillText(ri.onTarget ? 'FIRE' : `${(ri.rangeM / 1000).toFixed(1)}`, x, y - r - 4 * u);
+      }
+    }
     const imp = flight.data.bombGuided ? flight.bombImpact() : null;
     if (imp) {
       const col = imp.onTarget ? 'rgba(255,77,51,0.95)' : 'rgba(115,255,115,0.9)';
@@ -1157,6 +1175,7 @@ export class Renderer {
     if (gearFront && d.gearParts) this.drawGearParts(ctx, d, s.gearPos, light, 'leg');
     else if (gearFront && images[d.gearSprite]) ctx.drawImage(tinted(images[d.gearSprite], light), 0, 0);
     if (d.gearParts && s.gearPos > 0.02) this.drawGearParts(ctx, d, s.gearPos, light, 'door');
+    if (d.rocket && s.bombsLeft > 0) this.drawRocketStores(ctx, d, s.bombsLeft, light);
     if (d.weaponSprite && s.bombsLeft > 0) {
       const w = images[d.weaponSprite];
       for (let i = 0; i < Math.min(s.bombsLeft, d.hardpoints.length); i++) {
@@ -1339,9 +1358,59 @@ export class Renderer {
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  // Rocket pods (F-6, F-104) or rails with the rockets left (F-86), at the hardpoints, in
+  // texture px (the art is drawn ~2x true size, so sizes in m x 2 / texM).
+  drawRocketStores(ctx, d, left, light) {
+    const R = ROCKETS[d.rocket], px = 2 / d.texM, dark = light < 0.7;
+    const hps = d.hardpoints;
+    for (let i = 0; i < hps.length; i++) {
+      const [hx, hy] = hps[i];
+      if (R.mount === 'pods') {
+        const L = R.podLen * px, D = R.podDia * px;
+        ctx.fillStyle = dark ? '#2c3029' : '#5d6552';
+        ctx.fillRect(hx - 3, hy - 3, 6, 4); // pylon
+        ctx.beginPath(); ctx.roundRect(hx - L / 2, hy, L, D, D / 2); ctx.fill();
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(hx - L / 2 + D * 0.3, hy + D * 0.62, L - D * 0.6, D * 0.25);
+        ctx.fillStyle = '#1b1d1a'; ctx.beginPath(); ctx.ellipse(hx + L / 2 - 1, hy + D / 2, 2, D * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Rails: this hardpoint's rockets, stacked a little (far wing slightly higher).
+        const n = Math.ceil(Math.max(0, left - i) / hps.length);
+        const L = R.len * px, D = Math.max(3, R.dia * px);
+        for (let k = 0; k < Math.min(n, 4); k++) {
+          const x0 = hx - L / 2 + k * 6, y0 = hy + k * 3;
+          ctx.fillStyle = '#3a3d40'; ctx.fillRect(x0 + L * 0.2, y0 - 2, L * 0.5, 2);
+          ctx.fillStyle = dark ? '#5a5c58' : '#b9bdb6'; ctx.fillRect(x0, y0, L - D, D);
+          ctx.fillStyle = '#7a2a22'; ctx.beginPath(); ctx.moveTo(x0 + L - D, y0); ctx.lineTo(x0 + L, y0 + D / 2); ctx.lineTo(x0 + L - D, y0 + D); ctx.fill();
+          ctx.fillStyle = '#3a3d40'; ctx.fillRect(x0 - 2, y0 - 2, 5, D + 4);
+        }
+      }
+    }
+  }
+
   drawWeapons(ctx, v, flight) {
     const sc = flight.mode === 'strike' ? 1.6 : 1;
+    const R = ROCKETS[flight.data.rocket];
     for (const w of flight.weapons) {
+      if (w.rocket) {
+        if (w.t < 0) continue; // still on the rail
+        // Rocket: a short body along its path (at least a few px so it reads), flame while it burns.
+        const L = Math.max(R.len * 2 * v.S, 7), D = Math.max(R.dia * 2 * v.S, 1.6);
+        ctx.save();
+        ctx.translate(v.sx(w.pos.x), v.sy(w.pos.y));
+        ctx.rotate(-Math.atan2(w.vel.y, w.vel.x));
+        ctx.fillStyle = '#c8ccc4'; ctx.fillRect(-L / 2, -D / 2, L, D);
+        ctx.fillStyle = '#6a2a22'; ctx.fillRect(L / 2 - D, -D / 2, D, D);
+        if (w.motor) {
+          ctx.globalCompositeOperation = 'lighter';
+          const fl = L * (0.9 + 0.3 * Math.sin(this.time * 70 + w.pos.x));
+          ctx.fillStyle = 'rgba(255,180,70,0.95)';
+          ctx.beginPath(); ctx.moveTo(-L / 2, -D); ctx.lineTo(-L / 2 - fl, 0); ctx.lineTo(-L / 2, D); ctx.fill();
+          ctx.drawImage(SOFT.warm, -L / 2 - 8, -8, 16, 16);
+          ctx.globalCompositeOperation = 'source-over';
+        }
+        ctx.restore();
+        continue;
+      }
       const img = images[w.sprite];
       if (!img) continue;
       const k = Math.max(v.S * flight.data.texM * sc, (0.022 * v.W) / img.width);
@@ -1473,7 +1542,8 @@ export class Renderer {
   handleFx(flight) {
     for (const e of flight.fx) {
       if (e.type === 'touchdown') this.puffs(e.x, 0.3, Math.min(14, 2 + e.fpm / 60), 'smoke', 2.5);
-      else if (e.type === 'explosion') this.explode(e.x, 0.5, e.big ? 1.4 : 0.8, e.kind === 'fuel');
+      else if (e.type === 'explosion') this.explode(e.x, 0.5, e.size ?? (e.big ? 1.4 : 0.8), e.kind === 'fuel' && !e.rocket);
+      else if (e.type === 'rocketFire') this.puffs(e.x, e.y, 2 * e.n, 'smoke', 1.6);
       else if (e.type === 'crash') this.crashFx(e, flight);
       else if (e.type === 'missileLaunch') this.puffs(e.x, e.y, 6, 'smoke', 2);
       else if (e.type === 'aamLaunch' || e.type === 'aamIgnite') {
@@ -2118,7 +2188,8 @@ export class Renderer {
     }
     // (Air-to-air missile smoke is drawn by drawAams from the missile's recorded path.)
     for (const w of flight.weapons) {
-      if (w.motor) P.spawn('smoke', w.pos.x, w.pos.y, w.vel.x * 0.05, 0, 1.2, 2.5, { grow: 4, alpha: 0.55 * (d.missile.trail ?? 1), ground: false, drag: 0.3 });
+      if (w.motor && w.rocket) P.spawn('smoke', w.pos.x, w.pos.y, w.vel.x * 0.03, 0, 0.6, 1.4, { grow: 3, alpha: 0.4, ground: false, drag: 0.4 });
+      else if (w.motor) P.spawn('smoke', w.pos.x, w.pos.y, w.vel.x * 0.05, 0, 1.2, 2.5, { grow: 4, alpha: 0.55 * (d.missile.trail ?? 1), ground: false, drag: 0.3 });
     }
     // Bandits: smoke when badly hit, fire while falling; wrecks burn on the ground.
     const df = flight.df;

@@ -2,7 +2,7 @@
 import { Aircraft, KT, FT, G, MACH_KT } from './aircraft.js';
 import { aircraftById, SONIC } from '../data/aircraft.js';
 import { BASES, baseOf, ferryLayout, recoveryBases, REFUEL, TAXI } from '../data/world.js';
-import { GROUND_UNITS, STRIKE, AIR_DEFENCE, EJECT, DOGFIGHT } from '../data/combat.js';
+import { GROUND_UNITS, STRIKE, AIR_DEFENCE, EJECT, DOGFIGHT, ROCKETS, ROCKET_AIM } from '../data/combat.js';
 import { Combat } from './combat.js';
 import { Dogfight } from './dogfight.js';
 import { Display } from './display.js';
@@ -19,6 +19,7 @@ const GRADES = ['PERFECT', 'GOOD', 'FIRM', 'HARD'];
 const DOGFIGHT_KILL_SCORE = { EASY: 400, MEDIUM: 600, HARD: 900 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const rand = (a, b) => a + Math.random() * (b - a);
+const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 2; // ~1 sigma
 const lerpX = (a, b, t) => a + (b - a) * t;
 const randInt = ([a, b]) => a + Math.floor(Math.random() * (b - a + 1));
 const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map((p) => p[1]);
@@ -290,7 +291,44 @@ export class Flight {
     this.emit('smokeOn');
   }
 
+  // Rocket salvo (1965/71 fighters, owner 2026-12-04): perSalvo rockets, gapS apart,
+  // alternating hardpoints, along the nose with a little scatter.
+  fireRockets() {
+    const a = this.ac, d = this.data, R = ROCKETS[d.rocket];
+    if (a.bombsLeft <= 0 || a.onGround || a.crashed || !a.controls) return;
+    const n = Math.min(R.perSalvo, a.bombsLeft);
+    for (let i = 0; i < n; i++) {
+      a.bombsLeft -= 1;
+      const s = this.rocketLaunch(a.bombsLeft, i * R.gapS);
+      const ang = a.pitch + gauss() * R.spreadMrad / 1000;
+      const sp = Math.hypot(s.vel.x, s.vel.y);
+      this.weapons.push({ rocket: true, pos: s.pos, vel: { x: Math.cos(ang) * sp, y: Math.sin(ang) * sp }, t: -i * R.gapS, trail: [], k: R.dragK, motor: false });
+    }
+    this.emit('rocketFire', { x: a.pos.x, y: a.pos.y, n });
+    if (a.bombsLeft === 0) this.say('Rockets gone. Egress, head for home!', false);
+  }
+
+  // Where rocket number idx leaves (hardpoint by idx), delayS later on the jet's path.
+  rocketLaunch(idx, delayS = 0) {
+    const a = this.ac, d = this.data, R = ROCKETS[d.rocket];
+    const hp = d.hardpoints[idx % d.hardpoints.length];
+    const p = a.pointM(hp[0], hp[1] + 4);
+    const sp = Math.hypot(a.vel.x, a.vel.y) + R.ejectMs;
+    return { pos: { x: p.x + a.vel.x * delayS, y: p.y + a.vel.y * delayS }, vel: { x: Math.cos(a.pitch) * sp, y: Math.sin(a.pitch) * sp } };
+  }
+
+  // One rocket step: motor along its path while it burns, then drag and gravity.
+  rocketStep(w, R, dt) {
+    w.motor = w.t >= 0 && w.t < R.burnS;
+    if (w.motor) {
+      const s = Math.hypot(w.vel.x, w.vel.y) || 1;
+      w.vel.x += w.vel.x / s * R.accel * dt; w.vel.y += w.vel.y / s * R.accel * dt;
+    }
+    w.vel = bombStep(w.vel, R.dragK, dt);
+  }
+
   dropStore() {
+    if (this.data.rocket) { this.fireRockets(); return; }
     const a = this.ac;
     const r = a.releaseStore();
     if (!r) return;
@@ -325,7 +363,7 @@ export class Flight {
   // or an unguided bomb predicted to land on it), so the aids move on to the next.
   claimed(t) {
     const r = this.data.blastRadiusM + t.w / 2;
-    return this.weapons.some((w) => (w.guideX != null ? w.guideX === t.x : !w.missile && Math.abs(w.predX - t.x) <= r));
+    return this.weapons.some((w) => !w.rocket && (w.guideX != null ? w.guideX === t.x : !w.missile && Math.abs(w.predX - t.x) <= r));
   }
 
   // Missile can lock: airborne, gear fully up, still flying the mission.
@@ -400,15 +438,16 @@ export class Flight {
   fallingImpacts() {
     const out = [];
     for (const w of this.weapons) {
+      if (w.rocket) continue;
       if (w.missile) { if (w.guideX != null) out.push(w.guideX); } else out.push(w.predX);
     }
     return out;
   }
 
-  // Guided-weapon bomb sight wanted (F-16s): airborne on the target run with weapons left or in the air.
+  // Bomb sight wanted (guided bombs, F-16s; rockets, 1965/71 fighters): airborne on the target run with weapons left or in the air.
   sightWanted() {
     const a = this.ac;
-    return this.mode === 'strike' && !this.revealed && this.data.bombGuided && !a.crashed && !a.onGround
+    return this.mode === 'strike' && !this.revealed && (this.data.bombGuided || !!this.data.rocket) && !a.crashed && !a.onGround
       && (a.bombsLeft > 0 || this.weapons.length > 0);
   }
 
@@ -417,7 +456,7 @@ export class Flight {
   // still hit it. null if there is none.
   nextRelease() {
     const a = this.ac;
-    const aim = this.bombImpact();
+    const aim = this.data.rocket ? null : this.bombImpact();
     if (!aim || a.vel.x < 1) return null;
     let out = null;
     for (const t of this.targets) {
@@ -621,6 +660,7 @@ export class Flight {
     if (!this.said.has('targets') && !this.revealed && !a.onGround && !a.crashed && dist < 3000) {
       const km = (dist / 1000).toFixed(1);
       if (d.weaponIsMissile) this.say(`Targets ${km} km! Wait for LOCK, then FIRE! Space!`, false, 'targets');
+      else if (d.rocket) this.say(`Targets ${km} km! Climb, then dive at them. Cross on the target, FIRE! Space!`, false, 'targets');
       else if (d.bombGuided) this.say(`Targets ${km} km! Down to 300 ft. Target in the bracket, then FIRE!`, false, 'targets');
       else this.say(`Targets ${km} km! Down to 300 ft. Watch the RELEASE CUE, drop on DROP!`, false, 'targets');
     }
@@ -648,7 +688,10 @@ export class Flight {
     for (let i = this.weapons.length - 1; i >= 0; i--) {
       const w = this.weapons[i];
       w.t += dt;
-      if (w.missile) {
+      if (w.rocket) {
+        if (w.t < 0) { w.pos = { x: w.pos.x + this.ac.vel.x * dt, y: w.pos.y + this.ac.vel.y * dt }; continue; } // still on the rail
+        this.rocketStep(w, ROCKETS[d.rocket], dt);
+      } else if (w.missile) {
         const m = d.missile;
         if (w.t < m.dropS || w.guideX == null) {
           w.vel = bombStep(w.vel, w.k, dt);
@@ -684,7 +727,7 @@ export class Flight {
       w.pos = { x: w.pos.x + w.vel.x * dt, y: w.pos.y + w.vel.y * dt };
       if (w.pos.y <= 0) {
         this.weapons.splice(i, 1);
-        this.impact(w.pos.x);
+        if (w.rocket) this.rocketHit(w.pos.x); else this.impact(w.pos.x);
       }
     }
   }
@@ -701,6 +744,19 @@ export class Flight {
     else this.say(`Missed by ${Math.round(Math.min(...this.targets.map((t) => Math.abs(t.x - x))))} m. Wake up!`, true);
   }
 
+  // A rocket on the ground at x: damage by armour (ROCKETS), small explosion.
+  rocketHit(x) {
+    const R = ROCKETS[this.data.rocket];
+    let hit = null;
+    for (const t of this.targets) {
+      if (!t.alive || Math.abs(t.x - x) > R.blastM + t.w * 0.5) continue;
+      hit = t;
+      this.emit('roundHit', { x: t.x + (x - t.x) * 0.5, y: t.h * 0.5, hard: t.armour < 0.5 });
+      this.cb.damageUnit(t, R.dmg * (t.armour + (1 - t.armour) * R.pen), 'rocket');
+    }
+    this.emit('explosion', { x, y: 0, big: false, size: R.boom, kind: hit?.kind, rocket: true });
+  }
+
   kill(t) {
     t.alive = false;
     t.hp = 0;
@@ -708,11 +764,12 @@ export class Flight {
   }
 
   // A unit destroyed by gunfire (bombs and missiles go through impact()).
-  destroyUnit(t) {
+  destroyUnit(t, how = 'gun') {
     this.kill(t);
     this.emit('explosion', { x: t.x, y: 0, big: true, kind: t.kind });
     const what = GROUND_UNITS[t.kind].label;
-    this.say(t.objective ? `Guns kill! ${what} destroyed! Shabash!` : `${what} down with the gun! Good shooting!`, true);
+    if (how === 'rocket') this.say(t.objective ? `Rockets on target! ${what} destroyed! Shabash!` : `${what} down with rockets! Good shooting!`, true);
+    else this.say(t.objective ? `Guns kill! ${what} destroyed! Shabash!` : `${what} down with the gun! Good shooting!`, true);
   }
 
   // E after being shot down: the seat fires out along the jet's up axis, chute later.
@@ -779,6 +836,7 @@ export class Flight {
     const a = this.ac;
     const d = this.data;
     if (this.mode !== 'strike' || a.bombsLeft <= 0 || a.onGround || a.crashed || d.weaponIsMissile) return null;
+    if (d.rocket) { this.aimCache = this.rocketImpact(); return this.aimCache; }
     const hp = d.hardpoints[Math.min(a.bombsLeft - 1, d.hardpoints.length - 1)];
     const p = a.pointM(hp[0], hp[1] + 6);
     const e = d.bombEjectMs;
@@ -787,6 +845,27 @@ export class Flight {
     const target = d.bombGuided ? this.guidedTargetNear(hit.x) : this.targetAt(hit.x);
     this.aimCache = { x: hit.x, t: hit.t, onTarget: !!target, target };
     return this.aimCache;
+  }
+
+  // Where the next rocket fired now would land (no scatter), and the target it would hit:
+  // { x, t, rangeM, onTarget, target }, or null (it would not come down within maxS).
+  rocketImpact() {
+    const a = this.ac, R = ROCKETS[this.data.rocket], h = ROCKET_AIM.stepS;
+    const s = this.rocketLaunch(a.bombsLeft - 1);
+    const w = { pos: s.pos, vel: s.vel, t: 0, motor: false };
+    while (w.t < ROCKET_AIM.maxS) {
+      const prev = w.pos;
+      this.rocketStep(w, R, h);
+      w.pos = { x: w.pos.x + w.vel.x * h, y: w.pos.y + w.vel.y * h };
+      w.t += h;
+      if (w.pos.y <= 0) {
+        const fr = prev.y / Math.max(prev.y - w.pos.y, 1e-4);
+        const x = prev.x + (w.pos.x - prev.x) * fr;
+        const target = this.targets.find((t) => t.alive && Math.abs(x - t.x) <= R.blastM * 0.6 + t.w / 2) || null;
+        return { x, t: w.t, rangeM: Math.hypot(x - s.pos.x, s.pos.y), onTarget: !!target, target };
+      }
+    }
+    return null;
   }
 
   instructor() {

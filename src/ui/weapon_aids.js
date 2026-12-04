@@ -10,6 +10,10 @@
 // instead (jet symbol on the left), the bracket is the missile's range band, and
 // the seeker state (SAFE / SEARCH / SEEKING / LOCKED).
 //
+// ROCKETS (1965/71 fighters, owner 2026-12-04): the same sight, centred on where the
+// next salvo would land (a narrower stretch, rocketRangeM); no bracket; ON TARGET when
+// the cross sits on one: press Space.
+//
 // RELEASE CUE (unguided: Mirage V Mk 82): a timing bar instead of a sight. The
 // marker slides toward the green window (the real hit window at this speed);
 // "DROP IN x.x", flashing DROP! in the window, LATE after it.
@@ -20,6 +24,7 @@ const rgba = (r, g, b, a = 1) => `rgba(${Math.round(r * 255)},${Math.round(g * 2
 
 export const SIGHT = {
   rangeM: 900, // metres of ground shown each side of the impact point (bombs)
+  rocketRangeM: 350, // ... for rockets
   logicalH: 70, // sight height in Godot px (its width follows the canvas)
   glass: rgba(0.03, 0.07, 0.04), frame: rgba(0.22, 0.24, 0.23), frameLight: rgba(0.4, 0.43, 0.41),
   ink: [0.45, 1, 0.45], target: rgba(1, 0.45, 0.3), defence: rgba(1, 0.75, 0.25), inRange: [1, 0.85, 0.3],
@@ -65,7 +70,8 @@ export function drawBombSight(cv, f, time) {
   const aim = missile ? null : f.bombImpact();
   // Bombs: centred on the impact point. Missile: from just behind the jet to past max range.
   const centreX = missile ? a.pos.x + m.rangeMax * 0.5 : aim ? aim.x : a.pos.x;
-  const span = missile ? m.rangeMax * 0.5 + 500 : SIGHT.rangeM;
+  const rockets = !!d.rocket;
+  const span = missile ? m.rangeMax * 0.5 + 500 : rockets ? SIGHT.rocketRangeM : SIGHT.rangeM;
   const groundY = sr.y + sr.h - 7;
   const halfW = sr.w * 0.5 - 3;
   const mid = sr.x + sr.w * 0.5;
@@ -79,9 +85,9 @@ export function drawBombSight(cv, f, time) {
 
   const have = a.bombsLeft > 0;
   const mState = missile ? f.missileState() : null;
-  const inRange = have && (missile ? mState === 'locked' : !!(aim && f.guidedTargetNear(aim.x)));
+  const inRange = have && (missile ? mState === 'locked' : rockets ? !!aim?.onTarget : !!(aim && f.guidedTargetNear(aim.x)));
   // Bracket: guided-bomb reach around the impact point, or the missile's range band.
-  if (have && (!missile || mState !== 'safe')) {
+  if (have && !rockets && (!missile || mState !== 'safe')) {
     const col = inRange ? ink(SIGHT.inRange) : ink(SIGHT.ink, 0.7);
     const edges = missile
       ? [toX(a.pos.x + m.rangeMin), toX(a.pos.x + m.rangeMax)]
@@ -149,9 +155,10 @@ export function drawBombSight(cv, f, time) {
   let title = d.weaponName || 'BOMB SIGHT';
   let titleCol = ink(SIGHT.ink, 0.85);
   if (inRange) {
-    title = blink ? (missile ? 'LOCKED - FIRE!' : 'IN RANGE - DROP!') : '';
+    title = blink ? (missile ? 'LOCKED - FIRE!' : rockets ? 'ON TARGET - FIRE!' : 'IN RANGE - DROP!') : '';
     titleCol = ink(SIGHT.inRange);
-  } else if (!have) title = missile ? 'MISSILE AWAY' : 'BOMBS FALLING';
+  } else if (!have) title = missile ? 'MISSILE AWAY' : rockets ? 'ROCKETS GONE' : 'BOMBS FALLING';
+  else if (rockets && !aim) title = 'NOSE DOWN';
   else if (missile) {
     if (mState === 'safe') { title = 'SAFE - GEAR UP'; titleCol = ink(SIGHT.inRange, 0.85); }
     else if (mState === 'seeking') title = blink ? 'SEEKING...' : '';
