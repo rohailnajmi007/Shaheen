@@ -357,7 +357,7 @@ export class Menu {
       $('.mcards.skins', r).innerHTML = (a.skins || []).map((k) => {
         const d = withSkin(a, k.id);
         const layers = [d.sprite, d.elevatorSprite, d.canardSprite].filter(Boolean).map((l) => `<img src="${base}sprites/${l}.png" alt="" />`).join('');
-        return `<button class="mcard accard" data-v="${k.id}"><div class="acimg">${layers}</div><b>${k.name}</b><span class="acrole">${a.name}</span><small>${k.note}</small></button>`;
+        return `<button class="mcard accard" data-v="${k.id}"><div class="acimg">${layers}</div><b>${k.name}</b></button>`;
       }).join('');
     }
     for (const b of r.querySelectorAll('.mcards.skins .mcard')) b.classList.toggle('sel', b.dataset.v === s.skin);

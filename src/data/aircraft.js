@@ -300,8 +300,8 @@ export const AIRCRAFT = [
     // Each skin's look replaces the sprite fields (texture px of its own art). Art:
     // tools/make_aircraft_sprites.py "jf17_grey" (+ tools/split_modern_gear.py).
     skins: [
-      { id: 'standard', name: 'Thunder stripes', note: '23-323, the black and white tiger scheme' },
-      { id: 'grey', name: 'Haiders grey', note: '23-319, two-tone air superiority grey',
+      { id: 'standard', name: 'Air Tattoo Special 2025' },
+      { id: 'grey', name: 'Haiders grey',
         look: {
           sprite: 'jf17_grey_body', gearTravel: 34,
           gearParts: [
@@ -399,8 +399,8 @@ export const AIRCRAFT = [
     // Paint schemes (owner 2026-12-04): only the look changes (see the JF-17). The camo art
     // has its gear down: legs cut from it fold up (no code-drawn gear: gearX cleared).
     skins: [
-      { id: 'standard', name: 'Standard grey', note: '22-105, low-visibility grey' },
-      { id: 'camo', name: 'Camouflage', note: '22-105, green and grey disruptive camo',
+      { id: 'standard', name: 'Standard grey' },
+      { id: 'camo', name: 'Camouflage',
         look: {
           sprite: 'j10c_camo_body', canardSprite: 'j10c_camo_canard', canardHinge: [298, 96],
           gearX: null, gearTopY: null, gearWheel: null, gearDeg: null, gearTravel: 36,
