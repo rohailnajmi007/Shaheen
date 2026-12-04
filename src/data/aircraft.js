@@ -434,6 +434,34 @@ export const AIRCRAFT = [
   // my picks (the owner chose 1965 base names; the Kamra airfield is Peshawar in 1965).
   {
     ...COMMON,
+    // T-33 Shooting Star (owner 2026-12-04): the 1965 jet trainer, ferry only, numbers close
+    // to the K-8 (a little heavier and slower, older engine slower to spool). Owner's art,
+    // tools/make_1965_sprites.py "t33": gear legs rotate up, moving tailplane. Rank and home
+    // base follow the trainers (AVN CDT, Risalpur).
+    id: 't33', era: '1965', cockpitStyle: 'vintage', gaugeVsiMaxFpm: 6000,
+    modes: ['ferry'],
+    name: 'T-33 Shooting Star',
+    role: 'Jet trainer',
+    rank: 'AVN CDT', rankCall: 'Cadet', rankFull: 'Aviation Cadet', rankBadge: 'white', homeBase: 'risalpur',
+    instructorLines: 'full',
+    stats: { speed: 0.42, agility: 0.6, difficulty: 0.4 },
+    // T/W about 0.41, top speed about 420 kt level, stall about 100 kt.
+    massKg: 5200, maxThrustN: 21000, afterburnerN: 0, engineSpoolS: 4.5,
+    fuelKg: 650, burnFullKgS: 0.75, dragCoef: 0.45,
+    stallKt: 100, rotateKt: 118, maxSpeedKt: 480, pitchRateDeg: 28, pitchAccelDeg: 220,
+    engineSmoke: { kind: 'smoke', perFrame: 1, chance: 0.4, size: 1.3, life: 1.4, alpha: 0.12, grow: 3, minThrottle: 0.5, dryOnly: true },
+    airframeHp: 80, hitRadiusM: 4.5, hitCenterUpM: 3,
+    elevatorSprite: 't33_elevator', elevatorHinge: [32.7, 63.5], elevatorMaxDeg: 15,
+    sprite: 't33_body', gearTravel: 30,
+    gearParts: [
+      { sprite: 't33_gear_nose', kind: 'leg', hinge: [298.0, 83.8], deg: 95 },
+      { sprite: 't33_gear_main', kind: 'leg', hinge: [158.2, 89.8], deg: -90 },
+    ],
+    pivot: [158, 127], nozzle: [2, 72], flameLength: 0, flameWidth: 14,
+    lights: { navNear: [199, 86], navFar: [218, 100], tail: [2, 69], beacon: [21, 4], landing: [340, 80] },
+  },
+  {
+    ...COMMON,
     id: 'f86', era: '1965', cockpitStyle: 'vintage', gaugeVsiMaxFpm: 6000,
     name: 'F-86F Sabre',
     role: 'Day fighter',

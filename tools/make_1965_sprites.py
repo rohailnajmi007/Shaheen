@@ -1,6 +1,6 @@
 """Builds the 1965-era aircraft sprites (owner 2026-11-22) from the owner's art.
 
-    python tools/make_1965_sprites.py          # all four
+    python tools/make_1965_sprites.py          # all
     python tools/make_1965_sprites.py f86      # one
 (needs Pillow)
 
@@ -81,6 +81,20 @@ CONFIGS = {
             {"name": "gear_main", "kind": "leg", "rect": (394, 214, 454, 276), "hinge": (422, 195), "dir": "fwd", "deg": 90},
         ],
         "points": {"nozzle": (820, 150), "main_wheel_bottom": (423, 271), "wing_tip": (560, 200)},
+    },
+    # T-33 trainer (owner 2026-12-04): clean pixel art on white, no caption.
+    "t33": {
+        "src": "docs/reference/t33_1965_source.png",
+        "display_width": 90,   # 11.5 m with the tip tanks' noses (F-86 11.4 m = 88)
+        "erase": [],
+        "unflip": [(84, 162, 111, 183), (654, 179, 701, 200), (682, 87, 723, 118), (691, 54, 726, 86)],
+        "parts": [
+            {"name": "gear_nose", "kind": "leg", "rect": (140, 224, 182, 292), "hinge": (160, 200), "dir": "aft", "deg": 95},
+            {"name": "gear_main", "kind": "leg", "rect": (410, 251, 474, 292), "hinge": (442, 212), "dir": "fwd", "deg": 90},
+        ],
+        "elevator": {"poly": [(652, 151), (742, 151), (742, 167), (652, 167)], "hinge": (695, 159)},
+        "points": {"nozzle": (757, 177), "main_wheel_bottom": (442, 289), "tail_top": (718, 32),
+                   "nav_near": (360, 205), "nav_far": (322, 233), "tail_light": (758, 170), "landing": (62, 185)},
     },
 }
 
