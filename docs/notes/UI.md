@@ -149,8 +149,9 @@ Original reference layout (TU-95), kept for the intent; positions superseded by 
 - Lessons in `src/data/tutorial.js`, each on the jet best suited (owner 2026-12-04):
   take-off and flying (Mushshak, climb to 1,000 ft and back to 500), landing (K-8, starts
   in the air 6.5 km out), air to ground (F-16A, laser-guided bombs, 2 targets, no defences;
-  rearmed / brought round if stuck), air to air (J-10C, one MiG-21). Always flown by day:
-  no time of day on the lesson briefing. Tutorial is the first card on the home page. Each step: order big at the top (`do`), the key under it
+  rearmed / brought round if stuck), air to air (J-10C, one MiG-21). Dawn, day or dusk at
+  random, never night (`TUTORIAL.times`); no time of day on the lesson briefing. Lesson 1 opens
+  with "WELCOME TO PAF ACADEMY ASGHAR KHAN · TODAY YOU WILL LEARN THE BASICS OF FLYING" (5 s). Tutorial is the first card on the home page. Each step: order big at the top (`do`), the key under it
   (`how`: just the key, or live text such as where the bandit is), a check
   (`src/sim/tutorial.js`). GOOD! between steps. Owner 2026-12-04: keep it simple, so no
   instructor talk, no warning boxes and no wings tag during lessons (`#hud.tutorial`); the

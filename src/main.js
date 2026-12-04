@@ -112,7 +112,8 @@ function setupDemo(o) {
 let demoPlanes = [];
 
 function startFlight(o) {
-  if (o.mode === 'tutorial') o = { ...o, time: TUTORIAL.time }; // tutorial: always day
+  // Tutorial: dawn, day or dusk at random (never night); no choice on its briefing.
+  if (o.mode === 'tutorial') o = { ...o, time: TUTORIAL.times[Math.floor(Math.random() * TUTORIAL.times.length)] };
   renderer.resetScale();
   sound.unlock();
   flightOpts = o;

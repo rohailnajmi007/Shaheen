@@ -12,7 +12,7 @@
 // strike / dogfight: easier settings for the lesson.
 
 export const TUTORIAL = {
-  time: 'day',          // always flown by day (owner 2026-12-04: no time of day in the tutorial)
+  times: ['dawn', 'day', 'dusk'], // one at random, never night; no time-of-day choice (owner 2026-12-04)
   goodS: 1.3,           // "GOOD!" shows this long between steps
   endS: 2.5,            // after the last step, the lesson ends this long later
   strikePastM: 250,     // air to ground: this far past the last target left, you're brought round again
@@ -23,6 +23,8 @@ export const TUTORIAL = {
     {
       id: 'basics', name: 'Take-off and flying', note: 'Engine, take-off, gear, climb, level off.',
       aircraft: 'mushshak', mode: 'ferry', // the PAF's first trainer: slow and forgiving
+      // Written on screen first, introS seconds, before the first order (owner 2026-12-04).
+      intro: { t: 'WELCOME TO PAF ACADEMY ASGHAR KHAN', s: 'TODAY YOU WILL LEARN THE BASICS OF FLYING', introS: 5 },
       brief: ['Mushshak, the PAF\'s first trainer.', 'Take off, climb, level off, come back down.'],
       steps: [
         { check: 'engine', do: 'START THE ENGINE', how: 'PRESS E' },

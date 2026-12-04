@@ -69,6 +69,7 @@ export class Tutorial {
     const f = this.f;
     if (this.complete || f.ac.crashed) return;
     this.t += dt;
+    if (this.lesson.intro && f.time < this.lesson.intro.introS) { this.t = 0; return; } // the welcome first
     if (f.mode === 'strike') this.keepStrikeGoing();
     if (this.okT > 0) { this.okT -= dt; if (this.okT <= 0) this.announce(); return; }
     const s = this.cur;
@@ -120,6 +121,8 @@ export class Tutorial {
   // The order on screen (HUD prompt): { t, s, go }.
   get cue() {
     if (this.complete) return { t: 'LESSON COMPLETE', s: this.lesson.name.toUpperCase(), go: true };
+    const I = this.lesson.intro;
+    if (I && this.f.time < I.introS) return { t: I.t, s: I.s, go: true };
     if (this.flash && this.f.time < this.flash.until) return { t: this.flash.t, s: this.flash.s };
     if (this.okT > 0) return { t: 'GOOD!', s: '', go: true };
     const s = this.cur;
