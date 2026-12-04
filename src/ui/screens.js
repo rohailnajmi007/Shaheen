@@ -5,6 +5,7 @@ import { KEY_HELP } from '../input.js';
 import { AAMS } from '../data/combat.js';
 import { OPPONENTS, opponentById, opponentsOf } from '../data/opponents.js';
 import { MISSIONS, missionById } from '../data/missions.js';
+import { SCRAMBLE } from '../data/scramble.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -97,7 +98,7 @@ function fitsTag(s) {
   return tagCtx.measureText(t).width + (t.length + 1) * TAG.spacingEm * TAG.px <= TAG.innerPx;
 }
 function fitName(s) { let t = s; while (t && !fitsTag(t)) t = t.slice(0, -1); return t; }
-const MODE_NAME = { ferry: 'FERRY FLIGHT', strike: 'AIR TO GROUND', dogfight: 'AIR TO AIR', display: 'AEROBATICS · SHERDILS' };
+const MODE_NAME = { scramble: 'SCRAMBLE', ferry: 'FERRY FLIGHT', strike: 'AIR TO GROUND', dogfight: 'AIR TO AIR', display: 'AEROBATICS · SHERDILS' };
 // Which missions an aircraft can fly.
 const modeOk = (m, a) => (a.modes || ['ferry']).includes(m);
 // What it carries, by kind, one line each (owner 2026-11-21): "4 laser guided bombs", "20 mm cannon".
@@ -493,6 +494,11 @@ export class Briefing {
     if (f.mode === 'display') {
       head = 'Sherdils display';
       orders = ['Fly No. 2, low in the diamond. Stay in the bracket.', 'Do what the big text at the top tells you: pull, push, smoke on, smoke off.'];
+    } else if (f.mode === 'scramble') {
+      const ft = Math.round(SCRAMBLE.tanker.altM * 3.281 / 100) * 100;
+      head = 'Scramble';
+      orders = ['Siren: run to your jet (→) and climb in.', 'Start up (E), take off.', `Shoot down the ${f.df.opp.name}.`,
+        `Refuel from the IL-78 at ${ft.toLocaleString('en')} ft: ease in, hold steady.`, 'Shoot down the second bandit, then land where you are sent.'];
     } else if (f.mode === 'dogfight') {
       const df = f.df;
       head = 'Air to air';
@@ -506,7 +512,7 @@ export class Briefing {
       orders = [`Take off from ${dep.short}.`, `Fly to ${f.dest.short} and land there.`];
     }
     this.root.innerHTML = `
-      <div class="modal debrief brief ${f.mode === 'strike' || f.mode === 'dogfight' ? 'warn' : 'ok'}">
+      <div class="modal debrief brief ${f.mode === 'strike' || f.mode === 'dogfight' || f.mode === 'scramble' ? 'warn' : 'ok'}">
         <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>BRIEFING</span></div>
         <div class="stamp"><div class="shead">${esc(head.toUpperCase())}</div></div>
         <ol class="orders">${orders.map((o) => `<li>${esc(o)}</li>`).join('')}</ol>
@@ -560,7 +566,8 @@ export class Result {
     // Headline stamp: what happened to the mission (strike) or the delivery (ferry).
     let head, sub = '', tone;
     const shot = crash && r.reasons.some((x) => x.startsWith('Shot down'));
-    const air = r.mode === 'dogfight';
+    const scr = r.mode === 'scramble';
+    const air = r.mode === 'dogfight' || scr;
     const show = r.mode === 'display';
     if (show) {
       if (crash) { head = 'DISPLAY ABANDONED'; sub = r.reasons[0]?.startsWith('Mid-air') ? 'MID-AIR COLLISION' : 'AIRCRAFT LOST'; tone = 'bad'; }
@@ -590,7 +597,12 @@ export class Result {
     const rows = show ? [
       ...ds.figures.map((x) => row(x.name.toUpperCase(), `${x.pct}%`, pctCls(x.pct))),
       ds.figures.length < ds.count && row('NOT FLOWN', `${ds.count - ds.figures.length} FIGURE${ds.count - ds.figures.length > 1 ? 'S' : ''}`, 'bad'),
-    ].filter(Boolean).join('') : air ? [
+    ].filter(Boolean).join('') : scr ? [
+      row('SCRAMBLE TIME', r.scramble.scrambleS == null ? 'NOT AIRBORNE' : `${Math.round(r.scramble.scrambleS)} S`, r.scramble.scrambleS == null ? 'bad' : r.scramble.scrambleS <= SCRAMBLE.goodS ? 'ok' : 'warn'),
+      row('BANDITS DESTROYED', `${dfr.kills} / ${dfr.total}`, dfr.kills === dfr.total ? 'ok' : dfr.kills ? 'warn' : 'bad'),
+      row('AIR-TO-AIR REFUEL', r.scramble.refuelled ? 'DONE' : 'NOT DONE', r.scramble.refuelled ? 'ok' : 'bad'),
+      recovery,
+    ].join('') : air ? [
       row('BANDITS DESTROYED', `${dfr.kills} / ${dfr.total}`, dfr.kills === dfr.total ? 'ok' : dfr.kills ? 'warn' : 'bad'),
       recovery,
     ].join('') : strike ? [
@@ -603,7 +615,7 @@ export class Result {
     this.root.innerHTML = `
       <div class="modal debrief ${tone}">
         <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${show ? 'DISPLAY REPORT' : strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
-        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${show ? 'SHERDILS' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
+        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${show ? 'SHERDILS' : scr ? 'SCRAMBLE' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
         <div class="stamp"><div class="shead">${head}</div><div class="ssub">${esc(sub)}</div></div>
         <div class="drows">${rows}</div>
         ${r.reasons.length ? `<ul class="reasons">${r.reasons.slice(0, 2).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}

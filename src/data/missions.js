@@ -9,7 +9,7 @@ export const MISSIONS = [
     // Owner: only these. F-16s take the IL-78's boom on top of the fuselage; the J-10C and
     // JF-17 put their probes in its basket.
     aircraft: ['f16a', 'f16d', 'j10c', 'jf17'],
-    ready: false,
+    ready: true,
   },
 ];
 

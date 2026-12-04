@@ -55,7 +55,7 @@ export class Combat {
     const d = flight.data;
     this.hp = d.airframeHp;
     // Air to air: a bigger load (2-3 bandits on one load), DOGFIGHT.playerAmmoMult.
-    this.ammoMax = d.gun ? Math.round(d.gun.rounds * (flight.mode === 'dogfight' ? DOGFIGHT.playerAmmoMult : 1)) : 0;
+    this.ammoMax = d.gun ? Math.round(d.gun.rounds * (flight.mode === 'dogfight' || flight.mode === 'scramble' ? DOGFIGHT.playerAmmoMult : 1)) : 0;
     this.ammo = this.ammoMax;
     this.cm = d.countermeasures; // flare + chaff cartridges
     this.rounds = [];   // the jet's gun rounds
