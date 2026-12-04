@@ -45,13 +45,13 @@ export class Tutorial {
       case 'altAbove': return a.altFt >= s.ft;
       case 'altBelow': return a.altFt <= s.ft;
       case 'level': this.holdT = Math.abs(a.vsFpm) < s.maxFpm ? this.holdT + dt : 0; return this.holdT >= s.holdS;
-      case 'throttleBack': return a.throttle < (f.data.afterburnerThreshold ?? 1.01) - 0.02 && a.throttle < 0.95;
+      case 'throttleBack': return a.throttle <= s.max;
       case 'slowBelow': return a.speedKt <= s.kt;
       case 'near': return f.dest.x - a.pos.x < s.m && a.altFt < s.ft;
       case 'landed': return f.state === 'rollout' || (f.state === 'done' && f.result?.grade !== 'CRASH');
       case 'stopped': return (f.state === 'rollout' && a.speedKt < 3) || (f.state === 'done' && f.result?.grade !== 'CRASH');
       case 'wait': return this.t >= s.s;
-      case 'locked': return f.missileState?.() === 'locked' || this.fired();
+      case 'locked': return (f.data.weaponIsMissile ? f.missileState() === 'locked' : !!f.bombImpact()?.onTarget) || this.fired();
       case 'fired': return this.fired();
       case 'targets': return f.objectives.every((t) => !t.alive);
       case 'flares': return f.cb.stats.cmUsed > 0;
@@ -91,11 +91,11 @@ export class Tutorial {
     const f = this.f, a = f.ac, L = this.lesson.air;
     const live = f.objectives.filter((t) => t.alive);
     if (!live.length || f.weapons.length) return;
-    if (a.bombsLeft <= 0) { a.bombsLeft = f.data.bombCount; f.say('Rearmed. Lock it and fire again!', true); }
+    if (a.bombsLeft <= 0) { a.bombsLeft = f.data.bombCount; f.say('Rearmed. Go again!', true); }
     const lastX = Math.max(...live.map((t) => t.x)), firstX = Math.min(...live.map((t) => t.x));
     if (L && a.pos.x > lastX + TUTORIAL.strikePastM) {
       a.setAirborne(firstX + L.aheadM, L.altFt / 3.281, L.kt / 1.944, 0.75);
-      f.say('Missed it. Round again: lock, fire!', true);
+      f.say('Missed it. Round again!', true);
       f.emit('tutReposition');
     }
   }

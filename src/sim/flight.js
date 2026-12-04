@@ -59,7 +59,7 @@ export class Flight {
     this.opts = opts;
     // Tutorial (src/data/tutorial.js): a lesson flies one of the usual modes, made gentle.
     this.lesson = opts.mode === 'tutorial' ? lessonById(opts.lesson) : null;
-    if (this.lesson) opts = this.opts = { ...opts, aircraftId: TUTORIAL.aircraft, skin: null, mode: this.lesson.mode, opponent: this.lesson.opponent ?? opts.opponent };
+    if (this.lesson) opts = this.opts = { ...opts, aircraftId: this.lesson.aircraft, skin: null, mode: this.lesson.mode, opponent: this.lesson.opponent ?? opts.opponent };
     this.data = aircraftById(opts.aircraftId, opts.skin);
     // Missions (src/data/missions.js) list their own jets; free flight uses the jet's modes.
     const mission = opts.mode === 'scramble' ? missionById('scramble') : null;
@@ -961,7 +961,7 @@ export class Flight {
     if (this.tut) {
       // Landing lesson: the landing itself ends it; a good one completes the lesson.
       if (!this.tut.complete && r.grade !== 'CRASH' && r.grade !== 'WRONG BASE' && this.lesson.steps.at(-1).check === 'stopped') this.tut.complete = true;
-      r.tutorial = { id: this.lesson.id, name: this.lesson.name, complete: this.tut.complete, step: Math.min(this.tut.i + 1, this.tut.count), count: this.tut.count };
+      r.tutorial = { id: this.lesson.id, name: this.lesson.name, aircraft: this.lesson.aircraft, complete: this.tut.complete, step: Math.min(this.tut.i + 1, this.tut.count), count: this.tut.count };
       r.mode = 'tutorial';
     }
     this.state = 'done';

@@ -121,7 +121,7 @@ body.era1965 .w { border-radius: 2px; }
 /* Top row (owner 2026-12-04: less on screen, nothing over the view): radar | the
    prompt and the instructor's line, written on screen (no card) | cockpit panel. */
 .hud-top { position: absolute; top: 12px; left: 12px; right: 12px; display: grid; grid-template-columns: minmax(200px, 290px) 1fr minmax(240px, 330px); gap: 12px; align-items: start; }
-.hcentre { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; pointer-events: none; text-align: center; }
+.hcentre { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; pointer-events: none; text-align: center; margin-top: clamp(24px, 9vh, 96px); } /* owner: not right at the top */
 .instructor { display: none; max-width: 640px; padding: 3px 12px; transition: none; }
 .instructor.live { display: block; }
 .instructor .avatar, .instructor .iname { display: none; }
@@ -601,3 +601,4 @@ body.era1965 .w { border-radius: 2px; }
 .mcards.lessons .lnum { font-size: 34px; line-height: 1; color: #c9bb7f; }
 .mcards.lessons .ldone { display: none; font-size: 11px; letter-spacing: 0.24em; color: #7ee08f; }
 .mcards.lessons .mcard.done .ldone { display: block; }
+.btime[hidden] { display: none; } /* tutorial: always day */

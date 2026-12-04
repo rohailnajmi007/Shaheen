@@ -10,7 +10,7 @@ import { AIRCRAFT, aircraftById } from './data/aircraft.js';
 import { BASES, baseOf } from './data/world.js';
 import { EJECT } from './data/combat.js';
 import { MusicPlayer } from './ui/music.js';
-import { nextLesson } from './data/tutorial.js';
+import { nextLesson, TUTORIAL } from './data/tutorial.js';
 
 const STEP = 1 / 120;
 
@@ -111,6 +111,7 @@ function setupDemo(o) {
 let demoPlanes = [];
 
 function startFlight(o) {
+  if (o.mode === 'tutorial') o = { ...o, time: TUTORIAL.time }; // tutorial: always day
   renderer.resetScale();
   sound.unlock();
   flightOpts = o;

@@ -139,15 +139,18 @@ Original reference layout (TU-95), kept for the intent; positions superseded by 
 - Top row: radar (left, smaller) | centre strip | cockpit panel (right, max 330 px) with the
   weapon card under it. The centre strip holds the prompt (`.taxicue`, text only, no box),
   the instructor's line (written, no card or portrait; shows `INSTRUCTOR_LIVE_S`), the
+  strip starts a little down from the top (`.hcentre` margin, owner 2026-12-04), the
   warnings and the Mirage release cue. Nothing sits in the middle of the view.
 - Tanker refuelling (scramble): `#hud.clear` hides the radar, weapon card, name tag and key strip.
 
 ## Tutorial (owner 2026-12-04)
 - Third card on the home page; first-time players (no `tutorialSeen` in the settings) go
   from the name page straight to the lesson page.
-- Lessons in `src/data/tutorial.js` (all on the JF-17): take-off and flying, landing (starts
-  in the air on approach), air to ground (2 targets, no defences; rearmed / brought round if
-  stuck), air to air (one MiG-21). Each step: order big at the top (`do`), the key under it
+- Lessons in `src/data/tutorial.js`, each on the jet best suited (owner 2026-12-04):
+  take-off and flying (Mushshak, climb to 1,000 ft and back to 500), landing (K-8, starts
+  in the air 6.5 km out), air to ground (F-16A, laser-guided bombs, 2 targets, no defences;
+  rearmed / brought round if stuck), air to air (J-10C, one MiG-21). Always flown by day:
+  no time of day on the lesson briefing. Tutorial is the first card on the home page. Each step: order big at the top (`do`), the key under it
   (`how`), one instructor line (`say`), a check (`src/sim/tutorial.js`). GOOD! between steps.
   Other instructor lines are muted except urgent warnings.
 - Debrief: LESSON COMPLETE / TRY AGAIN, steps done; the main button is Next lesson. Done

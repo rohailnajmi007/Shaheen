@@ -47,9 +47,9 @@ const STEPS = [
   { id: 'opponent', title: 'Choose your opponent' },
 ];
 const TRACKS = [
+  { id: 'tutorial', label: 'Tutorial', note: 'New? Learn the controls here.' }, // owner 2026-12-04: first
   { id: 'free', label: 'Free flight', note: 'Any jet, any era.' },
   { id: 'missions', label: 'Missions', note: 'Scramble: run to your jet, intercept, refuel.' },
-  { id: 'tutorial', label: 'Tutorial', note: 'New? Learn the controls here.' },
 ];
 // Simple line icons (stroke = currentColor).
 // Map pin before the home base on the aircraft cards (owner 2026-11-21).
@@ -540,7 +540,7 @@ export class Briefing {
         <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>BRIEFING</span></div>
         <div class="stamp"><div class="shead">${esc(head.toUpperCase())}</div></div>
         <ol class="orders">${orders.map((o) => `<li>${esc(o)}</li>`).join('')}</ol>
-        <div class="btime">
+        <div class="btime" ${f.lesson ? 'hidden' : ''}>
           <div class="btlab">TIME OF DAY <small>click or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to change</small></div>
           <div class="btopts">${Object.entries(TIMES).map(([k, t]) => `<button data-t="${k}" class="${k === opts.time ? 'sel' : ''}"><span class="micon">${TIME_ICON[k] || ''}</span>${esc(t.label)}</button>`).join('')}</div>
         </div>
@@ -558,6 +558,7 @@ export class Briefing {
 
   // Time of day: left / right steps through them; the world is rebuilt behind the briefing.
   cycleTime(dir) {
+    if (this.f?.lesson) return; // tutorial: always day
     const ks = Object.keys(TIMES);
     this.setTime(ks[(ks.indexOf(this.opts.time) + dir + ks.length) % ks.length]);
   }
@@ -581,7 +582,7 @@ export class Result {
     this.onMenu = onMenu;
   }
   show(r, opts, newBest, best) {
-    const a = r.tutorial ? AIRCRAFT.find((x) => x.id === TUTORIAL.aircraft) : withSkin(AIRCRAFT.find((x) => x.id === opts.aircraft) || AIRCRAFT[0], opts.skin);
+    const a = r.tutorial ? AIRCRAFT.find((x) => x.id === r.tutorial.aircraft) : withSkin(AIRCRAFT.find((x) => x.id === opts.aircraft) || AIRCRAFT[0], opts.skin);
     const pilot = `${a.rank} ${(opts.name || 'Shaheen').toUpperCase()}`;
     const strike = r.mode === 'strike';
     const crash = r.grade === 'CRASH';
