@@ -595,3 +595,9 @@ body.era1965 .w { border-radius: 2px; }
 .btopts button .micon { width: 54px; height: 36px; }
 .btopts button:hover { background: rgba(201,187,127,0.08); }
 .btopts button.sel { border-color: var(--tone); background: rgba(201,187,127,0.15); box-shadow: 0 0 0 1px var(--tone) inset; }
+
+/* Tutorial (owner 2026-12-04): the lesson page, numbered, DONE once flown. */
+.mcards.lessons { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); max-width: 1000px; }
+.mcards.lessons .lnum { font-size: 34px; line-height: 1; color: #c9bb7f; }
+.mcards.lessons .ldone { display: none; font-size: 11px; letter-spacing: 0.24em; color: #7ee08f; }
+.mcards.lessons .mcard.done .ldone { display: block; }

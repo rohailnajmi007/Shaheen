@@ -6,6 +6,7 @@ import { AAMS } from '../data/combat.js';
 import { OPPONENTS, opponentById, opponentsOf } from '../data/opponents.js';
 import { MISSIONS, missionById } from '../data/missions.js';
 import { SCRAMBLE } from '../data/scramble.js';
+import { TUTORIAL, lessonById, nextLesson } from '../data/tutorial.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,14 +31,16 @@ export function setBest(s, v) {
 //   free flight: ERA -> FLIGHT (ferry / air to ground / air to air / Sherdils) -> AIRCRAFT
 //                -> PAINT (J-10C, JF-17) -> DESTINATION (ferry) / OPPONENT (air to air)
 //   missions:    MISSION -> AIRCRAFT (the mission's jets) -> PAINT
+//   tutorial:    LESSON (owner 2026-12-04; first-time players land here after their name)
 // -> FLY: the briefing (what to do, and the time of day, changed there).
 // Enter = next, Esc = back, left / right = change the choice.
 const STEPS = [
   { id: 'pilot', title: 'Enter your name' },
-  { id: 'track', title: 'Free flight or missions' },
+  { id: 'track', title: 'What do you want to fly?' },
   { id: 'era', title: 'Choose your era' },
   { id: 'mode', title: 'Choose your flight' },
   { id: 'mission', title: 'Choose your mission' },
+  { id: 'lesson', title: 'Choose your lesson' },
   { id: 'aircraft', title: 'Choose your aircraft' },
   { id: 'skin', title: 'Choose your paint scheme' }, // owner 2026-12-04: J-10C and JF-17 only
   { id: 'dest', title: 'Choose your destination' },
@@ -46,6 +49,7 @@ const STEPS = [
 const TRACKS = [
   { id: 'free', label: 'Free flight', note: 'Any jet, any era.' },
   { id: 'missions', label: 'Missions', note: 'Scramble: run to your jet, intercept, refuel.' },
+  { id: 'tutorial', label: 'Tutorial', note: 'New? Learn the controls here.' },
 ];
 // Simple line icons (stroke = currentColor).
 // Map pin before the home base on the aircraft cards (owner 2026-11-21).
@@ -67,6 +71,8 @@ ICON.modern = '<svg viewBox="0 0 96 64"><path d="M18 31.5 L2 34.5 L18 37.5 Z" fi
 ICON.free = '<svg viewBox="0 0 96 64"><path d="M6 50 h84" stroke-dasharray="6 5"/><path d="M30 30 l22 0 l9 -8 l4 0 l-5 9 l9 1 l0 3 l-9 1 l5 9 l-4 0 l-9 -8 l-22 0 z" fill="currentColor" stroke="none"/></svg>';
 ICON.missions = '<svg viewBox="0 0 96 64"><path d="M34 46 v-14 a14 14 0 0 1 28 0 v14 z" fill="currentColor" stroke="none"/><path d="M28 52 h40"/><path d="M48 6 v8 M24 14 l6 6 M72 14 l-6 6 M14 32 h8 M74 32 h8"/></svg>';
 ICON.scramble = ICON.missions;
+// Tutorial: a mortarboard. Lessons: numbered roundels.
+ICON.tutorial = '<svg viewBox="0 0 96 64"><path d="M48 12 L84 26 L48 40 L12 26 Z" fill="currentColor" stroke="none"/><path d="M28 33 v11 q20 10 40 0 v-11"/><path d="M80 28 v16"/></svg>';
 const TIME_ICON = {
   dawn: '<svg viewBox="0 0 96 64"><path d="M8 48 h80"/><path d="M28 48 a20 20 0 0 1 40 0" fill="none"/><path d="M48 14 v8 M24 24 l5 5 M72 24 l-5 5"/></svg>',
   day: '<svg viewBox="0 0 96 64"><circle cx="48" cy="32" r="12"/><path d="M48 6 v8 M48 50 v8 M22 32 h8 M66 32 h8 M30 14 l5 5 M66 14 l-5 5 M30 50 l5 -5 M66 50 l-5 -5"/></svg>',
@@ -144,6 +150,11 @@ export class Menu {
               <button class="mcard" data-v="${m.id}"><div class="micon">${ICON[m.id] || ICON.missions}</div><b>${m.name}</b><small>${m.ready ? m.note : 'COMING SOON'}</small></button>`).join('')}
             </div>
           </section>
+          <section class="page" data-step="lesson">
+            <div class="mcards lessons">${TUTORIAL.lessons.map((l, i) => `
+              <button class="mcard" data-v="${l.id}"><div class="lnum">${i + 1}</div><b>${l.name}</b><small>${l.note}</small><span class="ldone">DONE</span></button>`).join('')}
+            </div>
+          </section>
           <section class="page" data-step="era">
             <div class="mcards eras">${ERAS.map((e) => `
               <button class="mcard" data-v="${e.id}"><div class="micon">${ICON[e.id]}</div><b>${e.label}</b><small>${e.note}</small></button>`).join('')}
@@ -192,7 +203,7 @@ export class Menu {
     });
     for (const b of root.querySelectorAll('.accard')) b.addEventListener('click', () => { if (!b.disabled) this.pick('aircraft', b.dataset.id); });
     for (const b of root.querySelectorAll('.opcard')) b.addEventListener('click', () => this.pick('opponent', b.dataset.id));
-    for (const [sel, key] of [['.eras .mcard', 'era'], ['[data-step="mode"] .mcard', 'mode'], ['.tracks .mcard', 'track'], ['.missions .mcard', 'mission']]) {
+    for (const [sel, key] of [['.eras .mcard', 'era'], ['[data-step="mode"] .mcard', 'mode'], ['.tracks .mcard', 'track'], ['.missions .mcard', 'mission'], ['.lessons .mcard', 'lesson']]) {
       for (const b of root.querySelectorAll(sel)) b.addEventListener('click', () => { if (!b.disabled) this.pick(key, b.dataset.v); });
     }
     // Route boxes depend on the aircraft's home base: rebuilt in refresh().
@@ -225,20 +236,21 @@ export class Menu {
   // Steps that apply: destination for a ferry flight, opponent for air to air.
   // Paint scheme only for aircraft that have more than one (skins in src/data/aircraft.js).
   steps() {
-    const free = this.track() === 'free';
-    const ready = free || this.mission().ready;
+    const free = this.track() === 'free', tut = this.track() === 'tutorial';
+    const ready = !tut && (free || this.mission().ready);
     return STEPS.filter((st) => ({
       pilot: this.askName,
       track: true,
       era: free, mode: free,
-      mission: !free,
+      mission: !free && !tut,
+      lesson: tut,
       aircraft: ready,
       skin: ready && !!this.ac()?.skins,
       dest: free && this.s.mode === 'ferry',
       opponent: free && this.s.mode === 'dogfight',
     })[st.id]);
   }
-  track() { return this.s.track === 'missions' ? 'missions' : 'free'; }
+  track() { return this.s.track === 'missions' || this.s.track === 'tutorial' ? this.s.track : 'free'; }
   mission() { return missionById(this.s.mission); }
   goId(id) { this.go(Math.max(0, this.steps().findIndex((x) => x.id === id))); }
   current() { return this.steps()[Math.min(this.step, this.steps().length - 1)]; }
@@ -253,9 +265,12 @@ export class Menu {
   next() {
     if (this.current().id === 'pilot') {
       if (!this.named()) { $('.pname', this.root).focus(); return; }
-      this.askName = false; this.goId('track'); return;
+      this.askName = false;
+      // First time here: straight to the tutorial (owner 2026-12-04).
+      if (!this.s.tutorialSeen) { this.s.tutorialSeen = true; this.s.track = 'tutorial'; saveSettings(this.s); this.goId('lesson'); return; }
+      this.goId('track'); return;
     }
-    if (this.step >= this.steps().length - 1) { if (this.track() === 'free' || this.mission().ready) this.fly(); return; }
+    if (this.step >= this.steps().length - 1) { if (this.track() !== 'missions' || this.mission().ready) this.fly(); return; }
     this.go(this.step + 1);
   }
   back() { if (this.step > 0) this.go(this.step - 1); }
@@ -264,6 +279,7 @@ export class Menu {
   era() { return this.s.era === '1965' ? '1965' : 'modern'; }
   fleet() {
     if (this.track() === 'missions') return AIRCRAFT.filter((a) => this.mission().aircraft.includes(a.id));
+    // Tutorial: the lessons fly their own jet; the saved choice is left alone.
     return AIRCRAFT.filter((a) => eraOf(a) === this.era() && modeOk(this.s.mode, a));
   }
   // Missions some aircraft of the chosen era can fly (Sherdils: modern day only).
@@ -282,6 +298,7 @@ export class Menu {
     else if (id === 'opponent') opts = opponentsOf(this.era()).map((o) => o.id);
     else if (id === 'track') opts = TRACKS.map((t) => t.id);
     else if (id === 'mission') opts = MISSIONS.map((m) => m.id);
+    else if (id === 'lesson') opts = TUTORIAL.lessons.map((l) => l.id);
     else if (id === 'skin') opts = this.ac().skins.map((k) => k.id);
     else return;
     const i = opts.indexOf(this.s[id]);
@@ -313,7 +330,9 @@ export class Menu {
 
   fly() {
     this.sound.click();
-    this.onFly({ ...this.s, mode: this.track() === 'missions' ? this.mission().id : this.s.mode });
+    const t = this.track();
+    if (t === 'tutorial') { this.s.tutorialSeen = true; saveSettings(this.s); }
+    this.onFly({ ...this.s, mode: t === 'missions' ? this.mission().id : t === 'tutorial' ? 'tutorial' : this.s.mode, lesson: lessonById(this.s.lesson).id });
   }
 
   changed(visual) {
@@ -345,6 +364,8 @@ export class Menu {
     $('.steptitle', r).textContent = cur.title;
     $('.mform', r).textContent = `FORM ${String(this.step + 1).padStart(2, '0')} / ${String(steps.length).padStart(2, '0')}`;
     for (const b of r.querySelectorAll('.tracks .mcard')) b.classList.toggle('sel', b.dataset.v === this.track());
+    const done = s.tutDone || [];
+    for (const b of r.querySelectorAll('.lessons .mcard')) { b.classList.toggle('sel', b.dataset.v === lessonById(s.lesson).id); b.classList.toggle('done', done.includes(b.dataset.v)); }
     for (const b of r.querySelectorAll('.missions .mcard')) { b.classList.toggle('sel', b.dataset.v === this.mission().id); b.classList.toggle('soon', !missionById(b.dataset.v).ready); }
     const name = (s.name || '').trim().toUpperCase();
     // Name page: the wings appear once there is a name.
@@ -491,7 +512,10 @@ export class Briefing {
     const dep = f.bases[0];
     const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
     let head, orders;
-    if (f.mode === 'display') {
+    if (f.lesson) {
+      head = `Lesson ${TUTORIAL.lessons.indexOf(f.lesson) + 1}: ${f.lesson.name}`;
+      orders = [...f.lesson.brief, 'Do what the text at the top says.'];
+    } else if (f.mode === 'display') {
       head = 'Sherdils display';
       orders = ['Fly No. 2, low in the diamond. Stay in the bracket.', 'Do what the big text at the top tells you: pull, push, smoke on, smoke off.'];
     } else if (f.mode === 'scramble') {
@@ -512,7 +536,7 @@ export class Briefing {
       orders = [`Take off from ${dep.short}.`, `Fly to ${f.dest.short} and land there.`];
     }
     this.root.innerHTML = `
-      <div class="modal debrief brief ${f.mode === 'strike' || f.mode === 'dogfight' || f.mode === 'scramble' ? 'warn' : 'ok'}">
+      <div class="modal debrief brief ${!f.lesson && (f.mode === 'strike' || f.mode === 'dogfight' || f.mode === 'scramble') ? 'warn' : 'ok'}">
         <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>BRIEFING</span></div>
         <div class="stamp"><div class="shead">${esc(head.toUpperCase())}</div></div>
         <ol class="orders">${orders.map((o) => `<li>${esc(o)}</li>`).join('')}</ol>
@@ -557,7 +581,7 @@ export class Result {
     this.onMenu = onMenu;
   }
   show(r, opts, newBest, best) {
-    const a = withSkin(AIRCRAFT.find((x) => x.id === opts.aircraft) || AIRCRAFT[0], opts.skin);
+    const a = r.tutorial ? AIRCRAFT.find((x) => x.id === TUTORIAL.aircraft) : withSkin(AIRCRAFT.find((x) => x.id === opts.aircraft) || AIRCRAFT[0], opts.skin);
     const pilot = `${a.rank} ${(opts.name || 'Shaheen').toUpperCase()}`;
     const strike = r.mode === 'strike';
     const crash = r.grade === 'CRASH';
@@ -567,9 +591,14 @@ export class Result {
     let head, sub = '', tone;
     const shot = crash && r.reasons.some((x) => x.startsWith('Shot down'));
     const scr = r.mode === 'scramble';
+    const tut = r.tutorial;
+    const nextL = tut && tut.complete ? nextLesson(tut.id) : null;
     const air = r.mode === 'dogfight' || scr;
     const show = r.mode === 'display';
-    if (show) {
+    if (tut) {
+      if (tut.complete) { head = 'LESSON COMPLETE'; sub = nextL ? `NEXT: ${nextL.name.toUpperCase()}` : 'TUTORIAL DONE · READY FOR THE REAL THING'; tone = 'ok'; }
+      else { head = 'TRY AGAIN'; sub = crash ? 'AIRCRAFT LOST' : 'LESSON NOT FINISHED'; tone = 'bad'; }
+    } else if (show) {
       if (crash) { head = 'DISPLAY ABANDONED'; sub = r.reasons[0]?.startsWith('Mid-air') ? 'MID-AIR COLLISION' : 'AIRCRAFT LOST'; tone = 'bad'; }
       else { head = r.title; sub = `AVERAGE ${r.display.average}%`; tone = r.display.average >= 75 ? 'ok' : r.display.average >= 55 ? 'warn' : 'bad'; }
     } else if (air) {
@@ -594,7 +623,10 @@ export class Result {
     const pctCls = (p) => (p >= 90 ? 'ok' : p >= 60 ? '' : p >= 40 ? 'warn' : 'bad');
     // Debrief (owner 2026-12-04: simplify, no rounds fired etc.): the outcome rows only.
     const recovery = row(air || strike ? 'RECOVERY' : 'LANDING', (air || strike) && !crash ? `${r.dest.toUpperCase()} · ${landing}` : landing, crash ? 'bad' : '');
-    const rows = show ? [
+    const rows = tut ? [
+      row('LESSON', tut.name.toUpperCase()),
+      row('STEPS DONE', `${tut.complete ? tut.count : tut.step - 1} / ${tut.count}`, tut.complete ? 'ok' : 'warn'),
+    ].join('') : show ? [
       ...ds.figures.map((x) => row(x.name.toUpperCase(), `${x.pct}%`, pctCls(x.pct))),
       ds.figures.length < ds.count && row('NOT FLOWN', `${ds.count - ds.figures.length} FIGURE${ds.count - ds.figures.length > 1 ? 'S' : ''}`, 'bad'),
     ].filter(Boolean).join('') : scr ? [
@@ -614,15 +646,15 @@ export class Result {
     ].join('');
     this.root.innerHTML = `
       <div class="modal debrief ${tone}">
-        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${show ? 'DISPLAY REPORT' : strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
-        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${show ? 'SHERDILS' : scr ? 'SCRAMBLE' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
+        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${tut ? 'TUTORIAL' : show ? 'DISPLAY REPORT' : strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
+        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${tut ? 'TUTORIAL' : show ? 'SHERDILS' : scr ? 'SCRAMBLE' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
         <div class="stamp"><div class="shead">${head}</div><div class="ssub">${esc(sub)}</div></div>
         <div class="drows">${rows}</div>
         ${r.reasons.length ? `<ul class="reasons">${r.reasons.slice(0, 2).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
         <div class="dfoot">
-          <div class="rscore">SCORE <b>${r.score}</b> ${newBest ? '<span class="nb">NEW BEST</span>' : best ? `<small>BEST ${best}</small>` : ''}</div>
+          ${tut ? '<div></div>' : `<div class="rscore">SCORE <b>${r.score}</b> ${newBest ? '<span class="nb">NEW BEST</span>' : best ? `<small>BEST ${best}</small>` : ''}</div>`}
           <div class="mbtns">
-            <button class="retry">Fly again <kbd>Enter</kbd></button>
+            <button class="retry">${nextL ? 'Next lesson' : tut ? 'Again' : 'Fly again'} <kbd>Enter</kbd></button>
             <button class="tomenu ghost">Main menu <kbd>Esc</kbd></button>
           </div>
         </div>

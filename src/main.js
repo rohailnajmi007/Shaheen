@@ -10,6 +10,7 @@ import { AIRCRAFT, aircraftById } from './data/aircraft.js';
 import { BASES, baseOf } from './data/world.js';
 import { EJECT } from './data/combat.js';
 import { MusicPlayer } from './ui/music.js';
+import { nextLesson } from './data/tutorial.js';
 
 const STEP = 1 / 120;
 
@@ -71,8 +72,15 @@ const pause = new Pause(document.getElementById('pause'), settings, {
   onVolume: (k, v) => { settings.vol[k] = v; sound.setVolumes(settings.vol); saveSettings(settings); },
   onQuality: (q) => { settings.quality = q; renderer.quality = q; saveSettings(settings); renderer.resize(); },
 });
+// Debrief's main button: fly again, or (tutorial, lesson done) the next lesson.
+function retry() {
+  const t = flight?.result?.tutorial;
+  const n = t && t.complete ? nextLesson(t.id) : null;
+  if (n) { settings.lesson = n.id; saveSettings(settings); startFlight({ ...flightOpts, lesson: n.id }); }
+  else startFlight(flightOpts);
+}
 const result = new Result(document.getElementById('result'), {
-  onRetry: () => startFlight(flightOpts),
+  onRetry: () => retry(),
   onMenu: () => toMenu(true),
 });
 const briefing = new Briefing(document.getElementById('briefing'), {
@@ -106,7 +114,7 @@ function startFlight(o) {
   renderer.resetScale();
   sound.unlock();
   flightOpts = o;
-  flight = new Flight({ aircraftId: o.aircraft, skin: o.skin, mode: o.mode, dest: o.dest, name: o.name, opponent: o.opponent });
+  flight = new Flight({ aircraftId: o.aircraft, skin: o.skin, mode: o.mode, dest: o.dest, name: o.name, opponent: o.opponent, lesson: o.lesson });
   renderer.setupWorld({ bases: flight.bases, themeStops: flight.themeStops, timeId: o.time });
   renderer.cam.zoom = 1; renderer.cam.look = 0; renderer.cam.lead = 0;
   renderer.burnX = null;
@@ -161,6 +169,7 @@ function soundFx(f) {
       case 'refuelContact': sound.clunk(); sound.chime(true); break;
       case 'refuelBounce': sound.clank(); break;
       case 'refuelDisconnect': sound.clank(); sound.chime(false); break;
+      case 'tutStep': sound.chime(true); break; // tutorial: step done
       case 'aaaFire': sound.aaaThud(Math.max(0.15, 1 - e.dist / 2500)); break;
       case 'banditGun': sound.aaaThud(Math.max(0.2, 1 - e.dist / 2000)); break;
       case 'banditDown': sound.explosion(0.8); break;
@@ -193,7 +202,7 @@ function handleActions() {
       continue;
     }
     if (result.open) {
-      if (a === 'restart') startFlight(flightOpts);
+      if (a === 'restart') retry();
       if (a === 'pause') toMenu(true);
       continue;
     }
@@ -212,7 +221,7 @@ addEventListener('keydown', (e) => {
   music.start();
   if (briefing.open && e.code === 'Enter' && !briefing.fresh) { e.preventDefault(); briefing.next(); return; }
   if (briefing.open && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); briefing.cycleTime(e.code === 'ArrowRight' ? 1 : -1); return; }
-  if (result.open && e.code === 'Enter') { e.preventDefault(); startFlight(flightOpts); }
+  if (result.open && e.code === 'Enter') { e.preventDefault(); retry(); }
   if (e.code === 'F3') { e.preventDefault(); fpsEl.classList.toggle('show'); }
 });
 // Any click / tap (not on the music player itself) also starts the music if it isn't playing
@@ -276,6 +285,8 @@ function frame(now) {
     if (endTimer <= 0 && e && !e.landed && e.t < EJECT.resultWaitS) endTimer = 0.1;
     if (endTimer <= 0) {
       const r = flight.result;
+      // Tutorial progress: the lessons done (ticked on the lesson page).
+      if (r.tutorial?.complete && !(settings.tutDone || []).includes(r.tutorial.id)) { settings.tutDone = [...(settings.tutDone || []), r.tutorial.id]; saveSettings(settings); }
       const nb = setBest(flightOpts, r.score);
       result.show(r, flightOpts, nb && r.score > 0, getBest(flightOpts));
     }
