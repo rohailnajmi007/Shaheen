@@ -133,7 +133,9 @@ export class MusicPlayer {
   // Crash song on / off: the music makes room for it.
   duck(on) { this.ducked = on; if (this.wanted && !this.el.paused) this.fade(this.target()); }
 
-  target() { return this.ducked ? MUSIC.duck : 1; }
+  // Silent during tutorial lessons (owner 2026-12-04); the song keeps running underneath.
+  setQuiet(on) { if (on === !!this.quiet) return; this.quiet = on; if (this.wanted && !this.el.paused) this.fade(this.target()); }
+  target() { return this.quiet ? 0 : this.ducked ? MUSIC.duck : 1; }
   apply() { this.el.volume = this.muted ? 0 : Math.max(0, Math.min(1, this.level * this.sceneVol)); }
 
   fade(to, done) {

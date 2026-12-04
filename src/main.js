@@ -248,6 +248,7 @@ function frame(now) {
   // Missions (menu or flight) have their own playlist, starting with Sher Dil.
   const missions = mode === 'flight' && flight ? flight.mode === 'scramble' : settings.track === 'missions';
   music.setEra(missions ? 'missions' : mode === 'flight' && flight ? flight.data.era : settings.era);
+  music.setQuiet(mode === 'flight' && !!flight?.lesson); // no music in the tutorial
   if (mode === 'menu') {
     music.setScene('menu');
     demoT += dt;
