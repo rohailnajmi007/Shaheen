@@ -177,7 +177,8 @@ export class Flight {
       // Straight from Nur Khan to the chosen base (VIP_ROUTE_M); nothing in between.
       const destId = VIP_ROUTE_M[this.opts.dest] ? this.opts.dest : Object.keys(VIP_ROUTE_M)[0];
       const far = VIP_ROUTE_M[destId];
-      this.bases = [{ ...baseOf(home, era), x: 0, visible: true }, { ...baseOf(destId, era), x: far, visible: true }];
+      const destBase = baseOf(destId, era);
+      this.bases = [{ ...baseOf(home, era), x: 0, visible: true }, { ...destBase, x: far, visible: true, runwayM: Math.max(destBase.runwayM, VIP.runwayM) }];
       this.dest = this.bases[1];
       const mid = far * 0.5;
       this.themeStops = [

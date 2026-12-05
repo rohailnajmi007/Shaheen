@@ -5,7 +5,7 @@ Owner request 2026-12-04: a new mission, the second on the Missions page. An Air
 ## Flow
 - Start screen: MISSIONS -> VIP FLYING -> AIRCRAFT (the five VIP jets) -> DESTINATION (`dest: true` on the mission in `src/data/missions.js`). Briefing: route and distance, how to fly smooth, the target time.
 - Every VIP flight starts at Nur Khan (`homeBase: 'nurkhan'`) and goes straight to the chosen base, nothing in between: Kamra 8 km, Risalpur 11.5, Mushaf 16, Shahbaz 23, Masroor 29 (`VIP_ROUTE_M` in `src/data/world.js`; short flights, owner: "not too long"). Scenery blends from the Rawalpindi city to the destination's theme halfway.
-- Normal taxi, take-off and landing. The flight ends when you stop on the runway; the debrief shows route, VIP comfort, time against the target, landing, and the kind of roughness that cost most.
+- Normal taxi, take-off and landing. The destination's runway is stretched to at least 2,600 m on a VIP flight (`VIP.runwayM`; owner 2026-12-05: the big jets were very hard to stop on the 1,200-1,500 m runways); its buildings spread out along it. The flight ends when you stop on the runway; the debrief shows route, VIP comfort, time against the target, landing, and the kind of roughness that cost most.
 
 ## Comfort (`src/data/vip.js`, `src/sim/vip.js`)
 - Starts at 100 % and only goes down. Each step the roughness is added up; comfort drains at `drainPerS` (1.0 %/s) x roughness (capped at `maxRough` 4). Eased 2026-12-05 (owner: we could hardly fly without losing comfort). Kinds, each counted past a free limit, divided by a step:

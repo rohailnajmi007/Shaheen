@@ -32,6 +32,9 @@ export const VIP = {
     // The card shows a kind of roughness this long after it stops.
     showS: 1.5,
   },
+  // The destination's runway is at least this long on a VIP flight (m; owner 2026-12-05:
+  // the big jets were very hard to stop on the 1200-1500 m fighter runways).
+  runwayM: 2600,
   // Target time: groundS (start, taxi, take-off, landing roll) + the route at cruiseFrac
   // of the jet's top speed.
   par: { groundS: 95, cruiseFrac: 0.75 },
