@@ -633,8 +633,9 @@ export class Renderer {
         if (ox > v.W || ox + w < 0) continue;
         ctx.drawImage(o.canvas, ox, v.groundY - h, w, h);
       }
-      // Apron and runway.
       const g = v.groundY;
+      if (b.venue) { this.drawParadeGround(ctx, v, b); continue; }
+      // Apron and runway.
       ctx.fillStyle = `rgb(${92 * L[0] | 0},${94 * L[1] | 0},${98 * L[2] | 0})`;
       ctx.fillRect(x0 - 40 * S, g, x1 - x0 + 80 * S, 2.6 * S);
       ctx.fillStyle = `rgb(${52 * L[0] | 0},${54 * L[1] | 0},${58 * L[2] | 0})`;
@@ -654,6 +655,19 @@ export class Renderer {
       if (night) this.drawBaseLights(ctx, v, b, bg);
       else this.drawApproachPoles(ctx, v, b);
     }
+  }
+
+  // Sherdils venue: the parade square, pale concrete with white march lines, the full
+  // length of the venue (in place of a runway).
+  drawParadeGround(ctx, v, b) {
+    const L = this.timeData.light, S = v.S, g = v.groundY;
+    const x0 = v.sx(b.x - 60), x1 = v.sx(b.x + b.runwayM + 60);
+    ctx.fillStyle = `rgb(${196 * L[0] | 0},${192 * L[1] | 0},${180 * L[2] | 0})`;
+    ctx.fillRect(x0, g, x1 - x0, 3 * S);
+    ctx.fillStyle = `rgba(255,255,255,${0.55 * L[0]})`;
+    for (let m = -40; m < b.runwayM + 40; m += 20) ctx.fillRect(v.sx(b.x + m), g + 1.2 * S, 12 * S, 0.25 * S);
+    ctx.fillStyle = `rgb(${150 * L[0] | 0},${146 * L[1] | 0},${136 * L[2] | 0})`;
+    ctx.fillRect(x0, g + 3 * S, x1 - x0, 0.5 * S);
   }
 
   drawApproachPoles(ctx, v, b) {
@@ -697,7 +711,7 @@ export class Renderer {
   // to the holding point, a yellow hold line, flashing amber guard lights and a HOLD sign.
   drawTaxi(ctx, v, flight) {
     const b = flight.bases[0];
-    if (!b || !flight.taxi) return;
+    if (!b || !flight.taxi || b.venue) return;
     const S = v.S, g = v.groundY;
     const L = this.timeData.light, night = this.timeData.lights;
     const hold = flight.taxi.holdX;

@@ -10,7 +10,7 @@
 //   Rawalpindi (Nur Khan): faisal_mosque
 // Drawn in Godot px (the old 640x360 screen, base on y = 0, growing up), each kind once
 // into an offscreen canvas when the world is set up; frames only drawImage them.
-import { makeCanvas, rng } from './assets.js';
+import { makeCanvas, rng, images, hexToRgb } from './assets.js';
 
 export const LANDMARKS = {
   speed: 1.6,        // parallax: screen px (at 720p) per metre the camera moves
@@ -38,6 +38,23 @@ const LAYOUT = {
   banyan: [['banyan', -1000], ['banyan', -820], ['banyan', -560], ['banyan', -250], ['banyan', 0], ['banyan', 300], ['banyan', 700]],
   village: [['village', -700], ['village', -100], ['village', 820]],
   faisal_mosque: [['faisal_mosque', 40]], // in view at the start of a VIP flight
+  // The owner's Islamabad art (2026-12-05, IMAGE kinds below). Over the parade ground (the
+  // Sherdils display, show centre 600 m): the Pakistan Monument before it, the Faisal
+  // Mosque behind the centre, the Shuhada monument after. Behind Nur Khan: small and
+  // hazy, not too obvious (the mosque in view at the start).
+  isb: [['img_monument', 150], ['img_faisal', 800], ['img_shuhada', 1350]],
+  isb_far: [['img_faisal_far', 40], ['img_monument_far', 600], ['img_shuhada_far', 1150]],
+};
+
+// Image landmarks (the owner's art, tools/make_landmark_sprites.py): sprite, height in
+// Godot px (the band's 360-px screen), and how far they are blended into the haze.
+const IMAGE = {
+  img_monument: { sprite: 'lm_monument', h: 62, haze: 0.18 },
+  img_faisal: { sprite: 'lm_faisal', h: 78, haze: 0.22 },
+  img_shuhada: { sprite: 'lm_shuhada', h: 56, haze: 0.18 },
+  img_monument_far: { sprite: 'lm_monument', h: 30, haze: 0.5 },
+  img_faisal_far: { sprite: 'lm_faisal', h: 44, haze: 0.45 },
+  img_shuhada_far: { sprite: 'lm_shuhada', h: 28, haze: 0.5 },
 };
 
 // Drawing bounds per kind in Godot px: [left, right, height].
@@ -324,6 +341,29 @@ export function buildLandmarks(bases, time, res) {
   for (const b of bases) {
     for (const k of b.landmarks || []) {
       for (const [kind, off] of LAYOUT[k] || []) {
+        const im = IMAGE[kind];
+        if (im) {
+          const img = images[im.sprite];
+          if (!img) continue; // not loaded yet: the renderer rebuilds when it arrives
+          const w = im.h * img.width / img.height;
+          const ppu = 2 * res;
+          const c = makeCanvas(Math.ceil(w * ppu), Math.ceil(im.h * ppu));
+          const x = c.getContext('2d');
+          x.drawImage(img, 0, 0, c.width, c.height);
+          // Light of the time of day (multiply), then blended toward the haze.
+          const lc = time.light.map((v) => Math.round(Math.min(1, v) * 255));
+          x.globalCompositeOperation = 'multiply';
+          x.fillStyle = `rgb(${lc.join(',')})`; x.fillRect(0, 0, c.width, c.height);
+          x.globalCompositeOperation = 'destination-in';
+          x.drawImage(img, 0, 0, c.width, c.height);
+          x.globalCompositeOperation = 'source-atop';
+          const hz = hexToRgb(time.haze);
+          x.fillStyle = `rgba(${hz.join(',')},${im.haze + (time.lights ? 0.2 : 0)})`;
+          x.fillRect(0, 0, c.width, c.height);
+          out.push({ base: b, canvas: c, left: -w / 2, w, h: im.h, camX: b.x + off * LANDMARKS.offsetScale, flat: false });
+          i++;
+          continue;
+        }
         const [l, r, h] = BOUNDS[kind];
         const s = SCALE[kind] || 1;
         const ppu = 2 * res * s; // canvas px per Godot px

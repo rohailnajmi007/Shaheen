@@ -23,7 +23,8 @@ The shared route world: bases, scenery, landmarks, the refuelling stop, night mo
 - **Refuelling stop (owner 2026-11-20):** no T key. Stopping at a base that is not the destination brings the fuel truck on its own: it drives in from ahead, parks clear of the nose with a hose to the jet, fills the tanks, drives off (`REFUEL` in `src/data/world.js`). Rolling away early sends it off.
 
 ## PAF Base Nur Khan (owner 2026-12-04)
-- VIP flying's base (`nurkhan`, `vipOnly`): city theme (`pindi`, no trees), the owner's C-130 in three hangars (nothing parked in the open), his HOME OF AIR MOBILITY wall (`decor`) instead of a welcome board, Faisal Mosque landmark; VIP routes straight to each base (`VIP_ROUTE_M`). Details: `VIP.md`.
+- VIP flying's base (`nurkhan`, `vipOnly`): city theme (`pindi`, no trees), the owner's C-130 in three hangars (nothing parked in the open), his HOME OF AIR MOBILITY wall (`decor`) instead of a welcome board, the owner's Islamabad landmarks small and hazy behind (`isb_far`); VIP routes straight to each base (`VIP_ROUTE_M`). Details: `VIP.md`.
+- Sherdils display venue (`DISPLAY_VENUE`, not an airfield): the parade ground in Islamabad, theme `margalla`, stands, troops, the owner's landmarks. Details: `AEROBATICS.md`.
 
 ## Mushaf captured-aircraft display (owner 2026-11-21)
 - The two tail sections on the plinths (MiG-21 Bison, Su-30MKI) are now cut from the owner's opponent sprites (`TROPHY_ART` in `src/render/scenery.js`: fin outline in texture px + height; **fin only, no fuselage**, owner 2026-11-21). Both fins stand **side by side on one black stone base** (one display, `trophies: [{ kinds, x }]` in `src/data/world.js`, at 520 m), with only **OP. SWIFT RETORT** in gold on the base (owner 2026-11-21: no aircraft names), lit like the scene (warm floodlight at night). Was hand-drawn.

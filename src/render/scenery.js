@@ -809,8 +809,104 @@ function fuelFarm(time, R) {
   });
 }
 
+// --- Sherdils display venue: the parade ground in Islamabad (owner 2026-12-05) ---
+// Grandstand: a stepped concrete stand packed with people (coloured dots: clothes and
+// faces), a green and white canopy on posts, small flags along the roof.
+const STAND = {
+  crowd: ['#f1efe6', '#2f6b3a', '#d9d2bd', '#3b4a66', '#b8433a', '#e0b74a', '#7a5a8c', '#5d8fb8', '#1f1f22', '#c9a27a'],
+  skin: ['#c99a74', '#a8784f', '#8a5f3d', '#d6ab86'],
+};
+function grandstand(time, R, wM, hM, tiers, seed) {
+  return sprite(wM, hM + 3, R, (x, W, H, R) => {
+    const r = rng(seed);
+    const L = time.light, lit = time.lights;
+    const top = 3 * R, tierH = (H - top - 1.2 * R) / tiers;
+    // Back wall and the steps (each tier a little lighter, stepping down to the front).
+    x.fillStyle = shade('#8d8a80', L); x.fillRect(0, top, W, H - top);
+    for (let t = 0; t < tiers; t++) {
+      const y = top + t * tierH;
+      x.fillStyle = shade(t % 2 ? '#c8c3b4' : '#bdb7a6', L);
+      x.fillRect(0, y + tierH * 0.62, W, tierH * 0.38);
+      // People: a head and shoulders per seat, packed, a few gaps and a few standing.
+      for (let px = 0.4 * R; px < W - 0.4 * R; px += (0.62 + r() * 0.18) * R) {
+        if (r() < 0.06) continue;
+        const stand = r() < 0.08 ? 0.35 * R : 0;
+        const by = y + tierH * 0.66 - stand;
+        x.fillStyle = shade(STAND.crowd[Math.floor(r() * STAND.crowd.length)], lit ? [0.7, 0.65, 0.6] : L);
+        x.fillRect(px - 0.24 * R, by - tierH * 0.42, 0.48 * R, tierH * 0.42);
+        x.fillStyle = shade(STAND.skin[Math.floor(r() * STAND.skin.length)], lit ? [0.7, 0.65, 0.6] : L);
+        x.fillRect(px - 0.15 * R, by - tierH * 0.42 - 0.3 * R, 0.3 * R, 0.3 * R);
+        if (r() < 0.05) { x.fillStyle = shade('#1f6b35', L); x.fillRect(px + 0.1 * R, by - tierH * 0.9, 0.5 * R, 0.32 * R); } // a waved flag
+      }
+    }
+    // Front wall with a green and white band.
+    x.fillStyle = shade('#d8d3c4', L); x.fillRect(0, H - 1.2 * R, W, 1.2 * R);
+    x.fillStyle = shade('#1f6b35', L); x.fillRect(0, H - 1.2 * R, W, 0.4 * R);
+    // Canopy on slim posts.
+    x.fillStyle = shade('#e9e6dc', L);
+    for (let px = 1 * R; px < W; px += 12 * R) x.fillRect(px, top, 0.3 * R, H - top - 1.2 * R);
+    x.fillStyle = shade('#1f6b35', L); x.fillRect(-1, top - 1.1 * R, W + 2, 1.1 * R);
+    x.fillStyle = shade('#f1efe6', L);
+    for (let px = 0; px < W; px += 2 * R) x.fillRect(px, top - 0.3 * R, 1 * R, 0.3 * R);
+    // Pennants along the roof.
+    for (let px = 2 * R; px < W; px += 8 * R) {
+      x.fillStyle = shade('#d8d8d4', L); x.fillRect(px, 0, 0.15 * R, top - 1.1 * R);
+      x.fillStyle = shade((px / R) % 16 < 8 ? '#1f6b35' : '#f1efe6', L);
+      x.beginPath(); x.moveTo(px + 0.15 * R, 0); x.lineTo(px + 1.6 * R, 0.45 * R); x.lineTo(px + 0.15 * R, 0.9 * R); x.fill();
+    }
+    if (lit) { x.fillStyle = 'rgba(255,220,150,0.18)'; x.fillRect(0, top, W, H - top); }
+  });
+}
+// A tall flagpole with Pakistan's flag (green with the white band at the hoist).
+function flagpole(time, R, hM) {
+  return sprite(3.4, hM, R, (x, W, H, R) => {
+    const L = time.light;
+    x.fillStyle = shade('#d6d6d2', L); x.fillRect(0.1 * R, 0, 0.18 * R, H);
+    x.fillStyle = shade('#f1efe6', L); x.fillRect(0.28 * R, 0.3 * R, 0.8 * R, 2 * R);
+    x.fillStyle = shade('#1f6b35', L); x.fillRect(1.08 * R, 0.3 * R, 2.3 * R, 2 * R);
+    x.fillStyle = shade('#f1efe6', L);
+    x.beginPath(); x.arc(2.25 * R, 1.3 * R, 0.62 * R, 0, Math.PI * 2); x.fill();
+    x.fillStyle = shade('#1f6b35', L);
+    x.beginPath(); x.arc(2.45 * R, 1.18 * R, 0.55 * R, 0, Math.PI * 2); x.fill();
+  });
+}
+// The venue's static objects (same shape as buildBase's result). Back to front: stands,
+// flagpoles, the troops drawn up along the square (the owner's parade art, repeated,
+// every other block mirrored so it doesn't read as a copy), the review jeep at the centre.
+function buildVenue(base, time, R) {
+  const objs = [];
+  const add = (spr, x) => objs.push({ ...spr, x: base.x + x, layer: 0 });
+  base.stands.forEach(([sx, w], i) => add(grandstand(time, R, w, base.standM.hM, base.standM.tiers, 71 + i * 13), sx));
+  for (let fx = 0; fx <= base.runwayM; fx += base.flags.everyM) add(flagpole(time, R, base.flags.hM), fx);
+  const light = time.lights ? FLOODLIGHT.light : time.light;
+  const T = base.troops, timg = images.parade_troops;
+  if (timg) {
+    const hM = T.hM, wM = hM * timg.width / timg.height;
+    const plain = tinted(timg, light, 'parade_troops');
+    let flipped = null;
+    let k = 0;
+    for (let x = T.from; x + wM <= T.to; x += wM + T.gapM, k++) {
+      if (Math.abs(x + wM / 2 - base.jeep.x) < wM * 0.8) continue; // room for the jeep
+      if (k % 2) {
+        if (!flipped) {
+          flipped = makeCanvas(plain.width, plain.height);
+          const fx = flipped.getContext('2d'); fx.translate(flipped.width, 0); fx.scale(-1, 1); fx.drawImage(plain, 0, 0);
+        }
+        add({ canvas: flipped, wM, hM }, x);
+      } else add({ canvas: plain, wM, hM }, x);
+    }
+  }
+  const jimg = images.parade_jeep;
+  if (jimg) {
+    const hM = base.jeep.hM, wM = hM * jimg.width / jimg.height;
+    add({ canvas: tinted(jimg, light, 'parade_jeep'), wM, hM }, base.jeep.x - wM / 2);
+  }
+  return { objs, floods: [], boardSpots: [], signLamps: [], hangarX: base.x, towerX: base.x, towerH: 0 };
+}
+
 // All static objects for one base, positions in metres from its threshold.
 export function buildBase(base, time, R) {
+  if (base.venue) return buildVenue(base, time, R);
   const objs = [];
   const add = (spr, x, layer = 0) => objs.push({ ...spr, x: base.x + x, layer });
   // Centred on cx (Godot placement).

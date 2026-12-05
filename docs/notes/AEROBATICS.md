@@ -11,9 +11,9 @@ instruments only, no radar, no lock-on boxes.
 - You are **Sherdil 2, the low wing of a 4-ship diamond** (side view): the lead in front,
   you below and behind him, No. 3 above and behind (far side: drawn behind, a little
   darker), No. 4 in the slot behind the lead.
-- The flight starts **airborne on the run-in** over Risalpur, in formation (no taxi,
+- The flight starts **airborne on the run-in** over the parade ground in Islamabad (owner 2026-12-05; was Risalpur), in formation (no taxi,
   no take-off, no landing yet). Five figures, each flown over the show centre (the
-  middle of the Risalpur runway): **Arrival** (low flypast), **Diamond loop**,
+  middle of the parade square): **Arrival** (low flypast), **Diamond loop**,
   **Roller coaster** (pull / push waves), **Climb and push-over** (60 degrees up, then
   negative G over the top), **Bomb burst** (pull to the vertical, then BREAK: the team
   splits and you're free). About 2 minutes in all.
@@ -94,14 +94,19 @@ instruments only, no radar, no lock-on boxes.
   you have 30 deg/s and full power). No. 3 and No. 4 are exact points in his frame
   (`framePoint`) until the break, then fly their own fixed-rate arcs. Scoring, the on-screen
   command (`cue` getter, countdown beeps), fade and reposition.
-- `Flight`: mode `display` (one base, Risalpur; starts airborne; `finishDisplay` ends it
+- `Flight`: mode `display` (one "base", `DISPLAY_VENUE`, the parade ground; starts airborne; `finishDisplay` ends it
   with the result after the break), `Flight.disp`. Renderer: `team`, `drawSlotMark`,
   `updateDisplayCam`, team smoke in `emitContinuous`, black fade. Particle pool raised to
   3500 (four smoke trails).
 - Headless check: a Node script driving `Flight` with mode `display` and a bot.
 
 ## TODO (owner to decide)
-- Formation take-off and landing at Risalpur (the display now starts and ends airborne).
-- A crowd line / show-centre marker at Risalpur.
+- Formation take-off and landing (the display now starts and ends airborne; the venue has no runway).
 - More figures (an inverted pass needs a roll, which the side view can't show yet).
 - Other slots (fly No. 3 or No. 4), and the Mushshak as a cadet aerobatic display.
+
+## The venue: parade ground, Islamabad (owner 2026-12-05)
+- In place of Risalpur (owner: get rid of the old background). `DISPLAY_VENUE` in `src/data/world.js` (`venue: true`: no runway, hangars, taxiway or airfield lights; `buildVenue` in `src/render/scenery.js`, `drawParadeGround` in the renderer). 2400 m long; the show centre (`Display.showX`) is its middle, 1200 m.
+- Back to front: grandstands packed with people (`grandstand`: stepped tiers, coloured heads and shoulders, the odd waved flag, a green and white canopy, pennants; `stands` [start, width]), flagpoles with Pakistan's flag every 75 m, the troops drawn up under their flags along the whole square (the owner's parade art, `parade_troops`, repeated, every other block mirrored), and the review jeep with the officers taking the salute at the show centre (`parade_jeep`). The square: pale concrete with white march lines. All drawn larger than life (troops 13 m, stands 20 m) so they read from the display's wide camera.
+- Behind: theme `margalla` (green Margalla hills, green rises and trees, grass) and the owner's Islamabad landmarks (`landmarks: ['isb']` in `src/render/landmarks.js`): the Pakistan Monument before the centre, the Faisal Mosque behind it, the Shuhada monument after.
+- Art: `docs/reference/{pakistan_monument,faisal_mosque,shuhada,parade}_source.jpg`, cut by `tools/make_landmark_sprites.py` (crop off the caption and the plaza in front, white background flood-filled away from the edges, light parade ground under the troops cleared) into `public/sprites/lm_*.png`, `parade_*.png`. Image landmarks (`IMAGE` in landmarks.js): lit by the time of day and blended into the haze.

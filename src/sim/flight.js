@@ -1,7 +1,7 @@
 // One flight: world layout, mission rules, landing judge, weapons, instructor.
 import { Aircraft, KT, FT, G, MACH_KT } from './aircraft.js';
 import { aircraftById, SONIC } from '../data/aircraft.js';
-import { BASES, baseOf, ferryLayout, recoveryBases, REFUEL, TAXI, VIP_ROUTE_M } from '../data/world.js';
+import { BASES, baseOf, ferryLayout, recoveryBases, REFUEL, TAXI, VIP_ROUTE_M, DISPLAY_VENUE } from '../data/world.js';
 import { GROUND_UNITS, STRIKE, AIR_DEFENCE, EJECT, DOGFIGHT, ROCKETS, ROCKET_AIM } from '../data/combat.js';
 import { Combat } from './combat.js';
 import { Dogfight } from './dogfight.js';
@@ -152,11 +152,11 @@ export class Flight {
     const era = this.data.era; // 1965: the bases' 1965 names (baseOf)
     this.home = home;
     if (this.mode === 'display') {
-      // Over the home base (Risalpur, the Sherdils' home); no other base.
-      this.bases = [{ ...baseOf(home, era), x: 0, visible: true }];
+      // Over the parade ground in Islamabad (owner 2026-12-05; was Risalpur); no airfield.
+      this.bases = [{ ...DISPLAY_VENUE, x: 0, visible: true }];
       this.dest = this.bases[0];
       this.revealed = false;
-      this.themeStops = [{ x: -1e5, theme: BASES[home].theme }, { x: 1e5, theme: BASES[home].theme }];
+      this.themeStops = [{ x: -1e5, theme: DISPLAY_VENUE.theme }, { x: 1e5, theme: DISPLAY_VENUE.theme }];
       this.lastX = 1e9;
       return;
     } else if (this.mode === 'dogfight' || this.mode === 'scramble') {

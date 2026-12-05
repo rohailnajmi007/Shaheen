@@ -1,7 +1,7 @@
 // Image loading, tinting and small generated sprites.
 
 import { AIRCRAFT } from '../data/aircraft.js';
-import { BASES, ERA_BASES } from '../data/world.js';
+import { BASES, ERA_BASES, EXTRA_SPRITES } from '../data/world.js';
 import { OPPONENTS } from '../data/opponents.js';
 import { AAMS } from '../data/combat.js';
 import { SCRAMBLE } from '../data/scramble.js';
@@ -15,6 +15,7 @@ const SPRITES = [...new Set([
   ...OPPONENTS.map((o) => o.sprite),
   ...Object.values(AAMS).map((m) => m.sprite), // air-to-air missiles (were missing: invisible)
   SCRAMBLE.tanker.sprite, SCRAMBLE.tanker.boomSprite,
+  ...EXTRA_SPRITES,
 ].filter(Boolean))];
 
 export const images = {};

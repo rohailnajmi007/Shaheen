@@ -99,7 +99,7 @@ permission (owner decides later).
 - `docs/notes/COMBAT.md`: air-to-ground mission, bombs, targets, bomb sight
 - `docs/notes/SCRAMBLE.md`: Scramble mission (alert hut, walking pilot, ladder, IL-78
   tanker, boom / probe refuelling, assist)
-- `docs/notes/AEROBATICS.md`: Sherdils display mode (formation, figures, scoring, clear HUD)
+- `docs/notes/AEROBATICS.md`: Sherdils display mode (formation, figures, scoring, clear HUD, the parade-ground venue in Islamabad)
 - `docs/notes/VIP.md`: VIP flying mission (Nur Khan, comfort bar, target time, the five VIP jets)
 - `docs/notes/TECH.md`: stack, project structure, Godot to JS map, rendering,
   performance rules, testing recipes, git, sprite tools

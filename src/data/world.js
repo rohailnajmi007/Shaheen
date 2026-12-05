@@ -99,9 +99,32 @@ export const BASES = {
     // Owner 2026-12-05: his "HOME OF AIR MOBILITY" wall (the base crest over it) in place of
     // a welcome sign, in view between your nose and the holding point (tools/make_vip_sprites.py board).
     decor: [{ sprite: 'nurkhan_board_body', x: 76, hM: 9 }],
-    landmarks: ['faisal_mosque', 'skyline'],
+    // Owner 2026-12-05: Islamabad's landmarks in the background too, not too obvious
+    // (his art, small and hazy: landmarks.js *_far): the Faisal Mosque in view at the start.
+    landmarks: ['skyline', 'isb_far'],
   },
 };
+
+// Sherdils display venue (owner 2026-12-05, in place of Risalpur): the parade ground in
+// Islamabad. Not an airfield: no runway or hangars (venue: true). runwayM = the length of
+// the square; the show centre is its middle (Display.showX). Along the square, from the
+// back: grandstands full of people (stands: [start m, width m]), troops drawn up under
+// their flags (troops: start, end, gap m, height m), the review jeep at the centre
+// (jeep), flagpoles. Behind it the green Margalla hills and the owner's Pakistan
+// Monument, Faisal Mosque and Shuhada monument (landmarks: 'isb').
+export const DISPLAY_VENUE = {
+  id: 'parade', name: 'Parade Ground', city: 'Islamabad', short: 'PARADE GROUND', venue: true,
+  // Drawn larger than life (like the jets) so they read from the display's wide camera.
+  runwayM: 2400, hangars: 0, towerM: 0, theme: 'margalla', boards: [],
+  stands: [[380, 130], [530, 130], [680, 130], [830, 130], [980, 130], [1270, 130], [1420, 130], [1570, 130], [1720, 130], [1870, 130]],
+  standM: { hM: 20, tiers: 9 },
+  troops: { from: 120, to: 2300, gapM: 5, hM: 13 },
+  jeep: { x: 1200, hM: 11 },
+  flags: { everyM: 75, hM: 26 },
+  landmarks: ['isb'],
+};
+// Sprites drawn from data outside BASES (preloaded by src/render/assets.js).
+export const EXTRA_SPRITES = ['lm_monument', 'lm_faisal', 'lm_shuhada', 'parade_troops', 'parade_jeep'];
 
 // Home base per aircraft (owner, 2026-11-19): the Mushshak flies from Risalpur, the
 // F-16s and Mirage from Mushaf (Sargodha), the JF-17 from Masroor (Karachi). The ferry
@@ -265,6 +288,15 @@ export const THEMES = {
     trees: '#4a5a36',
     ground: '#9c9478', groundDark: '#857d64',
     sea: false, city: true, urban: true,
+  },
+  // Islamabad (the Sherdils display, owner 2026-12-05): the green Margalla hills behind,
+  // green rises and trees, a grass ground.
+  margalla: {
+    mountains: '#4d7448', mountainsHi: 0.34, snow: false,
+    hills: '#5e8a4a', hillsHi: 0.12,
+    trees: '#2e5527',
+    ground: '#6c9a4c', groundDark: '#5a8640',
+    sea: false, city: false,
   },
   // Jacobabad (Shahbaz, owner 2026-11-21): flat Sindh desert, low dunes, palm groves.
   sindh: {

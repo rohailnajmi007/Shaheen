@@ -1,5 +1,5 @@
 // Aerobatics: Sherdils display (owner 2026-12-04). You fly No. 2 (low wing) in a 4-ship
-// diamond of K-8s over Risalpur. The lead flies each figure on its own autopilot (same
+// diamond of K-8s over the parade ground in Islamabad (DISPLAY_VENUE in src/data/world.js). The lead flies each figure on its own autopilot (same
 // flight model as you); you hold your slot and switch your smoke with his. Between
 // figures the screen fades and the team is put back on the run-in for the next one.
 // No DOM here (src/sim/display.js uses it headless too).
@@ -57,7 +57,7 @@ export const DISPLAY = {
 };
 
 // The figures, in order. Every figure starts startM from the show centre (the middle of
-// the Risalpur runway) at altM / kt, level, smoke off. Segments run one after another:
+// the parade ground, DISPLAY_VENUE) at altM / kt, level, smoke off. Segments run one after another:
 //   level: hold altM (null: the height when it starts) and kt until x >= untilX (from
 //          the show centre) or for t seconds
 //   pull:  rotate at rate deg/s (negative = push) until turned `turn` deg
