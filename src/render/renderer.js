@@ -1331,7 +1331,12 @@ export class Renderer {
         const e = k * k * (3 - 2 * k); // ease in and out
         // slide (C-130): the wheels go straight up into the fuselage instead of swinging.
         if (p.slide) ctx.translate(0, -p.slide * e);
-        else { ctx.translate(p.hinge[0], p.hinge[1]); ctx.rotate(p.deg * e * Math.PI / 180); ctx.translate(-p.hinge[0], -p.hinge[1]); }
+        else {
+          // lift: texture px the leg also rises as it folds, so it ends inside the body
+          // (owner 2026-12-10: the J-35's legs stopped below the belly, then vanished).
+          if (p.lift) ctx.translate(0, -p.lift * e);
+          ctx.translate(p.hinge[0], p.hinge[1]); ctx.rotate(p.deg * e * Math.PI / 180); ctx.translate(-p.hinge[0], -p.hinge[1]);
+        }
       } else {
         const k = Math.max(0, Math.min(1, (up - G.doorsFrom) / (1 - G.doorsFrom)));
         if (k >= 1) { ctx.restore(); continue; }

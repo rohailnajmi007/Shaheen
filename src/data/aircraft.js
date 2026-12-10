@@ -478,9 +478,11 @@ export const AIRCRAFT = [
     hitRadiusM: 5.5,
     sprite: 'j35_body', elevatorSprite: 'j35_elevator', elevatorHinge: [69.5, 90.1], elevatorMaxDeg: 14,
     gearTravel: 36,
+    // Folds measured so each leg ends inside the body (owner 2026-12-10: the legs stopped
+    // below the belly, then vanished): both swing forward and rise by lift px.
     gearParts: [
-      { sprite: 'j35_gear_main', kind: 'leg', hinge: [200.8, 118.5], deg: -90 },
-      { sprite: 'j35_gear_nose', kind: 'leg', hinge: [346.3, 118.5], deg: 95 },
+      { sprite: 'j35_gear_main', kind: 'leg', hinge: [200.8, 118.5], deg: -95, lift: 10 },
+      { sprite: 'j35_gear_nose', kind: 'leg', hinge: [346.3, 118.5], deg: -95, lift: 4 },
     ],
     pivot: [202, 155], nozzle: [35, 92], flameLength: 320, flameWidth: 30,
     strikeCapable: false,
@@ -508,9 +510,9 @@ export const AIRCRAFT = [
     hitRadiusM: 6,
     sprite: 'kaan_body', elevatorSprite: 'kaan_elevator', elevatorHinge: [88.1, 104.8], elevatorMaxDeg: 14,
     gearTravel: 43,
-    gearParts: [
-      { sprite: 'kaan_gear_main', kind: 'leg', hinge: [239.0, 139.2], deg: -90 },
-      { sprite: 'kaan_gear_nose', kind: 'leg', hinge: [434.5, 137.5], deg: 95 },
+    gearParts: [ // folds measured to end inside the body (see the J-35)
+      { sprite: 'kaan_gear_main', kind: 'leg', hinge: [239.0, 139.2], deg: -95, lift: 12 },
+      { sprite: 'kaan_gear_nose', kind: 'leg', hinge: [434.5, 137.5], deg: -95, lift: 12 },
     ],
     pivot: [239, 182], nozzle: [39, 107], flameLength: 340, flameWidth: 32,
     strikeCapable: false,
