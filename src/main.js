@@ -296,7 +296,7 @@ function frame(now) {
       // Tutorial progress: the lessons done (ticked on the lesson page).
       if (r.tutorial?.complete && !(settings.tutDone || []).includes(r.tutorial.id)) { settings.tutDone = [...(settings.tutDone || []), r.tutorial.id]; saveSettings(settings); }
       // All lessons done, the first time: the wings screen.
-      if (r.tutorial?.complete && !settings.wings && TUTORIAL.lessons.every((l) => settings.tutDone.includes(l.id))) { settings.wings = true; saveSettings(settings); r.tutorial.wings = true; }
+      if (r.tutorial?.complete && !settings.wings && TUTORIAL.lessons.filter((l) => !l.heli).every((l) => settings.tutDone.includes(l.id))) { settings.wings = true; saveSettings(settings); r.tutorial.wings = true; }
       r.unlocked = newlyUnlocked(before, settings); // shown on the debrief
       const nb = setBest(flightOpts, r.score);
       result.show(r, flightOpts, nb && r.score > 0, getBest(flightOpts));

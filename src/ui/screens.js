@@ -57,7 +57,7 @@ const STEPS = [
 const TRACKS = [
   { id: 'tutorial', label: 'Tutorial', note: 'New? Learn the controls here.' }, // owner 2026-12-04: first
   { id: 'missions', label: 'Missions', note: '' }, // owner 2026-12-04: in the centre
-  { id: 'free', label: 'Free flight', note: 'Any jet, any era.' },
+  { id: 'free', label: 'Free flight', note: 'Any aircraft, any era.' },
 ];
 // Simple line icons (stroke = currentColor).
 // Map pin before the home base on the aircraft cards (owner 2026-11-21).
@@ -75,6 +75,8 @@ const ICON = {
 };
 // Eras (owner 2026-11-22: redone): a Sabre (round nose intake) and a modern jet in afterburner.
 ICON['1965'] = '<svg viewBox="0 0 96 64"><path d="M3 26 h11 M1 34 h10 M5 42 h11" opacity="0.5"/><path d="M86 30 L86 38 L72 40.5 L34 40 L20 38.5 L18 33 L22 31.5 L13 13 L20 13 L38 29 L58 28.5 Q65 20 74 27.5 Z" fill="currentColor" stroke="none"/><path d="M60 28.6 Q65 22.5 72 27.4 Z" fill="#000" stroke="none" opacity="0.4"/><path d="M58 37 L42 51 L49 51 L66 38 Z M28 34 L13 34.5 L14 37 L28 36.5 Z" fill="currentColor" stroke="none"/><ellipse cx="86" cy="34" rx="1.6" ry="3.2" fill="#000" stroke="none" opacity="0.7"/></svg>';
+// Helicopters (owner 2026-12-10): a helicopter side on, the rotor a line over it.
+ICON.heli = '<svg viewBox="0 0 96 64"><path d="M14 17 h68" stroke-width="3"/><path d="M48 17 v7"/><path d="M8 28 l4 -6 M8 22 l4 6" opacity="0.7"/><path d="M10 25 L38 28 Q44 23 56 23 Q70 23 76 31 Q80 37 76 42 L44 42 Q36 42 34 36 L11 28 Z" fill="currentColor" stroke="none"/><path d="M62 26 Q71 26 74 33 L62 33 Z" fill="#000" stroke="none" opacity="0.4"/><path d="M40 48 h36 M46 42 v6 M70 42 v6"/></svg>';
 ICON.modern = '<svg viewBox="0 0 96 64"><path d="M18 31.5 L2 34.5 L18 37.5 Z" fill="currentColor" stroke="none" opacity="0.5"/><path d="M93 34 L78 31 Q71 23.5 62 28 L40 29 L32 28.5 L20 10 L15 10 L18 30 L18 38 L40 39 L50 42.5 L66 42.5 L70 38.5 L80 37 Z" fill="currentColor" stroke="none"/><path d="M63 28 Q71 24 77.5 30.8 Z" fill="#000" stroke="none" opacity="0.4"/><path d="M58 38 L38 48 L31 48 L42 38 Z M30 35 L14 34 L14 37 L30 37.5 Z" fill="currentColor" stroke="none"/></svg>';
 // Free flight: a jet over a long dashed line. Missions: a siren with alert rays.
 ICON.free = '<svg viewBox="0 0 96 64"><path d="M6 50 h84" stroke-dasharray="6 5"/><path d="M30 30 l22 0 l9 -8 l4 0 l-5 9 l9 1 l0 3 l-9 1 l5 9 l-4 0 l-9 -8 l-22 0 z" fill="currentColor" stroke="none"/></svg>';
@@ -95,7 +97,9 @@ const TIME_ICON = {
 const ERAS = [
   { id: '1965', label: '1965/71 War', note: 'Classic jets. Primitive weapons.' }, // owner 2026-11-22
   { id: 'modern', label: 'Modern day', note: 'The latest and greatest of the Pakistan Air Force.' },
+  { id: 'heli', label: 'Helicopters', note: 'Rotary wing. Hover, and land anywhere.' }, // owner 2026-12-10: the third button
 ];
+const ERA_IDS = ['1965', 'heli'];
 const eraOf = (a) => a.era || 'modern';
 const MODES = [
   { id: 'ferry', label: 'Ferry', note: 'Fly to another PAF base and land.' },
@@ -123,6 +127,7 @@ const modeOk = (m, a) => (a.modes || ['ferry']).includes(m);
 // missiles; the gun goes on both; ferry lists everything the jet can carry.
 function armament(a, mode = 'ferry') {
   if (a.era === 'vip') return '<span>VIP transport · unarmed</span>';
+  if (a.heli) return `<span>${a.kit}</span>`; // what it carries (weapons come with the attack missions)
   const out = [];
   if (mode !== 'dogfight' && a.strikeCapable && a.weaponLabel) out.push(`${a.bombCount} ${a.weaponLabel.toLowerCase()}s`);
   if (mode !== 'strike' && a.aam) out.push(`${a.aam.count} ${AAMS[a.aam.type].short} missiles`);
@@ -289,7 +294,7 @@ export class Menu {
   back() { if (this.step > 0) this.go(this.step - 1); }
 
   // Aircraft of the chosen era that can fly the chosen mission.
-  era() { return this.s.era === '1965' ? '1965' : 'modern'; }
+  era() { return ERA_IDS.includes(this.s.era) ? this.s.era : 'modern'; }
   fleet() {
     if (this.track() === 'missions') return AIRCRAFT.filter((a) => this.mission().aircraft.includes(a.id));
     // Tutorial: the lessons fly their own jet; the saved choice is left alone.

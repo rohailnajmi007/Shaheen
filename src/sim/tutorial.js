@@ -59,6 +59,10 @@ export class Tutorial {
       case 'aamLocked': return !!f.df?.locked || this.aamFired();
       case 'aamFired': return this.aamFired();
       case 'kill': return (f.df?.kills || 0) >= 1;
+      case 'rotor': return a.rpm >= 0.97;
+      case 'hover': this.holdT = !a.onGround && Math.abs(a.vsFpm) < s.maxFpm && a.speedKt < s.kt ? this.holdT + dt : 0; return this.holdT >= s.holdS;
+      case 'fastAbove': return a.speedKt >= s.kt;
+      case 'facing': return a.facing === s.dir;
       default: return true;
     }
   }

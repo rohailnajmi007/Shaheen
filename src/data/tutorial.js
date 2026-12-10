@@ -7,7 +7,9 @@
 //   engine, cleared (rolled over the holding point), airborne, gearUp, gearDown,
 //   altAbove / altBelow (ft), level (|VS| under maxFpm for holdS), throttleBack (max), slowBelow (kt), landed (on the runway, rolling), stopped,
 //   wait (s: just read it), locked (missile locked / guided bomb on a target), fired (a store gone),
-//   targets (all objectives destroyed), flares, aamLocked, aamFired, kill (bandit down).
+//   targets (all objectives destroyed), flares, aamLocked, aamFired, kill (bandit down),
+//   helicopters: rotor (up to speed), hover (|VS| under maxFpm and slower than kt, for holdS),
+//   fastAbove (kt), facing (dir: 1 right, -1 left).
 // Lesson start: air = { aheadM | beforeM, altFt, kt } starts in the air (no take-off);
 // strike / dogfight: easier settings for the lesson.
 
@@ -73,6 +75,24 @@ export const TUTORIAL = {
         { check: 'aamLocked', do: 'LOCK ON', how: 'NOSE AT HIM · WAIT FOR THE BEEP' },
         { check: 'aamFired', do: 'FIRE!', how: 'PRESS SPACE' },
         { check: 'kill', do: 'SHOOT HIM DOWN', how: 'SPACE AGAIN · OR HOLD V FOR THE GUN' },
+      ],
+    },
+    // Helicopter lesson (owner 2026-12-10: the Alouette III, the first training helicopter).
+    // heli: not one of the four lessons for the wings.
+    {
+      id: 'heli', name: 'Helicopter', note: 'Lift off, hover, fly, turn round, land.', heli: true,
+      aircraft: 'alouette3', mode: 'ferry',
+      intro: { t: 'HELICOPTER TRAINING', s: 'THE ALOUETTE III, THE PAF\'S TRAINING HELICOPTER', introS: 4 },
+      brief: ['Alouette III, on the ground at Risalpur.', 'Lift off, hover, fly, turn round and land.'],
+      steps: [
+        { check: 'engine', do: 'START THE ENGINE', how: 'PRESS E' },
+        { check: 'rotor', do: 'WAIT FOR THE ROTOR', how: 'IT SPINS UP BY ITSELF' },
+        { check: 'airborne', do: 'LIFT OFF', how: 'HOLD ↑' },
+        { check: 'altAbove', ft: 150, do: 'CLIMB TO 150 FT', how: 'KEEP HOLDING ↑' },
+        { check: 'hover', maxFpm: 250, kt: 12, holdS: 3, do: 'HOVER', how: 'TAP ↑ ON AND OFF · KEEP V/S NEAR 0' },
+        { check: 'fastAbove', kt: 50, do: 'FLY RIGHT', how: 'HOLD → · KEEP TAPPING ↑' },
+        { check: 'facing', dir: -1, do: 'TURN ROUND', how: 'HOLD ← · IT SLOWS, THEN TURNS' },
+        { check: 'landed', do: 'LAND', how: 'SLOW DOWN · SINK · TAP ↑ JUST ABOVE THE GROUND' },
       ],
     },
   ],
