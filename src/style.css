@@ -466,7 +466,21 @@ body.era1965 .w { border-radius: 2px; }
 .mcard .acwpn { font-size: 12px; color: #e0b84a; display: grid; gap: 2px; }
 /* Home base at the foot of each aircraft card (owner 2026-11-21): pin + base name. */
 .mcard.accard { display: flex; flex-direction: column; align-items: center; }
-.mcard.accard[hidden] { display: none; } /* the other era's aircraft (owner 2026-11-22) */
+.mcard.accard[hidden] { display: none; }
+/* Locked bonus jets (owner 2026-12-10: J-35, KAAN): a gold BONUS tag on the card; while
+   locked, greyed with a lock and what unlocks it (the note replaces the role lines). */
+.mcard.accard.bonus { position: relative; border-color: #8a7536; }
+.acbonus { position: absolute; top: 6px; right: 6px; padding: 2px 7px; font-size: 11px; letter-spacing: 0.18em; color: #1a160a; background: linear-gradient(#f4d27a, #c99b32); border-radius: 2px; box-shadow: 0 0 10px rgba(242,200,90,0.35); }
+.aclock { display: none; align-items: center; gap: 5px; font-size: 11px; letter-spacing: 0.08em; color: #f2c85a; text-transform: uppercase; text-align: center; }
+.aclock svg { width: 12px; height: 12px; flex: none; }
+.mcard.accard.locked { opacity: 1; filter: none; }
+.mcard.accard.locked .acimg { filter: grayscale(1) brightness(0.55); }
+.mcard.accard.locked .acrole, .mcard.accard.locked .acwpn, .mcard.accard.locked .achome { display: none; }
+.mcard.accard.locked .aclock { display: flex; order: 9; }
+/* Debrief: aircraft just unlocked. */
+.unlockbar { margin: 10px 22px 0; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid #c99b32; background: rgba(242,200,90,0.1); color: #f2c85a; font-size: 12px; letter-spacing: 0.2em; }
+.unlockbar b { font-size: 20px; letter-spacing: 0.12em; color: #fff2c8; }
+.unlockbar small { font-size: 10px; letter-spacing: 0.2em; opacity: 0.8; } /* the other era's aircraft (owner 2026-11-22) */
 .mcard .achome { margin-top: auto; padding-top: 10px; display: inline-flex; align-items: center; gap: 5px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); opacity: 0.75; }
 .mcard .achome svg { width: 13px; height: 13px; color: #e0b84a; flex: none; }
 .sheet.full .mfoot { justify-content: space-between; padding: 14px 28px; border-top: 1px solid var(--rule); background: #12150e; }

@@ -160,6 +160,10 @@ export const AAMS = {
   pl15: { name: 'PL-15', short: 'PL-15', fox: 'FOX THREE', sprite: 'pl15_body', launch: 'drop',
     rangeM: [250, 4000], coneDeg: 30, lockS: 1.5, dropS: 0.5, speedMs: 850, accel: 340, burnS: 4, dragMs2: 55,
     turnDegS: 30, fuseM: 12, dmg: 125, flareChance: 0.15, lifeS: 12, smoke: 1 },
+  // KAAN (owner 2026-12-10): Turkey's own long-range missile, flown like the AMRAAM.
+  gokdogan: { name: 'GOKDOGAN', short: 'GOKDOGAN', fox: 'FOX THREE', sprite: 'aim120_body', launch: 'drop',
+    rangeM: [250, 4000], coneDeg: 30, lockS: 1.4, dropS: 0.6, ejectMs: 7, speedMs: 830, accel: 335, burnS: 3.8, dragMs2: 55,
+    turnDegS: 32, fuseM: 12, dmg: 120, flareChance: 0.15, lifeS: 11.5, smoke: 1 },
 };
 
 // Bandits' missiles (owner 2026-11-21: Su-30 and Rafale shoot back; flares X to beat

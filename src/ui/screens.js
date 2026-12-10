@@ -16,6 +16,14 @@ export function loadSettings() {
     return { name: '', era: 'modern', aircraft: 'mushshak', mode: 'ferry', dest: 'masroor', opponent: 'mig21', time: 'day', quality: 'high', vol: { master: 0.8, engine: 0.7, effects: 0.8 }, ...JSON.parse(localStorage.getItem('shaheen.settings') || '{}') };
   } catch { return { name: '', aircraft: 'mushshak', mode: 'ferry', dest: 'masroor', opponent: 'mig21', time: 'day', quality: 'high', vol: { master: 0.8, engine: 0.7, effects: 0.8 } }; }
 }
+// Locked aircraft (owner 2026-12-10: the J-35 and KAAN): unlocked once any of
+// aircraft.unlock.by is done: 'tutorial' = every lesson done (the wings), 'scramble' = a
+// Scramble mission landed (settings.scrambleDone).
+const DONE = { tutorial: (s) => !!s.wings, scramble: (s) => !!s.scrambleDone };
+export const isUnlocked = (a, s) => !a.unlock || a.unlock.by.some((k) => DONE[k]?.(s));
+// Names of the aircraft locked under settings `before` and unlocked under `after`.
+export const newlyUnlocked = (before, after) => AIRCRAFT.filter((a) => a.unlock && !isUnlocked(a, before) && isUnlocked(a, after)).map((a) => a.name);
+
 export function saveSettings(s) { localStorage.setItem('shaheen.settings', JSON.stringify(s)); }
 const bestKey = (s) => `${s.aircraft}|${s.mode}|${s.mode === 'ferry' || s.mode === 'vip' ? s.dest : s.mode === 'dogfight' ? s.opponent : s.mode}`;
 export function getBest(s) { try { return JSON.parse(localStorage.getItem('shaheen.best') || '{}')[bestKey(s)] || 0; } catch { return 0; } }
@@ -53,6 +61,7 @@ const TRACKS = [
 ];
 // Simple line icons (stroke = currentColor).
 // Map pin before the home base on the aircraft cards (owner 2026-11-21).
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-9A1.5 1.5 0 0 1 5.5 10zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z" fill="currentColor"/></svg>';
 const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.6A2.6 2.6 0 1 1 12 6.4a2.6 2.6 0 0 1 0 5.2z" fill="currentColor"/></svg>';
 const ICON = {
   // A jet on a dashed route from one base to another.
@@ -170,7 +179,8 @@ export class Menu {
           </section>
           <section class="page" data-step="aircraft">
             <div class="mcards acs">${AIRCRAFT.map((a) => `
-              <button class="mcard accard" data-id="${a.id}">
+              <button class="mcard accard${a.unlock ? ' bonus' : ''}" data-id="${a.id}">
+                ${a.unlock ? `<span class="acbonus">BONUS</span><small class="aclock">${LOCK}${esc(a.unlock.note)}</small>` : ''}
                 <div class="acimg"><img src="${base}sprites/${a.sprite}.png" alt="" />${[a.elevatorSprite, a.canardSprite].filter(Boolean).map((l) => `<img src="${base}sprites/${l}.png" alt="" />`).join('')}</div>
                 <b>${a.name}</b>
                 <span class="acrole">${a.role}</span>
@@ -283,7 +293,7 @@ export class Menu {
   fleet() {
     if (this.track() === 'missions') return AIRCRAFT.filter((a) => this.mission().aircraft.includes(a.id));
     // Tutorial: the lessons fly their own jet; the saved choice is left alone.
-    return AIRCRAFT.filter((a) => eraOf(a) === this.era() && modeOk(this.s.mode, a));
+    return AIRCRAFT.filter((a) => eraOf(a) === this.era() && modeOk(this.s.mode, a) && isUnlocked(a, this.s));
   }
   // Missions some aircraft of the chosen era can fly (Sherdils: modern day only).
   modes() { return MODES.filter((m) => AIRCRAFT.some((a) => eraOf(a) === this.era() && modeOk(m.id, a))); }
@@ -386,7 +396,9 @@ export class Menu {
       // Every jet is listed; the ones that don't fly this mission are greyed out.
       const acd = AIRCRAFT.find((x) => x.id === b.dataset.id);
       b.hidden = mis ? !misEras.has(eraOf(acd)) : eraOf(acd) !== this.era(); // only the chosen era's aircraft
-      b.disabled = mis ? !mis.includes(acd.id) : !modeOk(s.mode, acd);
+      const locked = !isUnlocked(acd, s);
+      b.classList.toggle('locked', locked);
+      b.disabled = locked || (mis ? !mis.includes(acd.id) : !modeOk(s.mode, acd));
       const wl = armament(acd, mis ? 'dogfight' : s.mode);
       if (b._wpn !== wl) { b._wpn = wl; b.querySelector('.acwpn').innerHTML = wl; }
       b.classList.toggle('sel', b.dataset.id === s.aircraft);
@@ -668,13 +680,14 @@ export class Result {
       row('ROUTE', `${r.from} > ${r.dest}`.toUpperCase()),
       recovery,
     ].join('');
-    if (tut?.wings) { this.showWings(opts); return; }
+    if (tut?.wings) { this.showWings(opts, r.unlocked); return; }
     this.root.innerHTML = `
       <div class="modal debrief ${tone}">
         <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${tut ? 'TUTORIAL' : show ? 'DISPLAY REPORT' : vip ? 'VIP FLIGHT REPORT' : strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
         <div class="dmeta">${esc(`${pilot} · ${a.name} · ${tut ? 'TUTORIAL' : show ? 'SHERDILS' : vip ? 'VIP FLIGHT' : scr ? 'SCRAMBLE' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
         <div class="stamp"><div class="shead">${head}</div><div class="ssub">${esc(sub)}</div></div>
         <div class="drows">${rows}</div>
+        ${r.unlocked?.length ? `<div class="unlockbar">NEW AIRCRAFT UNLOCKED<b>${esc(r.unlocked.join(' · '))}</b><small>FREE FLIGHT · AIR TO AIR</small></div>` : ''}
         ${r.reasons.length ? `<ul class="reasons">${r.reasons.slice(0, 2).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
         <div class="dfoot">
           ${tut ? '<div></div>' : `<div class="rscore">SCORE <b>${r.score}</b> ${newBest ? '<span class="nb">NEW BEST</span>' : best ? `<small>BEST ${best}</small>` : ''}</div>`}
@@ -690,7 +703,7 @@ export class Result {
   }
 
   // All tutorial lessons done (owner 2026-12-04): the wings, and you're ready for combat.
-  showWings(opts) {
+  showWings(opts, unlocked) {
     const W = TUTORIAL.wings, base = import.meta.env.BASE_URL;
     const name = (opts.name || 'Shaheen').toUpperCase();
     this.root.innerHTML = `
@@ -699,6 +712,7 @@ export class Result {
         <div class="wingshead">${esc(W.head)}</div>
         <div class="nameplate wingsplate"><img class="wings" src="${base}sprites/paf_pilot_wings_${W.badge}.png" alt="" /><div class="tagname">${esc(name)}</div></div>
         ${W.lines.map((l) => `<p class="wingsline">${esc(l)}</p>`).join('')}
+        ${unlocked?.length ? `<div class="unlockbar">NEW AIRCRAFT UNLOCKED<b>${esc(unlocked.join(' · '))}</b><small>FREE FLIGHT · AIR TO AIR</small></div>` : ''}
         <div class="dfoot">
           <div></div>
           <div class="mbtns">

@@ -161,3 +161,5 @@ Original reference layout (TU-95), kept for the intent; positions superseded by 
   combat." (`TUTORIAL.wings`, `settings.wings`).
 - Debrief: LESSON COMPLETE / TRY AGAIN, steps done; the main button is Next lesson. Done
   lessons (`settings.tutDone`) show DONE on the lesson page.
+
+- Locked aircraft (2026-12-10): cards of jets with `unlock` get a gold BONUS tag; locked ones are greyed, can't be picked, and show a lock with how to unlock them. Progress flags in settings: `wings` (tutorial done), `scrambleDone`. The debrief shows NEW AIRCRAFT UNLOCKED when a flight unlocks one. Details: AIRCRAFT.md.

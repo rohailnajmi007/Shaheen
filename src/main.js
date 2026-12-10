@@ -5,7 +5,7 @@ import { Flight } from './sim/flight.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { Hud } from './ui/hud.js';
-import { Menu, Pause, Result, Briefing, loadSettings, saveSettings, getBest, setBest } from './ui/screens.js';
+import { Menu, Pause, Result, Briefing, loadSettings, saveSettings, getBest, setBest, newlyUnlocked } from './ui/screens.js';
 import { AIRCRAFT, aircraftById } from './data/aircraft.js';
 import { BASES, baseOf } from './data/world.js';
 import { EJECT } from './data/combat.js';
@@ -290,10 +290,14 @@ function frame(now) {
     if (endTimer <= 0 && e && !e.landed && e.t < EJECT.resultWaitS) endTimer = 0.1;
     if (endTimer <= 0) {
       const r = flight.result;
+      const before = { ...settings };
+      // Scramble landed (owner 2026-12-10): unlocks the J-35 and the KAAN.
+      if (r.mode === 'scramble' && r.grade !== 'CRASH' && !settings.scrambleDone) { settings.scrambleDone = true; saveSettings(settings); }
       // Tutorial progress: the lessons done (ticked on the lesson page).
       if (r.tutorial?.complete && !(settings.tutDone || []).includes(r.tutorial.id)) { settings.tutDone = [...(settings.tutDone || []), r.tutorial.id]; saveSettings(settings); }
       // All lessons done, the first time: the wings screen.
       if (r.tutorial?.complete && !settings.wings && TUTORIAL.lessons.every((l) => settings.tutDone.includes(l.id))) { settings.wings = true; saveSettings(settings); r.tutorial.wings = true; }
+      r.unlocked = newlyUnlocked(before, settings); // shown on the debrief
       const nb = setBest(flightOpts, r.score);
       result.show(r, flightOpts, nb && r.score > 0, getBest(flightOpts));
     }

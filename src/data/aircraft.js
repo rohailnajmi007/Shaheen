@@ -445,6 +445,76 @@ export const AIRCRAFT = [
     ],
   },
 
+  // ---------------- Fifth generation (owner 2026-12-10) ----------------
+  // The J-35 and the KAAN, rumoured to be joining the PAF: air to air only, the best
+  // performers in the game (faster, quicker to accelerate, tighter turning than every other
+  // jet). Measured headless at 5000 m, 2026-12-10: top speed / 150-450 kt / degrees turned in
+  // a 3 s pull from 400 kt: F-16D 488 kt 10.8 s 71, J-10C 767 9.6 75, JF-17 809 11.9 85,
+  // J-35 887 8.1 98, KAAN 1042 7.6 116. Locked at first (unlock: any of these done; src/ui/screens.js
+  // isUnlocked): the KAAN by finishing the tutorial or a Scramble, the J-35 by a Scramble.
+  // Their cards carry a BONUS tag. Owner's art, tools/make_5thgen_sprites.py (gear legs
+  // fold up, moving tailplane); missiles from internal bays. Ranks, homes: my picks.
+  {
+    ...COMMON,
+    id: 'j35',
+    modes: ['dogfight'],
+    unlock: { by: ['scramble'], note: 'Complete a Scramble mission to unlock' },
+    name: 'J-35',
+    role: 'Stealth fighter',
+    rank: 'WG CDR', rankCall: 'Wing Commander', rankFull: 'Wing Commander', rankBadge: 'red', homeBase: 'kamra',
+    stats: { speed: 1, agility: 1, difficulty: 0.6 },
+    // T/W 1.25 (F-16D 1.19), lower drag, the quickest pitch rate.
+    massKg: 13000, maxThrustN: 90000, afterburnerN: 70000,
+    fuelKg: 1400, burnFullKgS: 3.2, dragCoef: 1.25,
+    stallKt: 115, rotateKt: 138, maxSpeedKt: 1000, cockpitStyle: 'colorGlass',
+    pitchRateDeg: 41, pitchAccelDeg: 430, stallMarginDeg: 13,
+    airCombat: { maxThrustN: 90000, afterburnerN: 70000, pitchRateDeg: 41, pitchAccelDeg: 430, stallMarginDeg: 13 },
+    hitRadiusM: 5.5,
+    sprite: 'j35_body', elevatorSprite: 'j35_elevator', elevatorHinge: [69.5, 90.1], elevatorMaxDeg: 14,
+    gearTravel: 36,
+    gearParts: [
+      { sprite: 'j35_gear_main', kind: 'leg', hinge: [200.8, 118.5], deg: -90 },
+      { sprite: 'j35_gear_nose', kind: 'leg', hinge: [346.3, 118.5], deg: 95 },
+    ],
+    pivot: [202, 155], nozzle: [35, 92], flameLength: 320, flameWidth: 30,
+    strikeCapable: false,
+    aam: { type: 'pl15', count: 6, points: [[268, 116], [290, 116]] },
+    gun: { name: 'GSH-30 30MM', rps: 50, muzzleMs: 870, dragK: 0.0004, spreadMrad: 4, dmg: 6, rounds: 180, port: [438, 84], tracerEvery: 4 },
+    countermeasures: 36,
+    cockpit: [410, 56], refuel: { kind: 'probe', point: [440, 50] },
+    lights: { navNear: [290, 99], navFar: [300, 96], tail: [1, 92], beacon: [77, 1], landing: [371, 127] },
+  },
+  {
+    ...COMMON,
+    id: 'kaan',
+    modes: ['dogfight'],
+    unlock: { by: ['tutorial', 'scramble'], note: 'Finish the tutorial or a Scramble to unlock' },
+    name: 'TAI KAAN',
+    role: 'Stealth fighter',
+    rank: 'WG CDR', rankCall: 'Wing Commander', rankFull: 'Wing Commander', rankBadge: 'red', homeBase: 'mushaf',
+    stats: { speed: 1, agility: 1, difficulty: 0.6 },
+    // T/W 1.27: the fastest and the tightest turning of all.
+    massKg: 14500, maxThrustN: 100000, afterburnerN: 80000,
+    fuelKg: 1500, burnFullKgS: 3.4, dragCoef: 1.3,
+    stallKt: 118, rotateKt: 140, maxSpeedKt: 1050, cockpitStyle: 'colorGlass',
+    pitchRateDeg: 39, pitchAccelDeg: 410, stallMarginDeg: 13,
+    airCombat: { maxThrustN: 100000, afterburnerN: 80000, pitchRateDeg: 39, pitchAccelDeg: 410, stallMarginDeg: 13 },
+    hitRadiusM: 6,
+    sprite: 'kaan_body', elevatorSprite: 'kaan_elevator', elevatorHinge: [88.1, 104.8], elevatorMaxDeg: 14,
+    gearTravel: 43,
+    gearParts: [
+      { sprite: 'kaan_gear_main', kind: 'leg', hinge: [239.0, 139.2], deg: -90 },
+      { sprite: 'kaan_gear_nose', kind: 'leg', hinge: [434.5, 137.5], deg: 95 },
+    ],
+    pivot: [239, 182], nozzle: [39, 107], flameLength: 340, flameWidth: 32,
+    strikeCapable: false,
+    aam: { type: 'gokdogan', count: 6, points: [[323, 137], [345, 137]] },
+    gun: { name: 'M61A1 20MM', rps: 100, muzzleMs: 1050, dragK: 0.00036, spreadMrad: 4, dmg: 3, rounds: 500, port: [541, 107], tracerEvery: 5 },
+    countermeasures: 36,
+    cockpit: [507, 82], refuel: { kind: 'boom', point: [420, 80] },
+    lights: { navNear: [340, 120], navFar: [350, 117], tail: [1, 110], beacon: [55, 1], landing: [465, 149] },
+  },
+
   // ---------------- 1965 war (owner 2026-11-22) ----------------
   // Old jets: slower and weaker than the modern ones but not sluggish. Top speed comes from
   // thrust against drag (drag = dragCoef x v^2): F-86 ~420 kt dry, no afterburner, the
