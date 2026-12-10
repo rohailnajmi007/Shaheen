@@ -23,6 +23,7 @@ export const MUSIC = {
     { title: 'Jazba', file: '/audio/jazba.mp4', start: 23 },
     { title: 'Main Urra', file: '/audio/mainurra.mp4', start: 0 },
     { title: 'In Fizaon Sai Aage', file: '/audio/fizaonsaiaage.mp4', start: 186 }, // owner 2026-12-10: from 3:06
+    { title: 'Jilawatan', file: '/audio/jilawatan.mp4', start: 152 }, // owner 2026-12-10: from 2:32
     { title: 'Aesay Hum Jiyen', file: '/audio/aesayhumjiyen.mp4', start: 65, era: '1965' },
     { title: 'In Fizaon Se Aagay', file: '/audio/fizaonseaagay.mp4', start: 78, era: '1965' },
   ],
