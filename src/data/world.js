@@ -159,6 +159,8 @@ export const ROUTES_FROM = {
   masroor: ['shahbaz', 'mushaf', 'kamra', 'risalpur'],
   kamra: ['risalpur', 'mushaf', 'shahbaz', 'masroor'],
   shahbaz: ['masroor', 'mushaf', 'kamra', 'risalpur'],
+  // Helicopters (owner 2026-12-10: the Mi-17 and AW139 are based at Nur Khan).
+  nurkhan: ['kamra', 'risalpur', 'mushaf', 'shahbaz'],
 };
 // 1965 era (owner 2026-11-22): the same airfields under their 1965 names (on screen,
 // in the briefing and the instructor's calls). Kamra did not exist yet: its airfield
@@ -228,7 +230,7 @@ export const VIP_ROUTE_M = { kamra: 8000, risalpur: 11500, mushaf: 16000, shahba
 
 // Start-screen routes from this home base.
 export function routesFrom(home, era) {
-  if (home === 'nurkhan') {
+  if (home === 'nurkhan' && era !== 'heli') { // VIP jets: VIP_ROUTE_M
     const h = BASES.nurkhan;
     return Object.entries(VIP_ROUTE_M).map(([id, m]) => ({ id, label: `${cap(h.short)} → ${cap(BASES[id].short)}`, km: m / 1000, note: ROUTE_NOTE[id] }));
   }

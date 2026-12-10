@@ -1,5 +1,6 @@
 // One flight: world layout, mission rules, landing judge, weapons, instructor.
 import { Aircraft, KT, FT, G, MACH_KT } from './aircraft.js';
+import { Heli } from './heli.js';
 import { aircraftById, SONIC } from '../data/aircraft.js';
 import { BASES, baseOf, ferryLayout, recoveryBases, REFUEL, TAXI, VIP_ROUTE_M, DISPLAY_VENUE } from '../data/world.js';
 import { GROUND_UNITS, STRIKE, AIR_DEFENCE, EJECT, DOGFIGHT, ROCKETS, ROCKET_AIM } from '../data/combat.js';
@@ -17,6 +18,8 @@ import { Tutorial } from './tutorial.js';
 import { TUTORIAL, lessonById } from '../data/tutorial.js';
 
 const GRADES = ['PERFECT', 'GOOD', 'FIRM', 'HARD'];
+// Helicopters: flown this far back past the home base, the flight ends (lost).
+const HELI_FLIGHT = { lostBehindM: 9000 };
 // Score per bandit shot down, by opponent difficulty.
 const DOGFIGHT_KILL_SCORE = { EASY: 400, MEDIUM: 600, HARD: 900 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -71,7 +74,9 @@ export class Flight {
     this.armed = this.mode === 'strike' || this.mode === 'dogfight' || this.mode === 'scramble'; // gun, damage, eject
     // Air to air: each jet's dogfight power and agility (airCombat in src/data/aircraft.js).
     if ((this.mode === 'dogfight' || this.mode === 'scramble') && this.data.airCombat) this.data = { ...this.data, ...this.data.airCombat };
-    this.ac = new Aircraft(this.data);
+    // Helicopters (owner 2026-12-10): their own flight model, no taxi, land anywhere flat.
+    this.heli = !!this.data.heli;
+    this.ac = this.heli ? new Heli(this.data) : new Aircraft(this.data);
     this.ac.reset(60);
     this.state = 'preflight'; // preflight, flying, rollout, stopover, done
     this.time = 0;
@@ -99,6 +104,7 @@ export class Flight {
     this.taxi = { done: false, doneAt: 0, holdX: this.bases[0].x + (this.bases[0].holdM ?? 60) };
     this.taxi.fromX = this.bases[0].x + (this.bases[0].taxiFromM ?? TAXI.startM);
     this.ac.pos.x = this.taxi.fromX;
+    if (this.heli) { this.taxi.done = true; this.taxi.doneAt = -99; } // lifts straight off
     if (this.mode === 'dogfight') {
       this.df = new Dogfight(this, opponentById(opts.opponent, this.data.era));
       this.ac.burnScale = DOGFIGHT.burnScale;
@@ -138,7 +144,8 @@ export class Flight {
       this.vip.say(VIP.says.start);
       return;
     }
-    this.say(`${this.callsign()}! Engine start: E. Then throttle up. Move it!`);
+    if (this.heli) this.say(`${this.callsign()}! Engine start: E. Let the rotor spin up, then hold UP.`);
+    else this.say(`${this.callsign()}! Engine start: E. Then throttle up. Move it!`);
   }
 
   callsign() {
@@ -509,6 +516,7 @@ export class Flight {
       x: l('x'), y: l('y'), pitch: p.pitch + dp * alpha, vx: l('vx'), vy: l('vy'), gearPos: l('gearPos'), elevator: l('elevator'),
       onGround: a.onGround, afterburner: a.afterburner, rpm: a.rpm, propAngle: a.propAngle,
       bombsLeft: a.bombsLeft, engineOn: a.engineOn, mach: a.speedKt / MACH_KT, aamLeft: this.df ? this.df.missiles : 0,
+      turn: a.turnVis ?? 1, rotorAngle: a.rotorAngle, tailAngle: a.tailAngle,
     };
   }
 
@@ -551,6 +559,7 @@ export class Flight {
     if (this.mode === 'strike') { this.stepSeeker(dt); this.stepStrike(); }
     // Too far past everything: fuel or not, end the misery.
     if (a.pos.x > this.lastX + 9000) this.crash('Lost. You flew right past the base.', -1);
+    if (this.heli && a.pos.x < this.bases[0].x - HELI_FLIGHT.lostBehindM) this.crash('Lost. You flew the wrong way.', -1);
   }
 
   // Taxi: speed held to TAXI.maxKt until you roll over the holding point (owner
@@ -572,6 +581,7 @@ export class Flight {
     const tx = this.taxi, a = this.ac;
     if (this.scr) { const c = this.scr.cue; if (c) return c; if (this.scr.airborneAt != null) return null; }
     if (this.tut) return this.tut.cue;
+    if (this.heli) return this.heliCue();
     if (tx.done) return this.time - tx.doneAt < TAXI.clearedShowS ? { t: 'CLEARED FOR TAKE-OFF', s: 'FULL POWER · PULL UP AT ROTATE SPEED', go: true } : null;
     if (!a.engineOn) return { t: 'START THE ENGINE', s: 'PRESS E' };
     const d = Math.max(0, Math.round(tx.holdX - a.pos.x));
@@ -613,6 +623,7 @@ export class Flight {
     const fpm = Math.abs(vy) * FT * 60;
     this.emit('touchdown', { fpm, x: a.pos.x });
     if (this.state !== 'flying') return;
+    if (this.heli) { this.heliTouchdown(fpm); return; }
     if (a.shotDown) { this.crash(this.cb.killer ? `Shot down by ${this.cb.killer}.` : 'The pilot ejected; the jet flew into the ground.', fpm); return; }
     this.worstFpm = Math.max(this.worstFpm, fpm);
     const where = this.runwayAt(a.pos.x);
@@ -635,8 +646,59 @@ export class Flight {
     }
   }
 
+  // --- helicopters (owner 2026-12-10) ---
+  // On-screen prompt on the ground: engine, rotor spin-up, lift off.
+  heliCue() {
+    const a = this.ac;
+    if (this.tut) return this.tut.cue;
+    if (!a.onGround || this.state === 'rollout' || this.state === 'stopover') return null;
+    if (!a.engineOn) return { t: 'START THE ENGINE', s: 'PRESS E' };
+    if (a.rpm < 0.97) return { t: 'ROTOR SPINNING UP', s: `${Math.round(a.rpm * 100)}% · WAIT FOR IT` };
+    return { t: 'LIFT OFF', s: 'HOLD ↑ · LET GO TO SINK · ← → TO FLY', go: true };
+  }
+
+  // Touchdown: too fast down, too fast along or tilted = crash; else landed (rolls to a stop).
+  heliTouchdown(fpm) {
+    const a = this.ac, d = this.data;
+    this.worstFpm = Math.max(this.worstFpm, fpm);
+    const kt = Math.abs(a.touchVx) * KT;
+    const tilt = Math.abs(a.touchdownPitch) * 180 / Math.PI;
+    if (fpm > d.hardFpm) this.crash(`Far too hard: ${Math.round(fpm)} ft/min. Hold UP before the ground.`, fpm);
+    else if (tilt > d.maxTouchDeg) this.crash('Landed tilted: the rotor hit the ground.', fpm);
+    else if (kt > d.maxTouchKt) this.crash(`Touched down at ${Math.round(kt)} kt: it tipped over. Slow down first.`, fpm);
+    else {
+      this.say(fpm <= d.goodFpm ? 'Nice and soft.' : 'Firm! Less sink next time.', false);
+      this.state = 'rollout';
+      this.landedOn = this.runwayAt(a.pos.x);
+    }
+  }
+
+  // Landed and stopped: at the destination it is over; at a base on the way, refuel;
+  // anywhere else you may lift off again.
+  heliGroundRoll() {
+    const a = this.ac;
+    if (this.state !== 'rollout' || a.speedKt >= 1) return;
+    const at = this.landedOn;
+    if (at === this.dest) { this.finishLanding(); return; }
+    if (at && at.x > this.bases[0].x && at.x < this.dest.x) { this.beginStopover(); return; }
+    this.state = 'preflight';
+    this.worstFpm = 0;
+    const km = Math.round(Math.abs(this.dest.x - a.pos.x) / 100) / 10;
+    this.say(`Landed. ${this.dest.short} is ${km} km ${this.dest.x > a.pos.x ? 'ahead' : 'behind'}.`, false, `field${Math.round(a.pos.x / 500)}`);
+  }
+
+  heliInstructor() {
+    const a = this.ac;
+    if (a.lowFuel && a.engineOn) this.say('Fuel is LOW. Put it down soon.', true, 'lowfuel');
+    if (this.state === 'flying' && !a.onGround) {
+      if (Math.abs(this.dest.x - a.pos.x) < 1500) this.say(`${this.dest.short} ahead. Slow down, let it sink, tap UP to land softly.`, false, 'approach');
+      if (a.pos.y < 30 && a.vsFpm < -this.data.hardFpm) this.say('Sinking too fast! Hold UP!', true, `sink${Math.floor(this.time / 6)}`);
+    }
+  }
+
   checkGroundRoll() {
     const a = this.ac;
+    if (this.heli) { this.heliGroundRoll(); return; }
     const onRunway = !!this.runwayAt(a.pos.x);
     if (!onRunway && a.speedKt > this.data.overrunCrashKt) {
       this.crash('Ran off the end of the runway.', this.state === 'rollout' ? this.worstFpm : -1);
@@ -900,6 +962,7 @@ export class Flight {
   instructor() {
     const a = this.ac;
     const d = this.data;
+    if (this.heli) { this.heliInstructor(); return; }
     if (this.taxi.done && a.engineOn && a.rpm > 0.9 && a.throttle < 0.3 && a.onGround && this.state === 'preflight') {
       if (this.time - this.taxi.doneAt > 6) this.say('Throttle UP! Hold the up arrow! Today, please!', false, 'throttle');
     }

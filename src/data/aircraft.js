@@ -166,6 +166,38 @@ const VIP_COMMON = {
   propDiscs: null,
 };
 
+// Helicopters (owner 2026-12-10): their own section on the era page, flown with their own
+// model (src/sim/heli.js): Up = rotor lift (let go: it sinks slowly), Left / Right = fly
+// left / right, no Down key, no hover assist. Owner's art, rotors taken off by
+// tools/make_heli_sprites.py and drawn turning by the game (rotor / tailRotor, texture px:
+// hub, r, blades, chord = blade thickness, revS = turns a second, colours; droop = how far
+// the blade tips sag with the rotor stopped). Rescue and attack missions come next.
+const HELI_COMMON = {
+  ...COMMON,
+  era: 'heli', modes: ['ferry'], heli: true, sound: 'heli',
+  retractableGear: false, gEffects: false, instructorLines: 'minimal',
+  afterburnerN: 0, maxThrustN: 0, idleBurnFraction: 0.35, idleThrottle: 0.3,
+  engineSpoolS: 8,          // engine start to full rotor speed (s)
+  collectiveS: 0.45,        // Up: lift from idle to full (and back when let go) (s)
+  liftIdle: 0.72,           // lift with Up let go, share of the weight (it sinks)
+  liftMax: 1.45,            // lift with Up held (it climbs)
+  sinkMs: 4.5,              // the most it sinks with Up let go (m/s, ~890 ft/min)
+  maxTiltDeg: 20,           // rotor disc tilt with Left / Right held
+  tiltRateDeg: 28,          // how fast the disc tilts (deg/s)
+  turnBelowKt: 25,          // slower than this, pushing the other way turns it round
+  turnS: 0.9,               // the turn round (s)
+  groundBrake: 0.35,        // on the wheels: braking, in g
+  // Touchdown: vertical speed grades (ft/min), and what wrecks it.
+  perfectFpm: 120, goodFpm: 250, firmFpm: 450, hardFpm: 750,
+  maxTouchKt: 30,           // rolling faster than this on touchdown: it tips over
+  maxTouchDeg: 14,          // tilted more than this on touchdown: the rotor hits the ground
+  stallKt: 60,              // crash severity scale only (no stall)
+  serviceCeilingM: 4500, ceilingFadeM: 1500, gaugeVsiMaxFpm: 2000,
+  camZoom: 1, cockpitStyle: 'analog',
+  strikeCapable: false, nozzle: null, flameLength: 0, flameWidth: 0,
+  kit: '',                  // aircraft card: what it carries
+};
+
 // Start-screen order (owner 2026-11-21): trainers (Mushshak, K-8), then F-7PG, Mirage V, JF-17, F-16A, F-16D, J-10C.
 export const AIRCRAFT = [
   {
@@ -780,6 +812,69 @@ export const AIRCRAFT = [
     elevatorSprite: 'a321_elevator', elevatorHinge: [66.4, 158.0], elevatorMaxDeg: 10,
     pivot: [459, 271], nozzle: [386, 217], flameLength: 0, flameWidth: 18,
     lights: { navNear: [555, 223], navFar: [565, 219], tail: [1, 152], beacon: [24, 5], landing: [931, 198] },
+  },
+
+  // ---------------- Helicopters (owner 2026-12-10) ----------------
+  // Ranks and home bases (owner chose the bases): Alouette III the trainer, AVN CDT, Risalpur;
+  // Mi-17 SQN LDR and AW139 FLT LT, Nur Khan; Z-10ME (Pakistan Army) MAJ, Kamra. Numbers
+  // close to the real ones: top speed, weight, rotor size and speed, blade counts.
+  {
+    ...HELI_COMMON,
+    id: 'alouette3',
+    name: 'Alouette III',
+    role: 'Training helicopter', kit: 'Unarmed · two pilots side by side',
+    rank: 'AVN CDT', rankCall: 'Cadet', rankFull: 'Aviation Cadet', rankBadge: 'white', homeBase: 'risalpur',
+    instructorLines: 'full',
+    stats: { speed: 0.2, agility: 0.5, difficulty: 0.25 },
+    massKg: 2200, fuelKg: 460, burnFullKgS: 0.09, maxSpeedKt: 113,
+    liftMax: 1.45, sinkMs: 4.2,
+    sprite: 'alouette3_body', pivot: [227.8, 119.9],
+    rotor: { hub: [263.4, 9.0], r: 176, blades: 3, chord: 5, revS: 5.9, droop: 7, color: '#3b4237', tip: '#c99a3c' },
+    tailRotor: { hub: [24.7, 45.2], r: 36, blades: 3, chord: 6, revS: 11, color: '#46523f', tip: null },
+    lights: { navNear: [215, 75], navFar: [222, 72], tail: [4, 42], beacon: [262, 30], landing: [345, 100] },
+  },
+  {
+    ...HELI_COMMON,
+    id: 'mi17',
+    name: 'Mi-17',
+    role: 'Transport helicopter', kit: 'Rescue hoist · 24 troops',
+    rank: 'SQN LDR', rankCall: 'Squadron Leader', rankFull: 'Squadron Leader', rankBadge: 'blue', homeBase: 'nurkhan',
+    stats: { speed: 0.3, agility: 0.3, difficulty: 0.45 },
+    massKg: 11100, fuelKg: 1800, burnFullKgS: 0.22, maxSpeedKt: 135,
+    liftMax: 1.32, sinkMs: 4.8, engineSpoolS: 10, tiltRateDeg: 22, maxTiltDeg: 18,
+    camZoom: 0.85,
+    sprite: 'mi17_body', pivot: [430.5, 235.2],
+    rotor: { hub: [476.0, 14.8], r: 341, blades: 5, chord: 8, revS: 3.2, droop: 16, color: '#565c60', tip: '#d6ad40' },
+    tailRotor: { hub: [-3.4, 31.8], r: 79, blades: 3, chord: 13, revS: 9, color: '#b9bfc5', tip: '#c8302a' },
+    lights: { navNear: [480, 150], navFar: [490, 146], tail: [40, 60], beacon: [470, 60], landing: [690, 200] },
+  },
+  {
+    ...HELI_COMMON,
+    id: 'z10me',
+    name: 'Z-10ME',
+    role: 'Attack helicopter', kit: '23 mm cannon · rockets · missiles',
+    rank: 'MAJ', rankCall: 'Major', rankFull: 'Major', rankBadge: 'blue', homeBase: 'kamra',
+    stats: { speed: 0.4, agility: 0.7, difficulty: 0.55 },
+    massKg: 5800, fuelKg: 1000, burnFullKgS: 0.16, maxSpeedKt: 162,
+    liftMax: 1.6, sinkMs: 4.6, tiltRateDeg: 34, maxTiltDeg: 22, turnS: 0.75,
+    sprite: 'z10me_body', pivot: [369.7, 144.6],
+    rotor: { hub: [337.6, 6.4], r: 208, blades: 5, chord: 6, revS: 4.8, droop: 9, color: '#2a2d31', tip: '#4a4f55' },
+    tailRotor: { hub: [22.1, 18.5], r: 48, blades: 4, chord: 8, revS: 10, color: '#33373b', tip: '#8a9096' },
+    lights: { navNear: [330, 95], navFar: [338, 92], tail: [8, 40], beacon: [337, 20], landing: [470, 120] },
+  },
+  {
+    ...HELI_COMMON,
+    id: 'aw139',
+    name: 'AW139',
+    role: 'Utility helicopter', kit: 'Rescue hoist · search and rescue',
+    rank: 'FLT LT', rankCall: 'Flight Lieutenant', rankFull: 'Flight Lieutenant', rankBadge: 'white', homeBase: 'nurkhan',
+    stats: { speed: 0.45, agility: 0.55, difficulty: 0.4 },
+    massKg: 6400, fuelKg: 1250, burnFullKgS: 0.17, maxSpeedKt: 167,
+    liftMax: 1.5, sinkMs: 4.4, tiltRateDeg: 30, maxTiltDeg: 21,
+    sprite: 'aw139_body', pivot: [268.6, 146.5],
+    rotor: { hub: [360.6, 0.7], r: 221, blades: 5, chord: 6, revS: 4.9, droop: 9, color: '#4a5157', tip: '#d4a043' },
+    tailRotor: { hub: [22.1, 11.8], r: 46, blades: 4, chord: 8, revS: 10, color: '#ebebe8', tip: '#e0a030', stripes: '#c83232' },
+    lights: { navNear: [330, 95], navFar: [338, 92], tail: [8, 30], beacon: [360, 14], landing: [470, 125] },
   },
 ];
 
