@@ -15,6 +15,10 @@ export const METAL_HIT = {
 };
 export const CRASH_SONG = { url: '/audio/crash_song.mp3', vol: 0.55, fadeInS: 2.5, fadeOutS: 1.2 };
 
+// Helicopter sound: roar (band-passed noise, Hz and gain, more with Up held), chopped at
+// the blade passing rate (rotor.revS x blades) this deep; turbine whine (Hz at full rpm).
+const HELI_SOUND = { gain: 0.16, gainPower: 0.14, roarHz: 260, roarPowerHz: 220, chopDepth: 0.85, whineHz: 1500, whineGain: 0.03 };
+
 export class Sound {
   constructor() {
     this.ctx = null;
@@ -98,6 +102,12 @@ export class Sound {
       n.abF = this.filter('lowpass', 160, 0.9);
       n.abG = this.gain(0, this.engineBus);
       n.ab.connect(n.abF).connect(n.abG);
+      // Helicopters (owner 2026-12-10): the rotor's thump, the roar chopped at the blade
+      // passing rate (HELI_SOUND), over the turbine whine.
+      if (data.sound === 'heli') {
+        n.chop = start(this.osc('sine', 10));
+        n.chopG = this.gain(0); n.chop.connect(n.chopG); n.chopG.connect(n.roarG.gain);
+      }
     }
     n.wind = start(this.noiseSrc());
     n.windF = this.filter('bandpass', 700, 0.5);
@@ -187,6 +197,16 @@ export class Sound {
       set(n.lfo.frequency, f * 0.5);
       set(n.propF.frequency, 300 + rpm * (300 + thr * 900));
       set(n.propG.gain, rpm > 0.02 ? 0.12 + rpm * (0.12 + thr * 0.2) : 0, off ? 0.35 : 0.06);
+    } else if (this.data.sound === 'heli') {
+      const H = HELI_SOUND, R = this.data.rotor;
+      const base = rpm * (H.gain + thr * H.gainPower);
+      set(n.roarF.frequency, H.roarHz + thr * H.roarPowerHz);
+      set(n.roarG.gain, base, off ? 0.6 : 0.06);
+      set(n.chop.frequency, Math.max(1, rpm * R.revS * R.blades));
+      set(n.chopG.gain, base * H.chopDepth, off ? 0.6 : 0.06);
+      set(n.whine.frequency, H.whineHz * (0.4 + 0.6 * rpm));
+      set(n.whineG.gain, rpm * H.whineGain, off ? 0.6 : 0.06);
+      set(n.abG.gain, 0);
     } else {
       set(n.roarF.frequency, 200 + rpm * (300 + thr * 700));
       set(n.roarG.gain, rpm * (0.15 + thr * 0.45), off ? 0.35 : 0.06); // off: a short spool-down fade

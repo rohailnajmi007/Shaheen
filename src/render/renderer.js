@@ -1,4 +1,5 @@
 // Draws the world, the aircraft and effects on one canvas.
+import { drawRotors } from './heli.js';
 import { images, tinted, SOFT, makeCanvas, rng, imageState } from './assets.js';
 import { LAYERS, TILE_W, buildLayer, buildGround, buildClouds, buildStars, buildBase, buildTarget, buildFuelTruck, FLOODLIGHT, BILLBOARD } from './scenery.js';
 import { Particles } from './particles.js';
@@ -18,6 +19,8 @@ const LAYER_ZOOM = { mountains: 0.12, city: 0.25, mid: 0.4, trees: 0.7 };
 // landmarks) stops shrinking below this camera zoom. Zoomed far out it was tiled many
 // times from big canvases scaled way down, the most expensive thing in a frame.
 const BACKDROP_MIN_ZOOM = 0.45;
+// Helicopter camera look-ahead: a share of the screen width, full at this speed (m/s).
+const HELI_LOOK = { shareW: 0.22, fullMs: 45 };
 // Adaptive resolution: average frame time over windowS; above slowMs (about 45 fps) the
 // canvas pixel count steps down by `step` of the size, never below minScale.
 // Owner 2026-11-21 (quality dropping, black flashes): gentler (only below ~36 fps, floor
@@ -296,7 +299,8 @@ export class Renderer {
     c.zoom += (z - c.zoom) * k;
     v.S = (v.H / 720) * 7.2 * c.zoom;
     // Look-ahead in metres (dogfight: the offset to the midpoint between the jets).
-    const lookM = pair || sf ? midX - st.x : clamp(st.vx / 240, -0.3, 1) * 0.2 * v.W * (attack ? ATTACK_CAM.lookFactor : 1) / v.S;
+    // Helicopters fly both ways: look ahead either way, sooner (they are slow).
+    const lookM = pair || sf ? midX - st.x : flight?.data.heli ? clamp(st.vx / HELI_LOOK.fullMs, -1, 1) * HELI_LOOK.shareW * v.W / v.S : clamp(st.vx / 240, -0.3, 1) * 0.2 * v.W * (attack ? ATTACK_CAM.lookFactor : 1) / v.S;
     const leadM = sf ? 0 : pair ? midY - st.y : clamp(st.vy * 0.5, -40, 40) * (attack ? ATTACK_CAM.leadFactor : 1);
     const pr = pair ? DOGFIGHT_CAM.panRate : 1.2;
     c.look += (lookM * v.S - c.look) * (1 - Math.exp(-dt * pr));
@@ -483,6 +487,8 @@ export class Renderer {
         pitch: 0.02 + Math.sin(t * 0.5 + i) * 0.015, gearPos: 0, onGround: false, afterburner: 0,
         elevator: 0, rpm: 1, propAngle: t * 30, bombsLeft: 0, engineOn: true, t, vx: 120, vy: 0,
       };
+      // Helicopters: nose a little down in forward flight, rotors turning.
+      if (p.heli) Object.assign(s, { pitch: -0.07 + Math.sin(t * 0.5 + i) * 0.01, turn: 1, rotorAngle: t * p.rotor.revS * Math.PI * 2, tailAngle: t * p.tailRotor.revS * Math.PI * 2 });
       this.drawAircraft(ctx, v, p, s);
     });
     this.drawClouds(ctx, v, true);
@@ -1204,6 +1210,8 @@ export class Renderer {
     k = Math.max(k, (0.07 * v.W) / body.width);
     ctx.save();
     ctx.translate(v.sx(s.x), v.sy(s.y));
+    // Helicopters face either way (turnVis: -1 left .. 1 right, through 0 while turning round).
+    if (d.heli) ctx.scale(s.turn ?? 1, 1);
     ctx.rotate(-s.pitch);
     ctx.scale(k, k);
     const gearTravel = d.gearSprite || d.gearParts ? d.gearTravel : d.gearTopY ? d.pivot[1] - Math.max(...d.gearTopY) : 0;
@@ -1279,6 +1287,7 @@ export class Renderer {
         ctx.fillStyle = '#2a2a2e'; ctx.fillRect(pc[0] - 2, pc[1] - span, 4, span * 2);
       }
     }
+    if (d.heli) drawRotors(ctx, d, s, light);
     if (this.timeData.lights && s.engineOn) this.drawLights(ctx, d, s);
     ctx.restore();
   }
