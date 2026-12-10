@@ -62,10 +62,12 @@ out of scope until the owner says otherwise.
   X flares/chaff, E eject (once shot down) (air-to-ground mission), Space smoke (K-8 ferry and
   Sherdils display), Z zoom, H help, M mute,
   Esc/P pause, R restart, F3 FPS. (Old F1 debug label: not ported yet.)
+  Helicopters (owner 2026-12-10): Up = rotor lift (hold; let go and it sinks), Left / Right = fly
+  left / right, no Down key, E engine; Space later for the rescue rope / guns.
 - Instructor (2026-11-20: full coaching for the trainer, urgent lines only for fighters). Lines: aggressive, short shouted English, occasional censored curse
   (d*mn, h*ll, sh*tting, f*ck), nothing corny, under ~110 characters.
 - Ranks (owner, 2026-11-21): trainers (Mushshak, K-8) AVN CDT, Mirage V and F-7PG FLT LT, JF-17 and
-  F-16A SQN LDR, F-16D and J-10C WG CDR. 1965 (my picks, 2026-11-22): T-33 (trainer, 2026-12-04) AVN CDT, F-86 and F-6 FLT LT, F-104 and B-57 SQN LDR. VIP jets (2026-12-04, my picks): Phenom 100 FLT LT, Falcon 20 and C-130 SQN LDR, Gulfstream IV-SP and A321 WG CDR. J-35 and KAAN (2026-12-10, my picks): WG CDR. Badge shows the abbreviation only. Wings: white (cadet, FLT LT), blue SQN LDR, red WG CDR.
+  F-16A SQN LDR, F-16D and J-10C WG CDR. 1965 (my picks, 2026-11-22): T-33 (trainer, 2026-12-04) AVN CDT, F-86 and F-6 FLT LT, F-104 and B-57 SQN LDR. VIP jets (2026-12-04, my picks): Phenom 100 FLT LT, Falcon 20 and C-130 SQN LDR, Gulfstream IV-SP and A321 WG CDR. J-35 and KAAN (2026-12-10, my picks): WG CDR. Helicopters (2026-12-10, my picks): Alouette III AVN CDT, AW139 FLT LT, Mi-17 SQN LDR, Z-10ME (Army) MAJ. Badge shows the abbreviation only. Wings: white (cadet, FLT LT), blue SQN LDR, red WG CDR.
 - Home bases (start of every flight, owner 2026-11-21): Mushshak and K-8 Risalpur; F-16A and F-7PG
   Mushaf (Sargodha); F-16D Shahbaz (Jacobabad, desert); Mirage V and JF-17 Masroor
   (Karachi); J-10C Kamra (snowy north).
@@ -73,6 +75,7 @@ out of scope until the owner says otherwise.
   airfield); bases show 1965 names (`baseOf` in `src/data/world.js`).
   VIP jets (2026-12-04): Nur Khan (Rawalpindi), the VIP mission's only base of departure.
   J-35 Kamra, KAAN Mushaf (2026-12-10, my picks; air to air only, unlocked by tutorial / Scramble).
+  Helicopters (owner 2026-12-10): Alouette III Risalpur, Mi-17 and AW139 Nur Khan, Z-10ME Kamra.
   `homeBase` in `src/data/aircraft.js`. After a mission you land at any other base, at random.
 
 ## Visual style
@@ -101,6 +104,7 @@ permission (owner decides later).
 - `docs/notes/SCRAMBLE.md`: Scramble mission (alert hut, walking pilot, ladder, IL-78
   tanker, boom / probe refuelling, assist)
 - `docs/notes/AEROBATICS.md`: Sherdils display mode (formation, figures, scoring, clear HUD, the parade-ground venue in Islamabad)
+- `docs/notes/HELICOPTERS.md`: the helicopters (Alouette III, Mi-17, Z-10ME, AW139), their flight model and controls, rotor art and drawing, landing anywhere, the helicopter lesson
 - `docs/notes/VIP.md`: VIP flying mission (Nur Khan, comfort bar, target time, the five VIP jets)
 - `docs/notes/TECH.md`: stack, project structure, Godot to JS map, rendering,
   performance rules, testing recipes, git, sprite tools

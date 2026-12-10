@@ -52,6 +52,7 @@ The flyable aircraft, their data and art, the sprite tool, ranks and lights. Mov
 - **Nav lights on the wingtips (owner 2026-11-21):** `lights.navNear` / `navFar` moved onto each jet's wingtip as it shows side-on (the wing's outer trailing part, just under the fuselage; Mushshak on its high wing). Colours fixed: we see the jet's left side, so the near tip is **red**, the far one green (was the other way). Both blink together, plain on / off: 0.5 s on, 0.5 s off (`NAV_BLINK` in `src/render/renderer.js`; owner dropped the smooth pulse). Tail strobe and white tail light unchanged.
 
 ## VIP jets (owner 2026-12-04)
+- Helicopters (2026-12-10): Alouette III, Mi-17, Z-10ME, AW139: `era: 'heli'`, own flight model, rotors drawn in code. Everything in `HELICOPTERS.md`.
 - Phenom 100, Falcon 20, Gulfstream IV-SP, C-130 Hercules, Airbus A321: `era: 'vip'`, VIP flying mission only. Art, sprite tool (`tools/make_vip_sprites.py`), numbers and handling: `VIP.md`.
 
 ## 1965 war aircraft (owner 2026-11-22)
