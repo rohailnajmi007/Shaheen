@@ -516,7 +516,7 @@ export class Flight {
       x: l('x'), y: l('y'), pitch: p.pitch + dp * alpha, vx: l('vx'), vy: l('vy'), gearPos: l('gearPos'), elevator: l('elevator'),
       onGround: a.onGround, afterburner: a.afterburner, rpm: a.rpm, propAngle: a.propAngle,
       bombsLeft: a.bombsLeft, engineOn: a.engineOn, mach: a.speedKt / MACH_KT, aamLeft: this.df ? this.df.missiles : 0,
-      turn: a.turnVis ?? 1, rotorAngle: a.rotorAngle, tailAngle: a.tailAngle,
+      rotorAngle: a.rotorAngle, tailAngle: a.tailAngle,
     };
   }
 

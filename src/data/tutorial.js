@@ -9,7 +9,7 @@
 //   wait (s: just read it), locked (missile locked / guided bomb on a target), fired (a store gone),
 //   targets (all objectives destroyed), flares, aamLocked, aamFired, kill (bandit down),
 //   helicopters: rotor (up to speed), hover (|VS| under maxFpm and slower than kt, for holdS),
-//   fastAbove (kt), facing (dir: 1 right, -1 left).
+//   fastAbove (kt).
 // Lesson start: air = { aheadM | beforeM, altFt, kt } starts in the air (no take-off);
 // strike / dogfight: easier settings for the lesson.
 
@@ -91,7 +91,7 @@ export const TUTORIAL = {
         { check: 'altAbove', ft: 150, do: 'CLIMB TO 150 FT', how: 'KEEP HOLDING ↑' },
         { check: 'hover', maxFpm: 250, kt: 12, holdS: 3, do: 'HOVER', how: 'TAP ↑ ON AND OFF · KEEP V/S NEAR 0' },
         { check: 'fastAbove', kt: 50, do: 'FLY RIGHT', how: 'HOLD → · KEEP TAPPING ↑' },
-        { check: 'facing', dir: -1, do: 'TURN ROUND', how: 'HOLD ← · IT SLOWS, THEN TURNS' },
+        { check: 'slowBelow', kt: 10, do: 'SLOW DOWN', how: 'HOLD ← TO LEAN BACK · KEEP TAPPING ↑' },
         { check: 'landed', do: 'LAND', how: 'SLOW DOWN · SINK · TAP ↑ JUST ABOVE THE GROUND' },
       ],
     },

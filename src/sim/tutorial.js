@@ -62,7 +62,6 @@ export class Tutorial {
       case 'rotor': return a.rpm >= 0.97;
       case 'hover': this.holdT = !a.onGround && Math.abs(a.vsFpm) < s.maxFpm && a.speedKt < s.kt ? this.holdT + dt : 0; return this.holdT >= s.holdS;
       case 'fastAbove': return a.speedKt >= s.kt;
-      case 'facing': return a.facing === s.dir;
       default: return true;
     }
   }

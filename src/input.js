@@ -25,7 +25,7 @@ export const KEY_HELP = [
 // Helicopters (owner 2026-12-10): Up = lift, Left / Right = fly that way, no Down key.
 // Space (rope / guns) comes with the rescue and attack missions.
 export const HELI_KEY_HELP = [
-  ['↑', 'Rotor lift (hold) · let go to sink'], ['← / →', 'Fly left / right'], ['E', 'Engine'], ['Esc', 'Pause'],
+  ['↑', 'Rotor lift (hold) · let go to sink'], ['→ / ←', 'Lean forward / back'], ['E', 'Engine'], ['Esc', 'Pause'],
 ];
 
 export class Input {

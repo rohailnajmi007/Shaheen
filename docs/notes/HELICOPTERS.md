@@ -23,13 +23,13 @@ and attack missions for the others come next (owner).
 ## Controls (owner 2026-12-10)
 
 - **Up (hold):** rotor lift. Let go and the lift drops: it sinks, slowly.
-- **Left / Right:** fly left / right (the rotor disc tilts that way).
+- **Right:** lean forward and fly on. **Left:** lean back: slow down, then crawl backwards.
+- **It always faces right** (owner 2026-12-10: no turning round; never add features the owner
+  didn't ask for without asking first).
 - **No Down key.** Space is kept for the rescue rope or the guns (missions to come).
 - **E:** engine. The rotor takes `engineSpoolS` (8-10 s) to spin up; it cannot lift off before.
 - **No hover assist** (owner: realistic): it keeps drifting and sinking unless you fly it.
   You hover by tapping Up on and off.
-- **Turning round:** slower than `turnBelowKt` (25 kt), pushing the other way turns it to face
-  that way (drawn as a quick yaw: the sprite narrows and widens again in `turnS`).
 - Key help in the HUD: `HELI_KEY_HELP` in `src/input.js`.
 
 ## Flight model (`src/sim/heli.js`)
@@ -41,17 +41,18 @@ controls, pitch and forces.
 - Drag: horizontal sized so `maxSpeedKt` is the top speed at `maxTiltDeg`; vertical so the
   most it sinks with Up let go is `sinkMs`.
 - The body's pitch shows the disc tilt: nose down speeding up, nose up slowing down.
-- **Lean, flare, letting go (owner 2026-12-10, second pass):**
-  - The lean is big: `maxTiltDeg` 30-40 (was 18-22).
-  - The disc moves like a damped spring (`tiltHz`, `tiltDamp` 0.55). It eases into the lean,
-    and on letting go swings a touch past level and settles in about a second (it used to
-    slide back at a constant rate).
-  - Leaning against the way you're moving brakes harder (`flareGain` 1.4). From top speed to
-    10 kt: 4-6 s leaning back, 30-40 s with the keys let go (`coastDrag`, a little
-    slowing even when level). Turning round from full speed takes 4-5 s.
+- **Lean (owner 2026-12-10, third pass):** the owner asked for a much bigger lean, then
+  rejected a quick, springy one (it bounced past level when let go) as cartoonish.
+  - Size: forward up to `maxTiltDeg` (30-40), back up to `backTiltDeg` (15).
+  - Movement: the lean rate builds up (`tiltAccelDeg`), is capped at `tiltRateDeg` (7-11
+    deg/s) and eases off as the lean arrives (`tiltEase`). It never overshoots: full lean
+    takes about 4-5 s, and so does letting go back to level.
+  - Leaning back while moving forward brakes harder (`flareGain` 1.4). From top speed to
+    10 kt: 12-16 s leaning back, 33-44 s with the keys let go (`coastDrag`, a little
+    slowing even when level).
+  - Backwards it drags far more (`backDragMult`): about 20 kt at most.
   - Top speeds are unchanged (drag sized with the bigger lean).
-- `pos.x` / `vel.x` are world (+x right); `facing` +1 right, -1 left; `turnVis` the drawn
-  x scale. `pointM` mirrors when facing left.
+- `pos.x` / `vel.x` are world (+x right).
 - Measured (headless, 2026-12-10): lift-off 6-9 s after engine start, climb 1,000-1,300
   ft/min, sink with Up let go 820-930 ft/min, top speeds 111-157 kt.
 
@@ -103,10 +104,10 @@ Steps:
 4. Climb to 150 ft.
 5. Hover 3 s (|V/S| < 250 ft/min, < 12 kt).
 6. Fly right to 50 kt.
-7. Turn round.
+7. Slow down below 10 kt (lean back).
 8. Land anywhere.
 
-New checks: `rotor`, `hover`, `fastAbove`, `facing`. A bot flies it in about 70 s.
+New checks: `rotor`, `hover`, `fastAbove`. A bot flies it in about 70 s.
 
 ## Next (owner)
 

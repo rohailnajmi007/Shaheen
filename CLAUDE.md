@@ -62,8 +62,9 @@ out of scope until the owner says otherwise.
   X flares/chaff, E eject (once shot down) (air-to-ground mission), Space smoke (K-8 ferry and
   Sherdils display), Z zoom, H help, M mute,
   Esc/P pause, R restart, F3 FPS. (Old F1 debug label: not ported yet.)
-  Helicopters (owner 2026-12-10): Up = rotor lift (hold; let go and it sinks), Left / Right = fly
-  left / right, no Down key, E engine; Space later for the rescue rope / guns.
+  Helicopters (owner 2026-12-10): Up = rotor lift (hold; let go and it sinks), Right = lean
+  forward, Left = lean back (slow down, crawl backwards); always faces right (no turning
+  round); no Down key, E engine; Space later for the rescue rope / guns.
 - Instructor (2026-11-20: full coaching for the trainer, urgent lines only for fighters). Lines: aggressive, short shouted English, occasional censored curse
   (d*mn, h*ll, sh*tting, f*ck), nothing corny, under ~110 characters.
 - Ranks (owner, 2026-11-21): trainers (Mushshak, K-8) AVN CDT, Mirage V and F-7PG FLT LT, JF-17 and
