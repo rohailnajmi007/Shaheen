@@ -43,14 +43,14 @@ controls, pitch and forces.
 - The body's pitch shows the disc tilt: nose down speeding up, nose up slowing down.
 - **Lean (owner 2026-12-10, third pass):** the owner asked for a much bigger lean, then
   rejected a quick, springy one (it bounced past level when let go) as cartoonish.
-  - Size: forward up to `maxTiltDeg` (30-40), back up to `backTiltDeg` (15).
-  - Movement: the lean rate builds up (`tiltAccelDeg`), is capped at `tiltRateDeg` (7-11
-    deg/s) and eases off as the lean arrives (`tiltEase`). It never overshoots: full lean
-    takes about 4-5 s, and so does letting go back to level.
+  - Size: forward up to `maxTiltDeg` (30-40), back up to `backTiltDeg` (30; owner: 15 was too little).
+  - Movement: the lean rate builds up (`tiltAccelDeg`), is capped at `tiltRateDeg` (11-16
+    deg/s; owner: 7-11 was too slow) and eases off as the lean arrives (`tiltEase`). It
+    never overshoots: full lean takes about 3 s, and so does letting go back to level.
   - Leaning back while moving forward brakes harder (`flareGain` 1.4). From top speed to
-    10 kt: 12-16 s leaning back, 33-44 s with the keys let go (`coastDrag`, a little
+    10 kt: 8-10 s leaning back, 32-44 s with the keys let go (`coastDrag`, a little
     slowing even when level).
-  - Backwards it drags far more (`backDragMult`): about 20 kt at most.
+  - Backwards it drags far more (`backDragMult`): 35-42 kt at most.
   - Top speeds are unchanged (drag sized with the bigger lean).
 - `pos.x` / `vel.x` are world (+x right).
 - Measured (headless, 2026-12-10): lift-off 6-9 s after engine start, climb 1,000-1,300
