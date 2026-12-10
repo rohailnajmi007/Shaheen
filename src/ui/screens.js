@@ -1,5 +1,5 @@
 // Start menu, pause menu and result screen (HTML).
-import { AIRCRAFT, withSkin } from '../data/aircraft.js';
+import { AIRCRAFT, withSkin, LOCKS_ON } from '../data/aircraft.js';
 import { BASES, baseOf, routesFrom, TIMES } from '../data/world.js';
 import { KEY_HELP } from '../input.js';
 import { AAMS } from '../data/combat.js';
@@ -20,7 +20,7 @@ export function loadSettings() {
 // aircraft.unlock.by is done: 'tutorial' = every lesson done (the wings), 'scramble' = a
 // Scramble mission landed (settings.scrambleDone).
 const DONE = { tutorial: (s) => !!s.wings, scramble: (s) => !!s.scrambleDone };
-export const isUnlocked = (a, s) => !a.unlock || a.unlock.by.some((k) => DONE[k]?.(s));
+export const isUnlocked = (a, s) => !LOCKS_ON || !a.unlock || a.unlock.by.some((k) => DONE[k]?.(s));
 // Names of the aircraft locked under settings `before` and unlocked under `after`.
 export const newlyUnlocked = (before, after) => AIRCRAFT.filter((a) => a.unlock && !isUnlocked(a, before) && isUnlocked(a, after)).map((a) => a.name);
 

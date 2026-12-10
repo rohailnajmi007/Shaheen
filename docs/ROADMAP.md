@@ -139,6 +139,7 @@ One chunk at a time, in this order (owner chose sound first).
   - Done (2026-12-05): touch controls only on phones/tablets (not touch-screen laptops). Sherdils display moved to the parade ground in Islamabad (owner's art: Pakistan Monument, Faisal Mosque, Shuhada monument, parade troops and review jeep; grandstands with crowds; green Margalla hills); the same landmarks small and hazy behind Nur Khan (AEROBATICS.md, VIP.md).
   - Done (2026-12-05): VIP destinations get a 2,600 m runway (was 1,200-1,500 m).
   - Done (2026-12-10): J-35 and TAI KAAN (owner's art; moving tailplane, folding gear), air to air only, the best performers; locked: KAAN by the tutorial or a Scramble, J-35 by a Scramble; BONUS tag on their cards (AIRCRAFT.md).
+  - TODO (owner 2026-12-10): locks are switched OFF for testing (`LOCKS_ON = false` in `src/data/aircraft.js`). Turn them back on at the day's final push.
   - TODO (owner): J-10C rank (WG CDR for now), home base (Mushaf for now; real: Minhas, Kamra) and air-to-ground weapon.
   - Next (owner): gamepad controls so it can be played on mobile too (the new gun / target / flare / chaff actions have keyboard and touch buttons, no gamepad buttons yet).
   - TODO (not ported yet, owner to pick what to bring back): instructor portrait in the message box, F1 debug label. Not yet played/checked in detail against the Godot feel: landing grades, bounce, refuelling stop, night lights, parked aircraft.

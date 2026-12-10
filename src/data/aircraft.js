@@ -8,6 +8,11 @@
 export const SONIC = { boomAt: 1, resetBelow: 0.96, coneFrom: 0.92, conePeak: 0.995, coneTo: 1.05, coneAlpha: 0.75,
   muffleFrom: 1, muffleHz: 260, muffleGain: 0.35, boom: { vol: 2.2, gapMs: 130 } };
 
+// Locked aircraft (the J-35 and KAAN: unlock in each entry). TEMPORARILY false (owner
+// 2026-12-10: testing the new jets without the tutorial); set back to true before the
+// day's final push (owner asked to be reminded).
+export const LOCKS_ON = false;
+
 export const COMMON = {
   thrustZeroSpeedKt: 0,
   speedResponse: 1.2,
@@ -446,6 +451,7 @@ export const AIRCRAFT = [
   },
 
   // ---------------- Fifth generation (owner 2026-12-10) ----------------
+  // NOTE: locks switched off for now (LOCKS_ON below), so the owner can test them.
   // The J-35 and the KAAN, rumoured to be joining the PAF: air to air only, the best
   // performers in the game (faster, quicker to accelerate, tighter turning than every other
   // jet). Measured headless at 5000 m, 2026-12-10: top speed / 150-450 kt / degrees turned in
