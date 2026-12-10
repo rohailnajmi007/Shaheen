@@ -22,6 +22,7 @@ export class Heli extends Aircraft {
     this.collective = 0;  // 0..1: Up held
     this.cyclic = 0;      // -1 left .. +1 right (the keys)
     this.tilt = 0;        // rotor disc tilt, world frame (rad, + = toward +x)
+    this.tiltVel = 0;     // its rate (rad/s): the disc moves like a damped spring
     this.facing = 1;      // +1 nose right, -1 nose left
     this.turnVis = 1;     // drawn x scale, -1..1: passes through 0 while turning round
     this.rotorAngle = 0;  // main rotor (rad)
@@ -67,8 +68,12 @@ export class Heli extends Aircraft {
 
   updatePitch(dt) {
     const d = this.data;
+    // The disc swings to the lean like a damped spring (owner 2026-12-10: letting go must
+    // look natural): it eases in, and on letting go swings back past level a little and settles.
     const target = this.onGround ? 0 : this.cyclic * d.maxTiltDeg * D2R;
-    this.tilt = moveToward(this.tilt, target, d.tiltRateDeg * D2R * dt);
+    const w = Math.PI * 2 * d.tiltHz;
+    this.tiltVel += (w * w * (target - this.tilt) - 2 * d.tiltDamp * w * this.tiltVel) * dt;
+    this.tilt += this.tiltVel * dt;
     // Turn round: pushing the other way while slow (in the air or on the ground, rotor turning).
     const slow = Math.abs(this.vel.x) * KT < d.turnBelowKt;
     if (this.cyclic && Math.sign(this.cyclic) !== this.facing && slow && this.rpm > 0.5 && this.turnVis === this.facing) {
@@ -89,9 +94,15 @@ export class Heli extends Aircraft {
     const d = this.data;
     const L = this.liftShare * clamp(1 - (this.pos.y - d.serviceCeilingM) / d.ceilingFadeM, 0, 1) * this.thrustFactor;
     // Drag sized from the data (see the top of the file).
-    const kx = (G * Math.tan(d.maxTiltDeg * D2R)) / (d.maxSpeedKt / KT) ** 2;
+    // Horizontal drag: coastDrag x v (slows it when level, even slow) + kx x v^2, sized
+    // together so maxSpeedKt is still the top speed at full lean.
+    const vMax = d.maxSpeedKt / KT;
+    const kx = Math.max(0, G * Math.tan(d.maxTiltDeg * D2R) - d.coastDrag * vMax) / vMax ** 2;
     const ky = (G * (1 - d.liftIdle)) / d.sinkMs ** 2;
-    let ax = G * L * Math.sin(this.tilt) - kx * this.vel.x * Math.abs(this.vel.x);
+    // Flare (owner 2026-12-10): leaning against the way you're moving brakes harder than
+    // just letting go: the rotor's pull backwards x flareGain.
+    const flare = this.tilt * this.vel.x < 0 && Math.abs(this.vel.x) > 1 ? d.flareGain : 1;
+    let ax = G * L * Math.sin(this.tilt) * flare - kx * this.vel.x * Math.abs(this.vel.x) - d.coastDrag * this.vel.x;
     const ay = G * (L * Math.cos(this.tilt) - 1) - ky * this.vel.y * Math.abs(this.vel.y);
     this.liftRatio = L;
 
@@ -125,7 +136,7 @@ export class Heli extends Aircraft {
       this.landingRoll = true;
       this.touchdownPitch = this.pitch;
       this.touchVx = this.vel.x;
-      this.tilt = 0; this.pitch = 0;
+      this.tilt = 0; this.tiltVel = 0; this.pitch = 0;
       this.events.push({ type: 'touchdown', vy });
     }
   }

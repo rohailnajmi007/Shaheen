@@ -41,6 +41,15 @@ controls, pitch and forces.
 - Drag: horizontal sized so `maxSpeedKt` is the top speed at `maxTiltDeg`; vertical so the
   most it sinks with Up let go is `sinkMs`.
 - The body's pitch shows the disc tilt: nose down speeding up, nose up slowing down.
+- **Lean, flare, letting go (owner 2026-12-10, second pass):**
+  - The lean is big: `maxTiltDeg` 30-40 (was 18-22).
+  - The disc moves like a damped spring (`tiltHz`, `tiltDamp` 0.55). It eases into the lean,
+    and on letting go swings a touch past level and settles in about a second (it used to
+    slide back at a constant rate).
+  - Leaning against the way you're moving brakes harder (`flareGain` 1.4). From top speed to
+    10 kt: 4-6 s leaning back, 30-40 s with the keys let go (`coastDrag`, a little
+    slowing even when level). Turning round from full speed takes 4-5 s.
+  - Top speeds are unchanged (drag sized with the bigger lean).
 - `pos.x` / `vel.x` are world (+x right); `facing` +1 right, -1 left; `turnVis` the drawn
   x scale. `pointM` mirrors when facing left.
 - Measured (headless, 2026-12-10): lift-off 6-9 s after engine start, climb 1,000-1,300

@@ -182,8 +182,12 @@ const HELI_COMMON = {
   liftIdle: 0.72,           // lift with Up let go, share of the weight (it sinks)
   liftMax: 1.45,            // lift with Up held (it climbs)
   sinkMs: 4.5,              // the most it sinks with Up let go (m/s, ~890 ft/min)
-  maxTiltDeg: 20,           // rotor disc tilt with Left / Right held
-  tiltRateDeg: 28,          // how fast the disc tilts (deg/s)
+  // Lean (owner 2026-12-10: "increased by a lot"): the disc tilt with Left / Right held.
+  // It moves like a damped spring: tiltHz how quick, tiltDamp under 1 = a small swing past
+  // level when you let go, then it settles. flareGain: leaning against the way you're
+  // moving brakes this much harder.
+  maxTiltDeg: 35, tiltHz: 0.9, tiltDamp: 0.55, flareGain: 1.4,
+  coastDrag: 0.06,          // keys let go, level: slows down by itself (per s)
   turnBelowKt: 25,          // slower than this, pushing the other way turns it round
   turnS: 0.9,               // the turn round (s)
   groundBrake: 0.35,        // on the wheels: braking, in g
@@ -841,7 +845,7 @@ export const AIRCRAFT = [
     rank: 'SQN LDR', rankCall: 'Squadron Leader', rankFull: 'Squadron Leader', rankBadge: 'blue', homeBase: 'nurkhan',
     stats: { speed: 0.3, agility: 0.3, difficulty: 0.45 },
     massKg: 11100, fuelKg: 1800, burnFullKgS: 0.22, maxSpeedKt: 135,
-    liftMax: 1.32, sinkMs: 4.8, engineSpoolS: 10, tiltRateDeg: 22, maxTiltDeg: 18,
+    liftMax: 1.32, sinkMs: 4.8, engineSpoolS: 10, tiltHz: 0.7, maxTiltDeg: 30,
     camZoom: 0.85,
     sprite: 'mi17_body', cardSprite: 'mi17_card', pivot: [430.5, 235.2],
     rotor: { hub: [476.0, 14.8], r: 341, blades: 5, chord: 8, revS: 3.2, droop: 16, color: '#565c60', tip: '#d6ad40' },
@@ -856,7 +860,7 @@ export const AIRCRAFT = [
     rank: 'MAJ', rankCall: 'Major', rankFull: 'Major', rankBadge: 'blue', homeBase: 'kamra',
     stats: { speed: 0.4, agility: 0.7, difficulty: 0.55 },
     massKg: 5800, fuelKg: 1000, burnFullKgS: 0.16, maxSpeedKt: 162,
-    liftMax: 1.6, sinkMs: 4.6, tiltRateDeg: 34, maxTiltDeg: 22, turnS: 0.75,
+    liftMax: 1.6, sinkMs: 4.6, tiltHz: 1.1, maxTiltDeg: 40, turnS: 0.75,
     sprite: 'z10me_body', cardSprite: 'z10me_card', pivot: [369.7, 144.6],
     rotor: { hub: [337.6, 6.4], r: 208, blades: 5, chord: 6, revS: 4.8, droop: 9, color: '#2a2d31', tip: '#4a4f55' },
     tailRotor: { hub: [22.1, 18.5], r: 48, blades: 4, chord: 8, revS: 10, color: '#33373b', tip: '#8a9096' },
@@ -870,7 +874,7 @@ export const AIRCRAFT = [
     rank: 'FLT LT', rankCall: 'Flight Lieutenant', rankFull: 'Flight Lieutenant', rankBadge: 'white', homeBase: 'nurkhan',
     stats: { speed: 0.45, agility: 0.55, difficulty: 0.4 },
     massKg: 6400, fuelKg: 1250, burnFullKgS: 0.17, maxSpeedKt: 167,
-    liftMax: 1.5, sinkMs: 4.4, tiltRateDeg: 30, maxTiltDeg: 21,
+    liftMax: 1.5, sinkMs: 4.4, tiltHz: 0.95, maxTiltDeg: 36,
     sprite: 'aw139_body', cardSprite: 'aw139_card', pivot: [268.6, 146.5],
     rotor: { hub: [360.6, 0.7], r: 221, blades: 5, chord: 6, revS: 4.9, droop: 9, color: '#4a5157', tip: '#d4a043' },
     tailRotor: { hub: [22.1, 11.8], r: 46, blades: 4, chord: 8, revS: 10, color: '#ebebe8', tip: '#e0a030', stripes: '#c83232' },
