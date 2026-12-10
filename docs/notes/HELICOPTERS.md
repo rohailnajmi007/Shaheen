@@ -44,9 +44,9 @@ controls, pitch and forces.
 - **Lean (owner 2026-12-10, third pass):** the owner asked for a much bigger lean, then
   rejected a quick, springy one (it bounced past level when let go) as cartoonish.
   - Size: forward up to `maxTiltDeg` (30-40), back up to `backTiltDeg` (30; owner: 15 was too little).
-  - Movement: the lean rate builds up (`tiltAccelDeg`), is capped at `tiltRateDeg` (14-21
-    deg/s; owner: 7-11, then 11-16 were too slow) and eases off as the lean arrives (`tiltEase`). It
-    never overshoots: full lean takes about 2.5 s, and so does letting go back to level.
+  - Movement: the lean rate builds up (`tiltAccelDeg`), is capped at `tiltRateDeg` (25-34
+    deg/s; owner: 7-11, 11-16, 14-21 were too slow) and eases off as the lean arrives (`tiltEase`). It
+    never overshoots: full lean takes about 1.5 s, and so does letting go back to level.
   - Leaning back while moving forward brakes harder (`flareGain` 1.4). From top speed to
     10 kt: 8-10 s leaning back, 32-44 s with the keys let go (`coastDrag`, a little
     slowing even when level).
