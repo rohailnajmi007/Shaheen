@@ -437,7 +437,9 @@ body.era1965 .w { border-radius: 2px; }
 .sheet.full { position: absolute; inset: 0; width: auto; margin: 0; border-radius: 0; padding: 0; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
 .sheet.full .dhead { padding: 12px 28px; }
 .sheet.full .mform { color: var(--ink-dim); letter-spacing: 0.24em; }
-.sheet.full .mbody { padding: 24px 28px; align-content: center; justify-items: center; overflow-y: auto; gap: 26px; }
+/* safe center (owner 2026-12-10: the aircraft list was cut off at the top): centred while it
+   fits; when taller than the window it starts at the top, so all of it scrolls into view. */
+.sheet.full .mbody { padding: 24px 28px; align-content: safe center; justify-items: center; overflow-y: auto; gap: 26px; }
 .sheet.full .steptitle { font-size: clamp(20px, 3vw, 30px); letter-spacing: 0.3em; text-align: center; margin: 0; }
 .sheet.full .page { width: min(1080px, 100%); justify-items: center; }
 .sheet.full .pname { max-width: 420px; text-align: center; font-size: 26px; padding: 14px 18px; }
