@@ -115,7 +115,7 @@ export class Hud {
     const show = flight.mode === 'display';
     this.root.classList.toggle('display', show);
     $('.iname', this.root).textContent = show ? 'SHERDIL LEAD' : 'INSTRUCTOR';
-    this.el.keys.innerHTML = flight.heli ? HELI_KEY_HELP.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('') : KEY_HELP.filter((k) => !k[2] || (k[2] === 'manual' ? !show : k[2] === 'strike' ? strike : k[2] === 'smoke' ? !!(flight.data.smoke && (flight.mode === 'ferry' || show)) : k[2] === 'aam' ? !!(flight.data.aam && flight.df) : flight.armed)).map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
+    this.el.keys.innerHTML = flight.heli ? HELI_KEY_HELP.filter((k) => !k[2] || k[2] === flight.mode).map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('') : KEY_HELP.filter((k) => !k[2] || (k[2] === 'manual' ? !show : k[2] === 'strike' ? strike : k[2] === 'smoke' ? !!(flight.data.smoke && (flight.mode === 'ferry' || show)) : k[2] === 'aam' ? !!(flight.data.aam && flight.df) : flight.armed)).map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
     this.msgQueue = []; this.msgT = 0; this.trail = [];
     this.el.itext.textContent = '';
     this.el.keys.classList.remove('hide');

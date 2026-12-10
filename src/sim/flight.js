@@ -1,6 +1,8 @@
 // One flight: world layout, mission rules, landing judge, weapons, instructor.
 import { Aircraft, KT, FT, G, MACH_KT } from './aircraft.js';
 import { Heli } from './heli.js';
+import { Csar } from './rescue.js';
+import { CSAR } from '../data/rescue.js';
 import { aircraftById, SONIC } from '../data/aircraft.js';
 import { BASES, baseOf, ferryLayout, recoveryBases, REFUEL, TAXI, VIP_ROUTE_M, DISPLAY_VENUE } from '../data/world.js';
 import { GROUND_UNITS, STRIKE, AIR_DEFENCE, EJECT, DOGFIGHT, ROCKETS, ROCKET_AIM } from '../data/combat.js';
@@ -137,6 +139,12 @@ export class Flight {
       this.disp = new Display(this);
       return;
     }
+    this.csar = null;       // combat rescue (helicopters): the downed pilot (src/sim/rescue.js)
+    if (this.mode === 'csar') {
+      this.csar = new Csar(this);
+      this.say(`${this.callsign()}! Pilot down behind the lines. Get to them before the enemy does.`, true);
+      return;
+    }
     this.vip = null;        // VIP flying: the Air Marshal's comfort (src/sim/vip.js)
     if (this.mode === 'vip') {
       this.vip = new Vip(this);
@@ -191,6 +199,19 @@ export class Flight {
       this.themeStops = [
         { x: -900, theme: BASES[home].theme }, { x: mid - 1500, theme: BASES[home].theme },
         { x: mid + 1500, theme: this.dest.theme }, { x: far + this.dest.runwayM + 900, theme: this.dest.theme },
+      ];
+    } else if (this.mode === 'csar') {
+      // Combat rescue: out over enemy ground (desert) to the downed pilot, then on to a
+      // friendly base (any other base, at random) past them, shown from the start.
+      const others = recoveryBases(home);
+      const recId = others[Math.floor(Math.random() * others.length)];
+      const destX = CSAR.pilotM + CSAR.recoveryGapM;
+      this.bases = [{ ...baseOf(home, era), x: 0, visible: true }, { ...baseOf(recId, era), x: destX, visible: true }];
+      this.dest = this.bases[1];
+      this.themeStops = [
+        { x: -900, theme: BASES[home].theme }, { x: 2100, theme: BASES[home].theme },
+        { x: 3800, theme: 'desert' }, { x: destX - 2500, theme: 'desert' },
+        { x: destX - 900, theme: this.dest.theme }, { x: destX + this.dest.runwayM + 900, theme: this.dest.theme },
       ];
     } else if (this.mode === 'ferry') {
       this.bases = ferryLayout(home).map(([id, x]) => ({ ...baseOf(id, era), x, visible: true }));
@@ -303,7 +324,8 @@ export class Flight {
       case 'eject': this.bailOut(); break; // touch EJECT button: any time airborne in a strike
       case 'gear': a.toggleGear(); break;
       case 'drop':
-        if (this.data.smoke && (this.mode === 'ferry' || this.mode === 'display')) this.toggleSmoke();
+        if (this.csar) this.csar.toggleRope(); // combat rescue: the hoist
+        else if (this.data.smoke && (this.mode === 'ferry' || this.mode === 'display')) this.toggleSmoke();
         else if (this.df) this.df.fireAam(); // air to air: missile (after a lock)
         else this.dropStore();
         break;
@@ -544,6 +566,7 @@ export class Flight {
     if (this.df) this.df.step(dt);
     if (this.scr) this.scr.step(dt);
     if (this.vip) this.vip.step(dt);
+    if (this.csar) this.csar.step(dt);
     if (this.tut) {
       this.tut.step(dt);
       if (this.tut.complete && this.state !== 'done' && this.time - this.tut.doneAt > TUTORIAL.endS) this.finishLesson();
@@ -651,10 +674,11 @@ export class Flight {
   heliCue() {
     const a = this.ac;
     if (this.tut) return this.tut.cue;
+    if (this.csar && this.airborneOnce) return this.csar.cue;
     if (!a.onGround || this.state === 'rollout' || this.state === 'stopover') return null;
     if (!a.engineOn) return { t: 'START THE ENGINE', s: 'PRESS E' };
     if (a.rpm < 0.97) return { t: 'ROTOR SPINNING UP', s: `${Math.round(a.rpm * 100)}% · WAIT FOR IT` };
-    return { t: 'LIFT OFF', s: 'HOLD ↑ · LET GO TO SINK · ← → TO FLY', go: true };
+    return { t: 'LIFT OFF', s: 'HOLD ↑ · LET GO TO SINK · → TO FLY FORWARD', go: true };
   }
 
   // Touchdown: too fast down, too fast along or tilted = crash; else landed (rolls to a stop).
@@ -664,6 +688,7 @@ export class Flight {
     const kt = Math.abs(a.touchVx) * KT;
     const tilt = Math.abs(a.touchdownPitch) * 180 / Math.PI;
     if (fpm > d.hardFpm) this.crash(`Far too hard: ${Math.round(fpm)} ft/min. Hold UP before the ground.`, fpm);
+    else if (this.csar && !this.csar.aboard && Math.abs(a.pos.x - this.csar.pilotX) < CSAR.noLandM) this.failMission('You landed in enemy territory. Pick the pilot up with the hoist.');
     else if (tilt > d.maxTouchDeg) this.crash('Landed tilted: the rotor hit the ground.', fpm);
     else if (kt > d.maxTouchKt) this.crash(`Touched down at ${Math.round(kt)} kt: it tipped over. Slow down first.`, fpm);
     else {
@@ -1056,6 +1081,7 @@ export class Flight {
         hits: this.df.hitsOnBandit, over: this.df.phase === 'over',
       } : null,
       scramble: this.scr ? { scrambleS: this.scr.scrambleS, refuelled: this.scr.refuelled } : null,
+      csar: this.csar ? { rescued: this.csar.aboard, leftS: this.csar.leftS, steadyPct: this.csar.steadyPct } : null,
       vip: this.vip ? { comfort: this.vip.pct, parS: this.vip.parS, lost: this.vip.lost, title: vipTitle(this.vip.pct) } : null,
       mode: this.mode,
       from: this.bases[0].short,
@@ -1104,6 +1130,9 @@ export class Flight {
       const V = VIP.score, late = Math.max(0, r.timeS - r.vip.parS);
       return base + Math.round(r.vip.comfort * V.comfortPerPct) + Math.round(Math.max(0, V.timeMax - late * V.latePerS));
     }
+    // Combat rescue: the pilot rescued, the time to spare, how steady you held the winch.
+    const cs = r.csar, CS = CSAR.score;
+    if (cs) return base + (cs.rescued ? CS.rescued + Math.round((cs.leftS || 0) * CS.perSecondLeft) + Math.round(cs.steadyPct / 100 * CS.steadyMax) : 0);
     return base + fuel + tgt + def + scr;
   }
 
@@ -1127,6 +1156,18 @@ export class Flight {
     r.score = 0;
     // Owner 2026-12-05: a plain line, no telling off.
     this.say(this.eject ? 'Aircraft lost. You ejected safely.' : `Mission failed. ${reason}`, true);
+    this.end(r);
+  }
+
+  // Mission failed without a crash (combat rescue: the enemy got the pilot first).
+  failMission(reason) {
+    if (this.state === 'done') return;
+    const r = this.baseResult();
+    r.grade = 'FAILED';
+    r.title = 'MISSION FAILED';
+    r.reasons.push(reason);
+    r.score = 0;
+    this.say(`Mission failed. ${reason}`, true);
     this.end(r);
   }
 

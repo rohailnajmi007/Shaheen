@@ -39,7 +39,7 @@ function buildHut() {
 // flight suit, darker bomber jacket with a grey fur collar, aviator sunglasses, dark hair,
 // grey-lilac gloves, brown boots, helmet carried in the near hand. Crewman: blue coverall,
 // hi-vis vest, ear defenders. c / cf: near / far-side colours (already lit).
-function drawPerson(ctx, v, x, y, o) {
+export function drawPerson(ctx, v, x, y, o) {
   const H = o.h, f = o.face, S = v.S, c = o.c, cf = o.cf;
   const P = (q) => [v.sx(x + q[0] * f), v.sy(y + q[1])];
   const dir = (a, len) => [Math.sin(a) * len, -Math.cos(a) * len];
@@ -67,6 +67,13 @@ function drawPerson(ctx, v, x, y, o) {
       const s = 2.5 + 0.3 * Math.sin(p + Math.PI);
       arms.push([s, s + 0.25]);
     }
+  } else if (o.pose === 'wave') {
+    // Combat rescue: the downed pilot waving the helicopter in (near arm over the head).
+    for (let i = 0; i < 2; i++) legs.push([i ? -0.08 : 0.08, i ? -0.08 : 0.08]);
+    arms.push([2.7 + 0.35 * Math.sin(ph), 2.9 + 0.5 * Math.sin(ph)], [0.08, 0.2]);
+  } else if (o.pose === 'hang') {
+    // Combat rescue: on the hoist, both hands up on the cable, legs hanging.
+    for (let i = 0; i < 2; i++) { legs.push([i ? 0.05 : 0.18, i ? -0.05 : -0.12]); arms.push([3.0, 3.12]); }
   } else if (o.pose === 'carry') {
     for (let i = 0; i < 2; i++) {
       const p = ph + i * Math.PI, a = 0.4 * Math.sin(p);
@@ -78,7 +85,7 @@ function drawPerson(ctx, v, x, y, o) {
   }
   // Feet on the ground (running bob).
   const footY = legs.map(([a, b]) => hip[1] + dir(a, thigh)[1] + dir(b, shin)[1]);
-  if (o.pose !== 'sit' && o.pose !== 'climb') hip = [hip[0], hip[1] - Math.min(...footY) + 0.035 * H];
+  if (o.pose !== 'sit' && o.pose !== 'climb' && o.pose !== 'hang') hip = [hip[0], hip[1] - Math.min(...footY) + 0.035 * H];
   const sh = add(hip, [Math.sin(lean) * 0.3 * H, Math.cos(lean) * 0.3 * H]);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const seg = (p, q, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, w * S); ctx.beginPath(); ctx.moveTo(...P(p)); ctx.lineTo(...P(q)); ctx.stroke(); };
@@ -137,7 +144,7 @@ function drawPerson(ctx, v, x, y, o) {
 }
 
 // The two palettes (near, far: darker) of a person, lit by the time of day.
-function personColours(keys, light) {
+export function personColours(keys, light) {
   const near = {}, far = {}, dim = light.map((l) => l * 0.7);
   for (const [k, hex] of Object.entries(keys)) { near[k] = shade(hex, light); far[k] = shade(hex, dim); }
   return [near, far];

@@ -1,5 +1,6 @@
 // Draws the world, the aircraft and effects on one canvas.
 import { drawRotors } from './heli.js';
+import { drawRescue, drawRescueMarker } from './rescue.js';
 import { images, tinted, SOFT, makeCanvas, rng, imageState } from './assets.js';
 import { LAYERS, TILE_W, buildLayer, buildGround, buildClouds, buildStars, buildBase, buildTarget, buildFuelTruck, FLOODLIGHT, BILLBOARD } from './scenery.js';
 import { Particles } from './particles.js';
@@ -429,6 +430,7 @@ export class Renderer {
       this.drawAircraft(ctx, v, flight.data, T.four);
     }
     if (!flight.ac.crashed) this.drawAircraft(ctx, v, flight.data, st);
+    if (flight.csar) drawRescue(this, ctx, v, flight, st); // combat rescue: pilot, squad, hoist cable
     if (this.scrDraw) this.scrDraw.front(this, ctx, v, flight, alpha, st);
     if (this.team && !disp.broken && !disp.fadePhase && !flight.ac.crashed) this.drawSlotMark(ctx, v, disp);
     if (df) this.drawAams(ctx, v, flight);
@@ -443,6 +445,7 @@ export class Renderer {
     if (df) this.drawAamLock(ctx, v, flight); // over the clouds: the seeker box must always show
     if (this.bst && !df.fleeing) this.drawBanditMarker(ctx, v, flight, this.bst);
     if (this.scrDraw) this.scrDraw.marker(this, ctx, v, flight, alpha);
+    if (flight.csar) drawRescueMarker(ctx, v, flight);
     this.drawScreenFx(ctx, v, flight.ac);
     if (disp && disp.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${disp.fade})`; ctx.fillRect(0, 0, v.W, v.H); }
   }

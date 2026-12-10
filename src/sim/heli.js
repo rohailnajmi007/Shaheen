@@ -28,6 +28,7 @@ export class Heli extends Aircraft {
     this.rotorAngle = 0;  // main rotor (rad)
     this.tailAngle = 0;   // tail rotor (rad)
     this.touchVx = 0;     // horizontal speed at the last touchdown (m/s)
+    this.windAx = 0;      // gusts (rescue missions): sideways push (m/s^2), set by the mission
   }
 
   get heli() { return true; }
@@ -118,7 +119,7 @@ export class Heli extends Aircraft {
       }
     }
 
-    this.vel.x += ax * dt;
+    this.vel.x += (ax + this.windAx) * dt;
     this.vel.y += ay * dt;
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;

@@ -109,7 +109,50 @@ Steps:
 
 New checks: `rotor`, `hover`, `fastAbove`. A bot flies it in about 70 s.
 
+## Combat rescue (CSAR, owner 2026-12-10)
+
+The first of four rescue missions. The owner liked all four ideas (combat rescue, flood,
+mountain, sea) and chose combat rescue first. Missions page, fourth card. Owner's choices:
+Mi-17 and AW139; rope and people drawn in code; light gusts. Kept to what was proposed: no
+enemy fire.
+- Data: `CSAR` in `src/data/rescue.js`. Sim: `src/sim/rescue.js`. Drawing: `src/render/rescue.js`.
+- **Route:** take off from Nur Khan; the pilot is down 7 km out over desert (enemy ground).
+  Afterwards fly on to a friendly base 6 km further (any other base, at random, shown from
+  the start). The helicopter only faces right, so the way out is forward.
+- **The pilot:** waves next to a parachute; orange smoke marks the spot. An off-screen
+  marker shows the distance.
+- **The enemy:** a squad of six walks toward the pilot from 750 m past them (2.6 m/s, about
+  4:45). If they get within 12 m before the pilot is on the hook: mission failed.
+- **Pickup:**
+  - Hover low and steady over the pilot: slower than 6 kt, |V/S| under 350 ft/min.
+  - Space lowers the hoist cable (4 m/s, 45 m long; Space again raises it). The hook trails
+    behind as you move.
+  - With the hook within 4 m of the pilot, low, and you steady, the pilot clips on.
+  - The pilot is then winched up in 7 s of steady hovering; the winch stops while you aren't
+    steady.
+  - Hoist point per helicopter: `hoist` (texture px) in `src/data/aircraft.js`.
+- **Touching down within 200 m of the pilot:** mission failed (use the hoist).
+- **Gusts:** a sideways push up to 0.5 m/s², changing every 3-7 s, eased in (`windAx` on
+  the helicopter).
+- **Prompts at the top:**
+  - FLY TO THE DOWNED PILOT (km, the enemy's time).
+  - HOVER OVER THE PILOT.
+  - CABLE DOWN (hook short / past, fly lower).
+  - WINCHING UP %, or STEADY! (winch stopped).
+  - PILOT ON BOARD.
+- **Briefing and debrief:** the debrief shows the pilot rescued or not, time to spare, how
+  steady you held the winch, and the recovery landing. Failed without a crash = grade
+  `FAILED` (`failMission` in `src/sim/flight.js`).
+- **Score:** the landing, plus 1000 for the rescue, 3 a second to spare, up to 300 for a
+  steady winch.
+- **Measured (headless bot, careful hover):** the pilot on board with about 90 s to spare,
+  in both helicopters.
+
 ## Next (owner)
+
+- Flood, mountain and sea rescue (agreed ideas, to build next).
+
+## Earlier next steps
 
 - Rescue missions (Space lowers the rope) and attack missions (Space fires).
 - Touch controls are still the jets' (the throttle slider lifts at more than half).

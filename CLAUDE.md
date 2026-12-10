@@ -64,7 +64,7 @@ out of scope until the owner says otherwise.
   Esc/P pause, R restart, F3 FPS. (Old F1 debug label: not ported yet.)
   Helicopters (owner 2026-12-10): Up = rotor lift (hold; let go and it sinks), Right = lean
   forward, Left = lean back (slow down, crawl backwards); always faces right (no turning
-  round); no Down key, E engine; Space later for the rescue rope / guns.
+  round); no Down key, E engine; Space = hoist cable in combat rescue (guns later).
 - Instructor (2026-11-20: full coaching for the trainer, urgent lines only for fighters). Lines: aggressive, short shouted English, occasional censored curse
   (d*mn, h*ll, sh*tting, f*ck), nothing corny, under ~110 characters.
 - Ranks (owner, 2026-11-21): trainers (Mushshak, K-8) AVN CDT, Mirage V and F-7PG FLT LT, JF-17 and
@@ -105,7 +105,7 @@ permission (owner decides later).
 - `docs/notes/SCRAMBLE.md`: Scramble mission (alert hut, walking pilot, ladder, IL-78
   tanker, boom / probe refuelling, assist)
 - `docs/notes/AEROBATICS.md`: Sherdils display mode (formation, figures, scoring, clear HUD, the parade-ground venue in Islamabad)
-- `docs/notes/HELICOPTERS.md`: the helicopters (Alouette III, Mi-17, Z-10ME, AW139), their flight model and controls, rotor art and drawing, landing anywhere, the helicopter lesson
+- `docs/notes/HELICOPTERS.md`: the helicopters (Alouette III, Mi-17, Z-10ME, AW139), their flight model and controls, rotor art and drawing, landing anywhere, the helicopter lesson, rescue missions (combat rescue)
 - `docs/notes/VIP.md`: VIP flying mission (Nur Khan, comfort bar, target time, the five VIP jets)
 - `docs/notes/TECH.md`: stack, project structure, Godot to JS map, rendering,
   performance rules, testing recipes, git, sprite tools

@@ -77,6 +77,8 @@ const ICON = {
 ICON['1965'] = '<svg viewBox="0 0 96 64"><path d="M3 26 h11 M1 34 h10 M5 42 h11" opacity="0.5"/><path d="M86 30 L86 38 L72 40.5 L34 40 L20 38.5 L18 33 L22 31.5 L13 13 L20 13 L38 29 L58 28.5 Q65 20 74 27.5 Z" fill="currentColor" stroke="none"/><path d="M60 28.6 Q65 22.5 72 27.4 Z" fill="#000" stroke="none" opacity="0.4"/><path d="M58 37 L42 51 L49 51 L66 38 Z M28 34 L13 34.5 L14 37 L28 36.5 Z" fill="currentColor" stroke="none"/><ellipse cx="86" cy="34" rx="1.6" ry="3.2" fill="#000" stroke="none" opacity="0.7"/></svg>';
 // Helicopters (owner 2026-12-10): a helicopter side on, the rotor a line over it.
 ICON.heli = '<svg viewBox="0 0 96 64"><path d="M14 17 h68" stroke-width="3"/><path d="M48 17 v7"/><path d="M8 28 l4 -6 M8 22 l4 6" opacity="0.7"/><path d="M10 25 L38 28 Q44 23 56 23 Q70 23 76 31 Q80 37 76 42 L44 42 Q36 42 34 36 L11 28 Z" fill="currentColor" stroke="none"/><path d="M62 26 Q71 26 74 33 L62 33 Z" fill="#000" stroke="none" opacity="0.4"/><path d="M40 48 h36 M46 42 v6 M70 42 v6"/></svg>';
+// Combat rescue (owner 2026-12-10): a helicopter with the hoist cable down to a person.
+ICON.csar = '<svg viewBox="0 0 96 64"><path d="M22 9 h52" stroke-width="3"/><path d="M48 9 v5"/><path d="M14 17 L36 19 Q40 15 50 15 Q62 15 66 22 Q68 27 64 30 L40 30 Q34 30 32 26 L15 19 Z" fill="currentColor" stroke="none"/><path d="M38 34 h26"/><path d="M56 30 V50" stroke-dasharray="3 2"/><circle cx="56" cy="51" r="2.4" fill="currentColor"/><path d="M8 60 h80"/><circle cx="56" cy="44" r="0" /></svg>';
 ICON.modern = '<svg viewBox="0 0 96 64"><path d="M18 31.5 L2 34.5 L18 37.5 Z" fill="currentColor" stroke="none" opacity="0.5"/><path d="M93 34 L78 31 Q71 23.5 62 28 L40 29 L32 28.5 L20 10 L15 10 L18 30 L18 38 L40 39 L50 42.5 L66 42.5 L70 38.5 L80 37 Z" fill="currentColor" stroke="none"/><path d="M63 28 Q71 24 77.5 30.8 Z" fill="#000" stroke="none" opacity="0.4"/><path d="M58 38 L38 48 L31 48 L42 38 Z M30 35 L14 34 L14 37 L30 37.5 Z" fill="currentColor" stroke="none"/></svg>';
 // Free flight: a jet over a long dashed line. Missions: a siren with alert rays.
 ICON.free = '<svg viewBox="0 0 96 64"><path d="M6 50 h84" stroke-dasharray="6 5"/><path d="M30 30 l22 0 l9 -8 l4 0 l-5 9 l9 1 l0 3 l-9 1 l5 9 l-4 0 l-9 -8 l-22 0 z" fill="currentColor" stroke="none"/></svg>';
@@ -119,7 +121,7 @@ function fitsTag(s) {
   return tagCtx.measureText(t).width + (t.length + 1) * TAG.spacingEm * TAG.px <= TAG.innerPx;
 }
 function fitName(s) { let t = s; while (t && !fitsTag(t)) t = t.slice(0, -1); return t; }
-const MODE_NAME = { vip: 'VIP FLIGHT', scramble: 'SCRAMBLE', ferry: 'FERRY FLIGHT', strike: 'AIR TO GROUND', dogfight: 'AIR TO AIR', display: 'AEROBATICS · SHERDILS' };
+const MODE_NAME = { csar: 'COMBAT RESCUE', vip: 'VIP FLIGHT', scramble: 'SCRAMBLE', ferry: 'FERRY FLIGHT', strike: 'AIR TO GROUND', dogfight: 'AIR TO AIR', display: 'AEROBATICS · SHERDILS' };
 // Which missions an aircraft can fly.
 const modeOk = (m, a) => (a.modes || ['ferry']).includes(m);
 // What it carries, by kind, one line each (owner 2026-11-21): "4 laser guided bombs", "20 mm cannon".
@@ -548,6 +550,13 @@ export class Briefing {
       orders = [`The Air Marshal is on board. Fly him from ${dep.short} to ${f.dest.short}, ${(f.dest.x / 1000).toFixed(1)} km.`,
         'Smooth: tap the keys, no steep climbs or dives, ease the power, brake gently.',
         'Keep the comfort bar (right) full. Land softly.', `Target time ${mm}:${ss}.`];
+    } else if (f.mode === 'csar') {
+      const C = f.csar, mm = Math.floor(C.enemyS / 60), ss = String(Math.floor(C.enemyS % 60)).padStart(2, '0');
+      head = 'Combat rescue';
+      orders = [`A pilot is down behind the lines, ${(C.pilotX / 1000).toFixed(0)} km out. Orange smoke marks the spot.`,
+        `An enemy squad is walking to them: about ${mm}:${ss}. Get there first.`,
+        'Hover low and steady over the pilot. Space lowers the hoist cable.',
+        'Hold steady while the pilot is winched up.', `Then fly on to ${f.dest.short} and land.`];
     } else if (f.mode === 'scramble') {
       const ft = Math.round(SCRAMBLE.tanker.altM * 3.281 / 100) * 100;
       head = 'Scramble';
@@ -567,7 +576,7 @@ export class Briefing {
       orders = [`Take off from ${dep.short}.`, `Fly to ${f.dest.short} and land there.`];
     }
     this.root.innerHTML = `
-      <div class="modal debrief brief ${!f.lesson && (f.mode === 'strike' || f.mode === 'dogfight' || f.mode === 'scramble') ? 'warn' : 'ok'}">
+      <div class="modal debrief brief ${!f.lesson && (f.mode === 'strike' || f.mode === 'dogfight' || f.mode === 'scramble' || f.mode === 'csar') ? 'warn' : 'ok'}">
         <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>BRIEFING</span></div>
         <div class="stamp"><div class="shead">${esc(head.toUpperCase())}</div></div>
         <ol class="orders">${orders.map((o) => `<li>${esc(o)}</li>`).join('')}</ol>
@@ -628,7 +637,14 @@ export class Result {
     const nextL = tut && tut.complete ? nextLesson(tut.id) : null;
     const air = r.mode === 'dogfight' || scr;
     const show = r.mode === 'display';
-    if (tut) {
+    const cs = r.csar;
+    const failed = r.grade === 'FAILED';
+    if (cs) {
+      if (crash) { head = 'MISSION FAILED'; sub = 'AIRCRAFT LOST'; tone = 'bad'; }
+      else if (failed) { head = 'MISSION FAILED'; sub = r.reasons[0]?.startsWith('The enemy') ? 'THE ENEMY GOT THE PILOT' : 'PILOT NOT RESCUED'; tone = 'bad'; }
+      else if (cs.rescued) { head = 'MISSION SUCCESSFUL'; sub = 'PILOT RESCUED'; tone = 'ok'; }
+      else { head = 'MISSION FAILED'; sub = 'PILOT LEFT BEHIND'; tone = 'bad'; }
+    } else if (tut) {
       if (tut.complete) { head = 'LESSON COMPLETE'; sub = nextL ? `NEXT: ${nextL.name.toUpperCase()}` : 'TUTORIAL DONE · READY FOR THE REAL THING'; tone = 'ok'; }
       else { head = 'TRY AGAIN'; sub = crash ? 'AIRCRAFT LOST' : 'LESSON NOT FINISHED'; tone = 'bad'; }
     } else if (vip) {
@@ -658,7 +674,7 @@ export class Result {
     const ds = r.display;
     const pctCls = (p) => (p >= 90 ? 'ok' : p >= 60 ? '' : p >= 40 ? 'warn' : 'bad');
     // Debrief (owner 2026-12-04: simplify, no rounds fired etc.): the outcome rows only.
-    const recovery = row(air || strike ? 'RECOVERY' : 'LANDING', (air || strike) && !crash ? `${r.dest.toUpperCase()} · ${landing}` : landing, crash ? 'bad' : '');
+    const recovery = row(air || strike || cs ? 'RECOVERY' : 'LANDING', (air || strike || cs) && !crash ? `${r.dest.toUpperCase()} · ${landing}` : landing, crash ? 'bad' : '');
     const rows = tut ? [
       row('LESSON', tut.name.toUpperCase()),
       row('STEPS DONE', `${tut.complete ? tut.count : tut.step - 1} / ${tut.count}`, tut.complete ? 'ok' : 'warn'),
@@ -670,7 +686,12 @@ export class Result {
       row('VIP COMFORT', `${vip.comfort}%`, pctCls(vip.comfort)),
       row('TIME', `${mm}:${String(ss).padStart(2, '0')} · TARGET ${Math.floor(vip.parS / 60)}:${String(Math.round(vip.parS % 60)).padStart(2, '0')}`, crash ? '' : r.timeS <= vip.parS ? 'ok' : 'warn'),
       recovery,
-    ].join('') : scr ? [
+    ].join('') : cs ? [
+      row('PILOT', cs.rescued ? 'RESCUED' : 'NOT RESCUED', cs.rescued ? 'ok' : 'bad'),
+      cs.rescued && row('TIME TO SPARE', `${Math.floor(cs.leftS / 60)}:${String(Math.floor(cs.leftS % 60)).padStart(2, '0')}`, cs.leftS >= 60 ? 'ok' : 'warn'),
+      cs.rescued && row('STEADY ON THE WINCH', `${cs.steadyPct}%`, pctCls(cs.steadyPct)),
+      !failed && recovery,
+    ].filter(Boolean).join('') : scr ? [
       row('SCRAMBLE TIME', r.scramble.scrambleS == null ? 'NOT AIRBORNE' : `${Math.round(r.scramble.scrambleS)} S`, r.scramble.scrambleS == null ? 'bad' : r.scramble.scrambleS <= SCRAMBLE.goodS ? 'ok' : 'warn'),
       row('BANDITS DESTROYED', `${dfr.kills} / ${dfr.total}`, dfr.kills === dfr.total ? 'ok' : dfr.kills ? 'warn' : 'bad'),
       row('AIR-TO-AIR REFUEL', r.scramble.refuelled ? 'DONE' : 'NOT DONE', r.scramble.refuelled ? 'ok' : 'bad'),
@@ -688,8 +709,8 @@ export class Result {
     if (tut?.wings) { this.showWings(opts, r.unlocked); return; }
     this.root.innerHTML = `
       <div class="modal debrief ${tone}">
-        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${tut ? 'TUTORIAL' : show ? 'DISPLAY REPORT' : vip ? 'VIP FLIGHT REPORT' : strike || air ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
-        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${tut ? 'TUTORIAL' : show ? 'SHERDILS' : vip ? 'VIP FLIGHT' : scr ? 'SCRAMBLE' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
+        <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${tut ? 'TUTORIAL' : show ? 'DISPLAY REPORT' : vip ? 'VIP FLIGHT REPORT' : strike || air || cs ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
+        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${tut ? 'TUTORIAL' : show ? 'SHERDILS' : vip ? 'VIP FLIGHT' : cs ? 'COMBAT RESCUE' : scr ? 'SCRAMBLE' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
         <div class="stamp"><div class="shead">${head}</div><div class="ssub">${esc(sub)}</div></div>
         <div class="drows">${rows}</div>
         ${r.unlocked?.length ? `<div class="unlockbar">NEW AIRCRAFT UNLOCKED<b>${esc(r.unlocked.join(' · '))}</b><small>FREE FLIGHT · AIR TO AIR</small></div>` : ''}

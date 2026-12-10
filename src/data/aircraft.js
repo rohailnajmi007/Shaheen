@@ -848,6 +848,7 @@ export const AIRCRAFT = [
     massKg: 11100, fuelKg: 1800, burnFullKgS: 0.22, maxSpeedKt: 135,
     liftMax: 1.32, sinkMs: 4.8, engineSpoolS: 10, tiltRateDeg: 11, maxTiltDeg: 30,
     camZoom: 0.85,
+    hoist: [601, 111],        // rescue hoist over the cabin door (texture px)
     sprite: 'mi17_body', cardSprite: 'mi17_card', pivot: [430.5, 235.2],
     rotor: { hub: [476.0, 14.8], r: 341, blades: 5, chord: 8, revS: 3.2, droop: 16, color: '#565c60', tip: '#d6ad40' },
     tailRotor: { hub: [-3.4, 31.8], r: 79, blades: 3, chord: 13, revS: 9, color: '#b9bfc5', tip: '#c8302a' },
@@ -876,6 +877,7 @@ export const AIRCRAFT = [
     stats: { speed: 0.45, agility: 0.55, difficulty: 0.4 },
     massKg: 6400, fuelKg: 1250, burnFullKgS: 0.17, maxSpeedKt: 167,
     liftMax: 1.5, sinkMs: 4.4, tiltRateDeg: 15, maxTiltDeg: 36,
+    hoist: [316, 33],         // rescue hoist over the cabin door (texture px)
     sprite: 'aw139_body', cardSprite: 'aw139_card', pivot: [268.6, 146.5],
     rotor: { hub: [360.6, 0.7], r: 221, blades: 5, chord: 6, revS: 4.9, droop: 9, color: '#4a5157', tip: '#d4a043' },
     tailRotor: { hub: [22.1, 11.8], r: 46, blades: 4, chord: 8, revS: 10, color: '#ebebe8', tip: '#e0a030', stripes: '#c83232' },

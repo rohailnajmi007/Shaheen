@@ -21,6 +21,15 @@ export const MISSIONS = [
     dest: true,
     ready: true,
   },
+  {
+    // Owner 2026-12-10: helicopter rescue, the first of four (flood, mountain and sea rescue
+    // to come). Mi-17 and AW139 (owner). Numbers: CSAR in src/data/rescue.js.
+    id: 'csar',
+    name: 'Combat rescue',
+    note: 'Winch up a downed pilot behind the lines before the enemy gets there.',
+    aircraft: ['mi17', 'aw139'],
+    ready: true,
+  },
 ];
 
 export const missionById = (id) => MISSIONS.find((m) => m.id === id) || MISSIONS[0];
