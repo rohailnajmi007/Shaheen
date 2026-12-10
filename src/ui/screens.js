@@ -186,7 +186,7 @@ export class Menu {
             <div class="mcards acs">${AIRCRAFT.map((a) => `
               <button class="mcard accard${a.unlock ? ' bonus' : ''}" data-id="${a.id}">
                 ${a.unlock ? `<span class="acbonus">BONUS</span><small class="aclock">${LOCK}${esc(a.unlock.note)}</small>` : ''}
-                <div class="acimg"><img src="${base}sprites/${a.sprite}.png" alt="" />${[a.elevatorSprite, a.canardSprite].filter(Boolean).map((l) => `<img src="${base}sprites/${l}.png" alt="" />`).join('')}</div>
+                <div class="acimg"><img src="${base}sprites/${a.cardSprite || a.sprite}.png" alt="" />${[a.elevatorSprite, a.canardSprite].filter(Boolean).map((l) => `<img src="${base}sprites/${l}.png" alt="" />`).join('')}</div>
                 <b>${a.name}</b>
                 <span class="acrole">${a.role}</span>
                 <small class="acwpn">${armament(a)}</small>

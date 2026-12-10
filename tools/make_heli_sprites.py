@@ -20,7 +20,8 @@ SOURCE px:
   white  - boxes where near-white is background too (gaps enclosed by the art)
   holes  - seed points: enclosed white flooded to background from there
   pivot_x - the main wheel's x (the aircraft origin; its y = the lowest wheel pixel)
-Writes public/sprites/<name>_body.png and prints the texture-px numbers for
+Writes public/sprites/<name>_body.png (no rotors, for the game) and <name>_card.png (the
+whole helicopter, rotors on, for the aircraft cards) and prints the texture-px numbers for
 src/data/aircraft.js.
 """
 import sys
@@ -71,6 +72,7 @@ CONFIGS = {
 }
 
 
+CARD_W = 480     # aircraft card picture width (px)
 MIN_PIECE = 150  # loose bits of blade left after the cut (fewer px than this) are dropped
 
 
@@ -128,6 +130,10 @@ def build(name, cfg, debug=False):
             for x in range(bx0, bx1):
                 if px[x, y][3] and is_bg_loose(px[x, y]):
                     px[x, y] = (0, 0, 0, 0)
+    # The aircraft card picture: the whole helicopter, rotors on (owner 2026-12-10: the
+    # cards showed the bare bodies). Background and caption gone, CARD_W px wide.
+    card = im.crop(im.getbbox())
+    card.resize((CARD_W, round(card.height * CARD_W / card.width)), Image.LANCZOS).save("public/sprites/%s_card.png" % name)
     # Main rotor: everything in the box except the keep boxes.
     m = cfg["main"]
     x0, y0, x1, y1 = m["box"]
