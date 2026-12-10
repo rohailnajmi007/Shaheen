@@ -143,6 +143,7 @@ One chunk at a time, in this order (owner chose sound first).
   - Done (2026-12-10): helicopter handling reworked (owner): much bigger lean, the lean eases in and settles back naturally (damped spring), leaning against your motion brakes hard (flare), a little natural slowing when level; cards show the whole helicopter, rotors on.
   - Done (2026-12-10): helicopter handling, third pass (owner): no turning round (always faces right; Left leans back: slow down, crawl backwards), the lean comes on and off slowly and smoothly with no bounce.
   - Done (2026-12-10): **Combat rescue** (helicopter mission, Mi-17 / AW139): fly out to a downed pilot behind the lines before an enemy squad walking to them gets there, hover low and steady, Space lowers the hoist cable, hold steady while they're winched up, then land at a friendly base ahead; light gusts; code-drawn pilot, parachute, orange smoke, squad and cable (HELICOPTERS.md).
+  - Done (2026-12-10): downed pilot 3.5 km out (was 7); helicopter lean about 30% quicker (full in ~2.5 s, still no overshoot); music in random order, a new random song at every flight / mission start (HELICOPTERS.md, UI.md).
   - Next (owner): flood, mountain and sea rescue missions (agreed), then attack missions.
   - Earlier note: helicopter rescue missions (Space lowers the rope) and attack missions (Space fires); touch controls for helicopters.
   - TODO (owner 2026-12-10): locks are switched OFF for testing (`LOCKS_ON = false` in `src/data/aircraft.js`). Turn them back on at the day's final push.

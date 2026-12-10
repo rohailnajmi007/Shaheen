@@ -15,7 +15,8 @@ export class MusicPlayer {
   constructor(root) {
     this.root = root;
     this.tracks = MUSIC.tracks;
-    this.i = 0;
+    this.i = undefined;
+    this.recent = []; // songs played lately (not picked again soon)
     this.el = new Audio();
     this.el.preload = 'auto';
     this.el.addEventListener('ended', () => this.next(true));
@@ -46,30 +47,49 @@ export class MusicPlayer {
     root.querySelector('.mplay').addEventListener('click', () => this.toggle());
     root.querySelector('.mnext').addEventListener('click', () => this.next());
     this.era = 'modern';
-    this.load(this.list()[0]); // the era's first track: Aasmaan (owner 2026-11-22)
+    this.load(this.pick()); // a random first song (owner 2026-12-10)
     this.render();
   }
 
-  // The playlist (indexes into tracks): the era's songs, starting with that playlist's
-  // first song (MUSIC.firstSong: modern Aasmaan, missions Sher Dil, 1965 its own).
+  // The playlist (indexes into tracks): the era's songs (1965 has its own; modern and
+  // missions share the modern ones).
   list() {
     const era = this.era === '1965' ? '1965' : 'modern';
-    let l = this.tracks.map((t, i) => ((t.era || 'modern') === era ? i : -1)).filter((i) => i >= 0);
-    if (!l.length) l = this.tracks.map((t, i) => i);
-    const k = l.findIndex((i) => this.tracks[i].title === MUSIC.firstSong?.[this.era]);
-    return k > 0 ? [...l.slice(k), ...l.slice(0, k)] : l;
+    const l = this.tracks.map((t, i) => ((t.era || 'modern') === era ? i : -1)).filter((i) => i >= 0);
+    return l.length ? l : this.tracks.map((t, i) => i);
   }
 
-  // Playlist: 'modern', '1965' (start-screen choice, or the jet being flown) or 'missions'
-  // (owner 2026-12-04: the missions start with Sher Dil). A new playlist starts at its first song.
+  // A random song from the playlist (owner 2026-12-10: randomise a lot, so people hear
+  // different things): never the one playing, and not one of the last MUSIC.noRepeat played
+  // while the playlist has others left.
+  pick() {
+    const l = this.list();
+    let pool = l.filter((i) => i !== this.i && !this.recent.includes(i));
+    if (!pool.length) pool = l.filter((i) => i !== this.i);
+    if (!pool.length) pool = l;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  // Playlist: 'modern', '1965' (start-screen choice, or the jet being flown) or 'missions'.
+  // A new playlist starts on a random song of it. Returns true if the song changed.
   setEra(era) {
     era = era === '1965' || era === 'missions' ? era : 'modern';
-    if (era === this.era) return;
+    if (era === this.era) return false;
+    const same = (era === '1965') === (this.era === '1965'); // same songs (modern / missions)
     this.era = era;
-    const first = this.list()[0];
-    if (first === this.i) return;
-    if (!this.wanted || !this.started || this.el.paused) { this.level = 0; this.apply(); this.load(first); if (this.wanted) this.play(); return; }
-    this.fade(0, () => { this.load(first); this.play(); });
+    if (same) return false;
+    this.change();
+    return true;
+  }
+
+  // Switch to another random song (fade out, then in). Also called when a flight or
+  // mission starts (owner 2026-12-10: different songs when starting missions).
+  change() {
+    const to = this.pick();
+    if (to === this.i) return;
+    if (!this.wanted || !this.started || this.el.paused) { this.level = 0; this.apply(); this.load(to); if (this.wanted) this.play(); return; }
+    this.switching = true;
+    this.fade(0, () => { this.switching = false; this.load(to); this.play(); });
   }
 
   // Louder in the menus, briefing and debrief; quieter while flying (same song).
@@ -98,6 +118,7 @@ export class MusicPlayer {
   }
 
   load(i) {
+    if (this.i !== undefined && this.i !== i) { this.recent.unshift(this.i); this.recent.length = Math.min(this.recent.length, MUSIC.noRepeat); }
     this.i = ((i % this.tracks.length) + this.tracks.length) % this.tracks.length;
     this.failed = false;
     this.el.src = this.tracks[this.i].file;
@@ -122,24 +143,27 @@ export class MusicPlayer {
     this.render();
   }
 
-  // Next track (auto: the last one ended, so no fade-out needed).
+  // Next track: a random one (auto: the last one ended, so no fade-out needed).
   next(auto = false) {
-    const l = this.list();
-    const go = () => { this.load(l[(l.indexOf(this.i) + 1) % l.length]); if (this.wanted) this.play(); };
-    if (auto || !this.wanted || this.el.paused) { this.level = 0; this.apply(); go(); } else this.fade(0, go);
+    const go = () => { this.load(this.pick()); if (this.wanted) this.play(); };
+    if (auto || !this.wanted || this.el.paused) { this.level = 0; this.apply(); go(); }
+    else { this.switching = true; this.fade(0, () => { this.switching = false; go(); }); }
   }
 
   setMuted(m) { this.muted = m; this.apply(); }
   // Crash song on / off: the music makes room for it.
-  duck(on) { this.ducked = on; if (this.wanted && !this.el.paused) this.fade(this.target()); }
+  // (Not while a song change is fading out: that would cancel the change; the new song
+  // fades in to the right level anyway.)
+  duck(on) { this.ducked = on; if (this.wanted && !this.el.paused && !this.switching) this.fade(this.target()); }
 
   // Silent during tutorial lessons (owner 2026-12-04); the song keeps running underneath.
-  setQuiet(on) { if (on === !!this.quiet) return; this.quiet = on; if (this.wanted && !this.el.paused) this.fade(this.target()); }
+  setQuiet(on) { if (on === !!this.quiet) return; this.quiet = on; if (this.wanted && !this.el.paused && !this.switching) this.fade(this.target()); }
   target() { return this.quiet ? 0 : this.ducked ? MUSIC.duck : 1; }
   apply() { this.el.volume = this.muted ? 0 : Math.max(0, Math.min(1, this.level * this.sceneVol)); }
 
   fade(to, done) {
     clearInterval(this.timer);
+    if (!done) this.switching = false; // a plain fade (pause, play) replaces a pending change
     const from = this.level, t0 = performance.now(), ms = MUSIC.fadeS * 1000;
     this.timer = setInterval(() => {
       const k = Math.min(1, (performance.now() - t0) / ms);

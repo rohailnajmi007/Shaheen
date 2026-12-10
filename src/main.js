@@ -122,6 +122,9 @@ function startFlight(o) {
   renderer.cam.zoom = 1; renderer.cam.look = 0; renderer.cam.lead = 0;
   renderer.burnX = null;
   sound.startFlight(flight.data);
+  // A new random song for every flight / mission (owner 2026-12-10); switching to the 1965
+  // playlist already changes the song.
+  if (!music.setEra(flight.data.era) && !flight.lesson) music.change();
   setFilm(flight.data.era === '1965', o.time === 'dusk' || o.time === 'night');
   hud.start(flight, o);
   menu.hide(); result.hide(); pause.hide();
@@ -246,7 +249,7 @@ function frame(now) {
   if (fps.t > 0.5) { fps.v = Math.round(fps.n / fps.t); fps.n = 0; fps.t = 0; fpsEl.textContent = `${fps.v} FPS · ${canvas.width}×${canvas.height}`; }
   handleActions();
   // Music playlist by era: the start screen's choice, or the jet being flown.
-  // Missions (menu or flight) have their own playlist, starting with Sher Dil.
+  // Missions (menu or flight) use the modern songs.
   const missions = mode === 'flight' && flight ? flight.mode === 'scramble' : settings.track === 'missions';
   music.setEra(missions ? 'missions' : mode === 'flight' && flight ? flight.data.era : settings.era);
   music.setQuiet(mode === 'flight' && !!flight?.lesson); // no music in the tutorial

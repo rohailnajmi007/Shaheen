@@ -188,7 +188,7 @@ const HELI_COMMON = {
   // (tiltEase, 1/s): no overshoot, pressing or letting go. flareGain: leaning back while
   // moving forward brakes this much harder. backDragMult: flying backwards drags this much
   // more (a slow crawl, ~25 kt at most).
-  maxTiltDeg: 35, backTiltDeg: 30, tiltRateDeg: 14, tiltAccelDeg: 16, tiltEase: 1.3, // owner 2026-12-10: a bit quicker, more back lean
+  maxTiltDeg: 35, backTiltDeg: 30, tiltRateDeg: 18, tiltAccelDeg: 21, tiltEase: 1.5, // owner 2026-12-10: quicker again (x1.3), more back lean
   flareGain: 1.4, backDragMult: 4,
   coastDrag: 0.06,          // keys let go, level: slows down by itself (per s)
   groundBrake: 0.35,        // on the wheels: braking, in g
@@ -846,7 +846,7 @@ export const AIRCRAFT = [
     rank: 'SQN LDR', rankCall: 'Squadron Leader', rankFull: 'Squadron Leader', rankBadge: 'blue', homeBase: 'nurkhan',
     stats: { speed: 0.3, agility: 0.3, difficulty: 0.45 },
     massKg: 11100, fuelKg: 1800, burnFullKgS: 0.22, maxSpeedKt: 135,
-    liftMax: 1.32, sinkMs: 4.8, engineSpoolS: 10, tiltRateDeg: 11, maxTiltDeg: 30,
+    liftMax: 1.32, sinkMs: 4.8, engineSpoolS: 10, tiltRateDeg: 14, maxTiltDeg: 30,
     camZoom: 0.85,
     hoist: [601, 111],        // rescue hoist over the cabin door (texture px)
     sprite: 'mi17_body', cardSprite: 'mi17_card', pivot: [430.5, 235.2],
@@ -862,7 +862,7 @@ export const AIRCRAFT = [
     rank: 'MAJ', rankCall: 'Major', rankFull: 'Major', rankBadge: 'blue', homeBase: 'kamra',
     stats: { speed: 0.4, agility: 0.7, difficulty: 0.55 },
     massKg: 5800, fuelKg: 1000, burnFullKgS: 0.16, maxSpeedKt: 162,
-    liftMax: 1.6, sinkMs: 4.6, tiltRateDeg: 16, maxTiltDeg: 40,
+    liftMax: 1.6, sinkMs: 4.6, tiltRateDeg: 21, maxTiltDeg: 40,
     sprite: 'z10me_body', cardSprite: 'z10me_card', pivot: [369.7, 144.6],
     rotor: { hub: [337.6, 6.4], r: 208, blades: 5, chord: 6, revS: 4.8, droop: 9, color: '#2a2d31', tip: '#4a4f55' },
     tailRotor: { hub: [22.1, 18.5], r: 48, blades: 4, chord: 8, revS: 10, color: '#33373b', tip: '#8a9096' },
@@ -876,7 +876,7 @@ export const AIRCRAFT = [
     rank: 'FLT LT', rankCall: 'Flight Lieutenant', rankFull: 'Flight Lieutenant', rankBadge: 'white', homeBase: 'nurkhan',
     stats: { speed: 0.45, agility: 0.55, difficulty: 0.4 },
     massKg: 6400, fuelKg: 1250, burnFullKgS: 0.17, maxSpeedKt: 167,
-    liftMax: 1.5, sinkMs: 4.4, tiltRateDeg: 15, maxTiltDeg: 36,
+    liftMax: 1.5, sinkMs: 4.4, tiltRateDeg: 19, maxTiltDeg: 36,
     hoist: [316, 33],         // rescue hoist over the cabin door (texture px)
     sprite: 'aw139_body', cardSprite: 'aw139_card', pivot: [268.6, 146.5],
     rotor: { hub: [360.6, 0.7], r: 221, blades: 5, chord: 6, revS: 4.9, droop: 9, color: '#4a5157', tip: '#d4a043' },

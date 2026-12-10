@@ -7,7 +7,7 @@
 // Distances in m from the home base's threshold; speeds m/s.
 
 export const CSAR = {
-  pilotM: 7000,          // the downed pilot
+  pilotM: 3500,          // the downed pilot (owner 2026-12-10: 3.5 km out, was 7)
   enemyStartM: 750,      // the enemy squad starts this far past the pilot ...
   enemyMs: 2.6,          // ... walking toward the pilot at this pace (~4:45 to get there)
   enemyReachM: 12,       // this close to an un-hooked pilot: they have the pilot, mission failed

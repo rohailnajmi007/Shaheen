@@ -44,9 +44,9 @@ controls, pitch and forces.
 - **Lean (owner 2026-12-10, third pass):** the owner asked for a much bigger lean, then
   rejected a quick, springy one (it bounced past level when let go) as cartoonish.
   - Size: forward up to `maxTiltDeg` (30-40), back up to `backTiltDeg` (30; owner: 15 was too little).
-  - Movement: the lean rate builds up (`tiltAccelDeg`), is capped at `tiltRateDeg` (11-16
-    deg/s; owner: 7-11 was too slow) and eases off as the lean arrives (`tiltEase`). It
-    never overshoots: full lean takes about 3 s, and so does letting go back to level.
+  - Movement: the lean rate builds up (`tiltAccelDeg`), is capped at `tiltRateDeg` (14-21
+    deg/s; owner: 7-11, then 11-16 were too slow) and eases off as the lean arrives (`tiltEase`). It
+    never overshoots: full lean takes about 2.5 s, and so does letting go back to level.
   - Leaning back while moving forward brakes harder (`flareGain` 1.4). From top speed to
     10 kt: 8-10 s leaning back, 32-44 s with the keys let go (`coastDrag`, a little
     slowing even when level).
@@ -116,7 +116,7 @@ mountain, sea) and chose combat rescue first. Missions page, fourth card. Owner'
 Mi-17 and AW139; rope and people drawn in code; light gusts. Kept to what was proposed: no
 enemy fire.
 - Data: `CSAR` in `src/data/rescue.js`. Sim: `src/sim/rescue.js`. Drawing: `src/render/rescue.js`.
-- **Route:** take off from Nur Khan; the pilot is down 7 km out over desert (enemy ground).
+- **Route:** take off from Nur Khan; the pilot is down 3.5 km out over desert (enemy ground).
   Afterwards fly on to a friendly base 6 km further (any other base, at random, shown from
   the start). The helicopter only faces right, so the way out is forward.
 - **The pilot:** waves next to a parachute; orange smoke marks the spot. An off-screen
