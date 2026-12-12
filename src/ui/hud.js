@@ -281,7 +281,7 @@ export class Hud {
     const tgt = f.mode === 'strike' && !f.revealed ? f.targets.find((t) => t.objective && t.alive && t.x > a.pos.x) : null;
     const df = f.df && !f.revealed ? f.df : null;
     const togo = df ? (df.b ? `${df.opp.name.toUpperCase()} ${df.dx > 0 ? 'AHEAD' : 'BEHIND'} · ${(df.range / 1000).toFixed(1)} KM`
-      : df.phase === 'inbound' ? `BANDITS ${(Math.max(0, df.fightX - a.pos.x) / 1000).toFixed(1)} KM` : 'NEXT BANDIT INBOUND') : tgt ? `TARGET ${((tgt.x - a.pos.x) / 1000).toFixed(1)} KM` : f.revealed ? `${f.dest.short} ${toGo > 0 ? (toGo / 1000).toFixed(1) + ' KM' : 'BEHIND'}` : 'LANDING BASE: AFTER ATTACK';
+      : df.phase === 'inbound' ? `BANDITS ${(Math.max(0, df.fightX - a.pos.x) / 1000).toFixed(1)} KM` : 'NEXT BANDIT INBOUND') : tgt ? `TARGET ${((tgt.x - a.pos.x) / 1000).toFixed(1)} KM` : f.revealed ? `${f.dest.short} ${toGo > (f.dest.ship ? -f.dest.runwayM : 0) ? (Math.max(0, toGo) / 1000).toFixed(1) + ' KM' : 'BEHIND'}` : 'LANDING BASE: AFTER ATTACK';
     this.set('togo', this.el.togo, togo);
 
     // Height callouts near the ground.
@@ -405,7 +405,7 @@ export class Hud {
     const a = f.ac;
     const df = f.df;
     const threats = f.armed ? f.cb.threats : [];
-    const visBases = f.bases.filter((b) => b.visible);
+    const visBases = [...f.bases.filter((b) => b.visible), ...(f.dest.ship ? [f.dest] : [])]; // sea rescue: the ship's deck too
     // Window: tactical (around you) or the whole route; eased between the two.
     const tactical = f.weapons.length > 0 || threats.length > 0 || !!(df && (df.b || df.falling.length));
     let t0, t1;

@@ -308,6 +308,15 @@ export const THEMES = {
     ground: '#dcc28e', groundDark: '#c4a874',
     sea: false, city: false, palms: true,
   },
+  // Open sea (sea rescue, 2026-12-12): no land, water to the horizon (openSea: no far shore,
+  // no tree line; the ground tile is water, waterDark its depths).
+  opensea: {
+    mountains: null, mountainsHi: 0, snow: false,
+    hills: '#c2a676', hillsHi: 0,
+    trees: '#6d7343',
+    ground: '#3f86a3', groundDark: '#1f5470',
+    sea: true, city: false, openSea: true,
+  },
   desert: {
     mountains: '#9c8574', mountainsHi: 0.3, snow: false,
     hills: '#b08b5c', hillsHi: 0.16,

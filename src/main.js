@@ -91,7 +91,7 @@ const briefing = new Briefing(document.getElementById('briefing'), {
   onTime: (t) => {
     settings.time = t; saveSettings(settings);
     flightOpts.time = t;
-    renderer.setupWorld({ bases: flight.bases, themeStops: flight.themeStops, timeId: t });
+    renderer.setupWorld({ bases: flight.bases, themeStops: flight.themeStops, seaFromX: flight.seaFromX, timeId: t });
     setFilm(flight.data.era === '1965', t === 'dusk' || t === 'night');
   },
 });
@@ -118,7 +118,7 @@ function startFlight(o) {
   sound.unlock();
   flightOpts = o;
   flight = new Flight({ aircraftId: o.aircraft, skin: o.skin, mode: o.mode, dest: o.dest, name: o.name, opponent: o.opponent, lesson: o.lesson });
-  renderer.setupWorld({ bases: flight.bases, themeStops: flight.themeStops, timeId: o.time });
+  renderer.setupWorld({ bases: flight.bases, themeStops: flight.themeStops, seaFromX: flight.seaFromX, timeId: o.time });
   renderer.cam.zoom = 1; renderer.cam.look = 0; renderer.cam.lead = 0;
   renderer.burnX = null;
   sound.startFlight(flight.data);

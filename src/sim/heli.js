@@ -14,6 +14,7 @@
 import { Aircraft, G, KT } from './aircraft.js';
 
 const D2R = Math.PI / 180;
+const FLAT = { y: 0, vy: 0 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const moveToward = (v, to, d) => (Math.abs(to - v) <= d ? to : v + Math.sign(to - v) * d);
@@ -29,6 +30,10 @@ export class Heli extends Aircraft {
     this.tailAngle = 0;   // tail rotor (rad)
     this.touchVx = 0;     // horizontal speed at the last touchdown (m/s)
     this.windAx = 0;      // gusts (rescue missions): sideways push (m/s^2), set by the mission
+    // What it stands on at x: { y (m), vy (m/s, a heaving ship's deck), water, deck }; set by
+    // the mission (sea rescue). null: flat ground at y = 0.
+    this.floorAt = null;
+    this.floor = FLAT;    // the floor under it now
   }
 
   get heli() { return true; }
@@ -102,11 +107,15 @@ export class Heli extends Aircraft {
     const ay = G * (L * Math.cos(this.tilt) - 1) - ky * this.vel.y * Math.abs(this.vel.y);
     this.liftRatio = L;
 
+    const fl = this.floorAt ? this.floorAt(this.pos.x) : FLAT;
+    this.floor = fl;
+    if (this.onGround && this.pos.y > fl.y + 0.05) { this.onGround = false; this.landingRoll = false; } // rolled off the deck
     if (this.onGround) {
       if (ay > 0 && this.rpm > 0.5) {
         this.onGround = false;
         this.landingRoll = false;
         this.bounced = false;
+        this.vel.y = fl.vy; // it leaves a heaving deck moving with it (no touching down again at once)
         this.events.push({ type: 'liftoff' });
       } else {
         // On the wheels: rolling, braked (the wheel brakes are always on, gently).
@@ -114,7 +123,7 @@ export class Heli extends Aircraft {
         const dv = d.groundBrake * G * dt;
         v = Math.abs(v) <= dv ? 0 : v - Math.sign(v) * dv;
         this.vel.x = v; this.vel.y = 0;
-        this.pos.x += v * dt; this.pos.y = 0;
+        this.pos.x += v * dt; this.pos.y = fl.y; // a heaving deck carries it up and down
         return;
       }
     }
@@ -124,9 +133,9 @@ export class Heli extends Aircraft {
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
 
-    if (this.pos.y <= 0) {
-      const vy = this.vel.y;
-      this.pos.y = 0;
+    if (this.pos.y <= fl.y) {
+      const vy = this.vel.y - fl.vy; // against a rising deck it lands harder
+      this.pos.y = fl.y;
       this.vel.y = 0;
       this.onGround = true;
       this.landingRoll = true;

@@ -23,10 +23,10 @@ export const KEY_HELP = [
 ];
 
 // Helicopters (owner 2026-12-10): Up = lift, Left / Right = fly that way, no Down key.
-// Space: the hoist cable in combat rescue (third field: shown only in that mission).
+// Space: the hoist cable in the sea rescue (third field: shown only in that mission).
 export const HELI_KEY_HELP = [
   ['↑', 'Rotor lift (hold) · let go to sink'], ['→ / ←', 'Lean forward / back'], ['E', 'Engine'],
-  ['Space', 'Hoist cable down / up', 'csar'], ['Esc', 'Pause'],
+  ['Space', 'Hoist cable down / up', 'sea'], ['Esc', 'Pause'],
 ];
 
 export class Input {

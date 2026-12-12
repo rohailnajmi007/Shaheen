@@ -22,11 +22,11 @@ export const MISSIONS = [
     ready: true,
   },
   {
-    // Owner 2026-12-10: helicopter rescue, the first of four (flood, mountain and sea rescue
-    // to come). Mi-17 and AW139 (owner). Numbers: CSAR in src/data/rescue.js.
-    id: 'csar',
-    name: 'Combat rescue',
-    note: 'Winch up a downed pilot behind the lines before the enemy gets there.',
+    // Owner 2026-12-10: helicopter rescue. Owner 2026-12-12: over the sea (it was a combat
+    // rescue in the desert). Mi-17 and AW139 (owner). Numbers: SEA_RESCUE in src/data/rescue.js.
+    id: 'sea',
+    name: 'Sea rescue',
+    note: 'Winch a ditched pilot out of the sea, land on a rolling frigate deck.',
     aircraft: ['mi17', 'aw139'],
     ready: true,
   },

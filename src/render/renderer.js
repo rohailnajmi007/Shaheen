@@ -1,6 +1,6 @@
 // Draws the world, the aircraft and effects on one canvas.
 import { drawRotors } from './heli.js';
-import { drawRescue, drawRescueMarker } from './rescue.js';
+import { drawRescue, drawRescueMarker, drawShip } from './rescue.js';
 import { images, tinted, SOFT, makeCanvas, rng, imageState } from './assets.js';
 import { LAYERS, TILE_W, buildLayer, buildGround, buildClouds, buildStars, buildBase, buildTarget, buildFuelTruck, FLOODLIGHT, BILLBOARD } from './scenery.js';
 import { Particles } from './particles.js';
@@ -41,6 +41,10 @@ export const ATTACK_CAM = {
 // of the screen width, the ground kept on screen at groundAtH of the height; the zoom is
 // maxZoom (targets at their normal size) and only drops toward minZoom as the jet climbs,
 // so the jet stays below jetTopH. Higher than that the ground leaves the bottom.
+// Sea rescue coast (drawCoast): beach width, sand colours (rgb), the water's top band (rgb,
+// depth m), the surf (m wide, s to wash in and out).
+const COAST = { beachM: 40, sand: '214,192,146', wetSand: '160,140,104', top: [72, 140, 168], bandM: 0.8, surfM: 6, surfS: 5 };
+const TAU = Math.PI * 2;
 export const ROCKET_CAM = { maxZoom: 0.36, minZoom: 0.22, jetAtW: 0.2, groundAtH: 0.84, jetTopH: 0.26, blendS: 1.2 };
 // Air-to-ground combat drawing (owner, 2026-11-19).
 // Next-target marker at the screen edge (air to ground): margin, colours, distance under
@@ -361,6 +365,7 @@ export class Renderer {
     const ox = (Math.random() - 0.5) * sh, oy = (Math.random() - 0.5) * sh;
     const cx = c.x, cy = c.y, W2 = v.W / 2 + ox, H2 = v.H / 2 + oy;
     v.sx = (x) => (x - cx) * v.S + W2;
+    v.wx = (px) => (px - W2) / v.S + cx; // screen x back to world x
     v.sy = (y) => H2 - (y - cy) * v.S;
     v.groundY = v.sy(0);
     v.restY = 0.74 * v.H;
@@ -402,14 +407,15 @@ export class Renderer {
     this.updateShards(dt);
     const ctx = this.ctx;
     this.drawBackdrop(ctx, v);
-    this.drawGround(ctx, v);
+    this.drawGround(ctx, v, flight);
     this.drawBases(ctx, v, flight);
+    if (flight.rescue) drawShip(this, ctx, v, flight); // sea rescue: the frigate
     this.drawTaxi(ctx, v, flight);
     this.drawTargets(ctx, v, flight);
     this.drawFuelTruck(ctx, v, flight);
     if (this.scrDraw) this.scrDraw.back(this, ctx, v, flight, alpha);
     this.drawAids(ctx, v, flight, st);
-    if (!flight.ac.crashed) this.drawShadow(ctx, v, st, flight.data);
+    if (!flight.ac.crashed && !(flight.rescue && flight.rescue.shipTop(st.x) != null)) this.drawShadow(ctx, v, st, flight.data); // none over the ship
     this.particles.draw(ctx, v, this.timeData.lights ? 0.6 : 1);
     this.drawWeapons(ctx, v, flight);
     if (flight.armed) this.drawCombat(ctx, v, flight);
@@ -430,7 +436,7 @@ export class Renderer {
       this.drawAircraft(ctx, v, flight.data, T.four);
     }
     if (!flight.ac.crashed) this.drawAircraft(ctx, v, flight.data, st);
-    if (flight.csar) drawRescue(this, ctx, v, flight, st); // combat rescue: pilot, squad, hoist cable
+    if (flight.rescue) drawRescue(this, ctx, v, flight, st); // sea rescue: pilot, raft, hoist cable
     if (this.scrDraw) this.scrDraw.front(this, ctx, v, flight, alpha, st);
     if (this.team && !disp.broken && !disp.fadePhase && !flight.ac.crashed) this.drawSlotMark(ctx, v, disp);
     if (df) this.drawAams(ctx, v, flight);
@@ -445,7 +451,7 @@ export class Renderer {
     if (df) this.drawAamLock(ctx, v, flight); // over the clouds: the seeker box must always show
     if (this.bst && !df.fleeing) this.drawBanditMarker(ctx, v, flight, this.bst);
     if (this.scrDraw) this.scrDraw.marker(this, ctx, v, flight, alpha);
-    if (flight.csar) drawRescueMarker(ctx, v, flight);
+    if (flight.rescue) drawRescueMarker(ctx, v, flight);
     this.drawScreenFx(ctx, v, flight.ac);
     if (disp && disp.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${disp.fade})`; ctx.fillRect(0, 0, v.W, v.H); }
   }
@@ -608,8 +614,10 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 
-  drawGround(ctx, v) {
+  drawGround(ctx, v, flight = null) {
     if (v.groundY > v.H + 2) return;
+    const sea = this.world.seaFromX;
+    if (sea != null) { this.drawCoast(ctx, v, sea, flight); return; }
     const [ta, tb, t] = this.themeAt(this.cam.x);
     const draw = (tile, a) => {
       const mPerPx = 256 / tile.w;
@@ -623,6 +631,56 @@ export class Renderer {
     };
     draw(this.tiles[ta].ground, 1);
     if (tb !== ta && t > 0) draw(this.tiles[tb].ground, t);
+  }
+
+  // Sea rescue: land up to the coast (seaFromX), a beach and surf, then open sea with the
+  // swell on its surface (the raft rides the same swell: rescue.swellAt).
+  drawCoast(ctx, v, sea, flight) {
+    const C = COAST, S = v.S, g = v.groundY, sx = v.sx(sea);
+    const tile = (tl) => {
+      const mPerPx = 256 / tl.w;
+      const w = tl.w * mPerPx * S, h = tl.h * mPerPx * S * 0.55;
+      const off = ((this.cam.x * S) % w + w) % w;
+      for (let x = -off; x < v.W; x += w) ctx.drawImage(tl.canvas, x, g, w + 1, h);
+      ctx.fillStyle = tl.bottom;
+      if (g + h < v.H) ctx.fillRect(0, g + h - 1, v.W, v.H - g - h + 1);
+    };
+    const land = this.world.themeStops[0].theme, water = this.tiles.opensea?.ground;
+    if (sx > 0) {
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, Math.min(sx, v.W) + 1, v.H); ctx.clip();
+      tile(this.tiles[land].ground);
+      // Beach: sand darkening to wet sand at the water's edge.
+      const b0 = v.sx(sea - C.beachM);
+      const gr = ctx.createLinearGradient(b0, 0, sx, 0);
+      gr.addColorStop(0, `rgba(${C.sand},0)`); gr.addColorStop(0.35, `rgba(${C.sand},1)`); gr.addColorStop(1, `rgba(${C.wetSand},1)`);
+      ctx.fillStyle = gr;
+      ctx.fillRect(b0, g, sx - b0, v.H - g);
+      ctx.restore();
+    }
+    if (sx < v.W && water) {
+      const x0 = Math.max(0, sx);
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, v.W - x0, v.H); ctx.clip();
+      tile(water);
+      ctx.restore();
+      // The surface: the swell (crests above the line, troughs below), a light top edge.
+      const L = this.timeData.light, sw = flight?.rescue, step = Math.max(4, 3 * S);
+      const yAt = (px) => g - (sw ? sw.swellAt(v.wx(px)) : 0) * S;
+      ctx.fillStyle = `rgb(${C.top[0] * L[0] | 0},${C.top[1] * L[1] | 0},${C.top[2] * L[2] | 0})`;
+      ctx.beginPath(); ctx.moveTo(x0, g + C.bandM * S);
+      for (let px = x0; px <= v.W + step; px += step) ctx.lineTo(px, yAt(px));
+      ctx.lineTo(v.W + step, g + C.bandM * S); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = this.timeData.lights ? 'rgba(255,225,170,0.35)' : 'rgba(235,248,255,0.55)';
+      ctx.lineWidth = Math.max(1, 0.15 * S);
+      ctx.beginPath();
+      for (let px = x0; px <= v.W + step; px += step) px === x0 ? ctx.moveTo(px, yAt(px)) : ctx.lineTo(px, yAt(px));
+      ctx.stroke();
+      // Surf on the beach: a foam line that washes in and out.
+      if (sx > -40 && sx < v.W + 40) {
+        const k = 0.5 + 0.5 * Math.sin(this.time * TAU / C.surfS);
+        ctx.fillStyle = `rgba(245,250,252,${0.55 + 0.3 * k})`;
+        ctx.fillRect(sx - (C.surfM * k) * S, g - 0.25 * S, (C.surfM * (1 + k)) * S, 0.5 * S);
+      }
+    }
   }
 
   // --- bases ---

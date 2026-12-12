@@ -5,6 +5,7 @@ import { BASES, ERA_BASES, EXTRA_SPRITES } from '../data/world.js';
 import { OPPONENTS } from '../data/opponents.js';
 import { AAMS } from '../data/combat.js';
 import { SCRAMBLE } from '../data/scramble.js';
+import { SEA_RESCUE } from '../data/rescue.js';
 
 // Every sprite named in the aircraft and base data, plus the HUD name-tag wings.
 const SPRITES = [...new Set([
@@ -15,6 +16,7 @@ const SPRITES = [...new Set([
   ...OPPONENTS.map((o) => o.sprite),
   ...Object.values(AAMS).map((m) => m.sprite), // air-to-air missiles (were missing: invisible)
   SCRAMBLE.tanker.sprite, SCRAMBLE.tanker.boomSprite,
+  SEA_RESCUE.ship.sprite, // the frigate (sea rescue)
   ...EXTRA_SPRITES,
 ].filter(Boolean))];
 

@@ -1,14 +1,16 @@
-// Combat rescue drawing (sim: src/sim/rescue.js; numbers, colours: CSAR in src/data/rescue.js).
-// Code-drawn (owner 2026-12-10): the downed pilot waving by the parachute, an orange smoke
-// marker, the enemy squad walking in, the hoist cable with its hook (and the pilot on it),
-// and a marker to the pilot when off screen.
-import { CSAR } from '../data/rescue.js';
+// Sea rescue drawing (sim: src/sim/rescue.js; numbers, colours: SEA_RESCUE in src/data/rescue.js).
+// Code-drawn (owner): the pilot waving from a life raft riding the swell, the parachute
+// floating by it, an orange smoke marker, the hoist cable with its hook (and the pilot on
+// it). The frigate is the owner's art (frigate_body), rising and falling on the swell.
+// Markers to the pilot, then to the ship, when off screen.
+import { SEA_RESCUE } from '../data/rescue.js';
 import { SCRAMBLE } from '../data/scramble.js';
 import { drawPerson, personColours } from './scramble.js';
-import { images, shade } from './assets.js';
+import { images, shade, tinted } from './assets.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const SMOKE = { puffs: 14, riseM: 24, rate: 0.3, driftM: 14, r0: 0.9, r1: 4.5, alpha: 0.5, offsetM: -7 };
+const SMOKE = { puffs: 14, riseM: 24, rate: 0.3, driftM: 14, r0: 0.9, r1: 4.5, alpha: 0.5, offsetM: 7 };
+const WATERLINE = { col: [64, 128, 156], alpha: 0.88, foam: 'rgba(240,248,252,0.7)' };
 
 // The hoist on screen, where drawAircraft puts the helicopter (same scale and tilt).
 function hoistScreen(v, d, st) {
@@ -19,74 +21,100 @@ function hoistScreen(v, d, st) {
   return [v.sx(st.x) + lx * c - ly * s, v.sy(st.y) + lx * s + ly * c];
 }
 
+// The frigate: drawn after the ground, before the helicopter. Its hull below the sea is
+// covered again by a band of water, so it rises and falls in the sea.
+export function drawShip(r, ctx, v, flight) {
+  const rs = flight.rescue, K = SEA_RESCUE.ship, img = images[K.sprite];
+  if (!img) return;
+  const k = v.S * K.texM, w = img.width * k, h = img.height * k;
+  const x = v.sx(rs.ship.leftX), bottom = v.sy(rs.heave - K.sinkM);
+  if (x > v.W || x + w < 0) return;
+  ctx.drawImage(tinted(img, r.timeData.light, 'frigate') || img, x, bottom - h, w, h);
+  const L = r.timeData.light, W = WATERLINE, g = v.groundY;
+  ctx.fillStyle = `rgba(${W.col[0] * L[0] | 0},${W.col[1] * L[1] | 0},${W.col[2] * L[2] | 0},${W.alpha})`;
+  if (bottom > g) ctx.fillRect(x - 2, g, w + 4, bottom - g + 1);
+  ctx.fillStyle = W.foam;
+  ctx.fillRect(x - 4, g - Math.max(1, 0.15 * v.S), w + 8, Math.max(1.5, 0.35 * v.S));
+}
+
 export function drawRescue(r, ctx, v, flight, st) {
-  const cs = flight.csar, L = CSAR.look, light = r.lightBody, H = L.personM, t = r.time;
+  const rs = flight.rescue, L = SEA_RESCUE.look, light = r.lightBody, H = L.personM, t = r.time;
   const [pc, pcf] = personColours(SCRAMBLE.look.pilot, light);
-  // Smoke marker (rises, leans with the gust) and the parachute, while the pilot is down there.
-  const px = cs.pilotX;
+  const px = rs.pilotX, ry = rs.raftY;
   if (v.sx(px - 60) < v.W && v.sx(px + 60) > 0) {
-    if (!cs.aboard) {
-      const S = SMOKE, [sr, sg, sb] = L.smoke, wind = cs.gust / CSAR.gust.maxMs2;
+    // Smoke from a canister floating by the raft (rises, leans with the gust).
+    if (!rs.aboard) {
+      const S = SMOKE, [sr, sg, sb] = L.smoke, wind = rs.gust / SEA_RESCUE.gust.maxMs2;
+      const sx0 = px + S.offsetM, sy0 = rs.swellAt(sx0);
       for (let i = 0; i < S.puffs; i++) {
         const a = (t * S.rate + i / S.puffs) % 1;
-        const x = px + S.offsetM + wind * S.driftM * a + Math.sin(i * 2.1) * 0.6, y = a * S.riseM;
+        const x = sx0 + wind * S.driftM * a + Math.sin(i * 2.1) * 0.6, y = sy0 + a * S.riseM;
         const rad = (S.r0 + (S.r1 - S.r0) * a) * v.S;
         ctx.fillStyle = `rgba(${(sr * light[0]) | 0},${(sg * light[1]) | 0},${(sb * light[2]) | 0},${S.alpha * (1 - a)})`;
         ctx.beginPath(); ctx.arc(v.sx(x), v.sy(y + rad / v.S * 0.6), rad, 0, Math.PI * 2); ctx.fill();
       }
-      // Smoke flare on the ground.
       ctx.fillStyle = shade('#c4561c', light);
-      ctx.fillRect(v.sx(px + S.offsetM) - 0.3 * v.S, v.sy(0.5), 0.6 * v.S, 0.5 * v.S);
+      ctx.fillRect(v.sx(sx0) - 0.3 * v.S, v.sy(sy0 + 0.4), 0.6 * v.S, 0.5 * v.S);
     }
-    // Parachute: a crumpled canopy behind the pilot, white and orange panels.
-    const [w, o] = L.chute;
-    const x0 = px + 3, x1 = px + 11;
+    // The parachute floating behind the raft: low white and orange humps on the swell.
+    const [cw, co] = L.chute;
     for (let i = 0; i < 4; i++) {
-      const a = x0 + (x1 - x0) * i / 4, b = x0 + (x1 - x0) * (i + 1) / 4, hgt = 1.1 + 0.5 * Math.sin(i * 1.7 + 0.6);
-      ctx.fillStyle = shade(i % 2 ? o : w, light);
-      ctx.beginPath(); ctx.moveTo(v.sx(a), v.sy(0)); ctx.quadraticCurveTo(v.sx((a + b) / 2), v.sy(hgt * 2), v.sx(b), v.sy(0)); ctx.fill();
+      const a = px - 14 + i * 2.2, b = a + 2.2, hy = rs.swellAt((a + b) / 2), hump = 0.35 + 0.2 * Math.sin(i * 1.7 + 0.6);
+      ctx.fillStyle = shade(i % 2 ? co : cw, light);
+      ctx.beginPath(); ctx.moveTo(v.sx(a), v.sy(rs.swellAt(a) - 0.1)); ctx.quadraticCurveTo(v.sx((a + b) / 2), v.sy(hy + hump * 2), v.sx(b), v.sy(rs.swellAt(b) - 0.1)); ctx.fill();
     }
-  }
-  // The enemy squad, walking in with rifles (standing once they stop).
-  const [ec, ecf] = personColours(L.enemy, light);
-  const walking = cs.enemyX > cs.pilotX + CSAR.enemyReachM * 0.5 + 0.01;
-  for (let i = 0; i < CSAR.enemyCount; i++) {
-    const x = cs.enemyX + i * CSAR.enemyGapM;
-    if (v.sx(x - 5) > v.W || v.sx(x + 5) < 0) continue;
-    drawPerson(ctx, v, x, 0, { h: H * 0.97, c: ec, cf: ecf, face: -1, pose: walking ? 'carry' : 'stand', phase: (x / 2.2) * Math.PI, pocket: true });
-    ctx.strokeStyle = shade(L.rifle, light); ctx.lineWidth = Math.max(1.2, 0.12 * v.S); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(v.sx(x + 0.05 * H), v.sy(0.6 * H)); ctx.lineTo(v.sx(x - 0.42 * H), v.sy(0.66 * H)); ctx.stroke();
+    // The pilot sitting in the raft, waving (only above the water shows).
+    const R = L.raft;
+    if (!rs.hooked && !rs.aboard) {
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, v.W, v.sy(ry + 0.1)); ctx.clip();
+      drawPerson(ctx, v, px, ry - 0.3 * H, { h: H, c: pc, cf: pcf, face: -1, pose: 'wave', phase: t * 7, pocket: true });
+      ctx.restore();
+    }
+    // The raft: an orange tube riding the swell, tilted with its slope, a little hood at the back.
+    const slope = (rs.swellAt(px + 1) - rs.swellAt(px - 1)) / 2;
+    ctx.save();
+    ctx.translate(v.sx(px), v.sy(ry));
+    ctx.rotate(-Math.atan(slope));
+    const len = R.lenM * v.S, tube = R.tubeM * v.S;
+    ctx.fillStyle = shade(R.canopy, light);
+    ctx.beginPath(); ctx.moveTo(-len / 2 + tube * 0.4, -tube * 0.7); ctx.quadraticCurveTo(-len / 2 + tube * 0.2, -tube * 2.2, -len / 2 + tube * 1.6, -tube * 0.7); ctx.fill();
+    ctx.fillStyle = shade(R.tube, light);
+    ctx.beginPath(); ctx.roundRect(-len / 2, -tube, len, tube * 1.15, tube / 2); ctx.fill();
+    ctx.fillStyle = shade(R.tubeDark, light);
+    ctx.fillRect(-len / 2 + tube * 0.4, -tube * 0.25, len - tube * 0.8, tube * 0.35);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(-len / 2 + tube * 0.5, -tube * 0.9, len - tube, Math.max(1, tube * 0.12));
+    ctx.restore();
   }
   // The cable from the hoist, the hook, and the pilot on it.
   let hookAt = null;
-  if (cs.rope > 0 && flight.data.hoist) {
+  if (rs.rope > 0 && flight.data.hoist) {
     const [hx, hy] = hoistScreen(v, flight.data, st);
-    const tip = cs.tip, trail = (tip.hx - tip.x) * v.S;
-    const tx = hx - trail, ty = Math.min(v.groundY, hy + cs.rope * v.S);
+    const tip = rs.tip, trail = (tip.hx - tip.x) * v.S;
+    const tx = hx - trail, ty = Math.min(v.sy(tip.y), hy + rs.rope * v.S);
     ctx.strokeStyle = shade(L.cable, light); ctx.lineWidth = Math.max(1, 0.1 * v.S);
     ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx - trail * 0.3, (hy + ty) / 2, tx, ty); ctx.stroke();
     ctx.fillStyle = shade(L.hook, light);
     ctx.beginPath(); ctx.arc(tx, ty, Math.max(2, 0.35 * v.S), 0, Math.PI * 2); ctx.fill();
     hookAt = { x: st.x + (tx - v.sx(st.x)) / v.S, y: (v.groundY - ty) / v.S };
   }
-  const p = cs.pilotPos;
-  if (p) {
-    if (p.hang && hookAt) drawPerson(ctx, v, hookAt.x, Math.max(0, hookAt.y - H * 0.95), { h: H, c: pc, cf: pcf, face: 1, pose: 'hang', pocket: true });
-    else if (!p.hang) drawPerson(ctx, v, p.x, 0, { h: H, c: pc, cf: pcf, face: -1, pose: 'wave', phase: t * 7, pocket: true });
-  }
+  const p = rs.pilotPos;
+  if (p && p.hang && hookAt) drawPerson(ctx, v, hookAt.x, hookAt.y - H * 0.95, { h: H, c: pc, cf: pcf, face: 1, pose: 'hang', pocket: true });
 }
 
-// Off screen (or far): an arrow and the distance to the downed pilot.
+// Off screen (or far): an arrow and the distance to the pilot, then to the ship.
 export function drawRescueMarker(ctx, v, flight) {
-  const cs = flight.csar;
-  if (!cs || cs.aboard || flight.ac.crashed || flight.state === 'done') return;
+  const rs = flight.rescue, L = SEA_RESCUE.look;
+  if (!rs || flight.ac.crashed || flight.state === 'done') return;
+  const toShip = rs.aboard;
+  const wx = toShip ? rs.ship.x + rs.ship.runwayM / 2 : rs.pilotX;
   const u = Math.max(1, v.H / 720), m0 = 30 * u;
-  const x = v.sx(cs.pilotX), y = v.sy(CSAR.look.personM);
-  const dist = Math.abs(cs.pilotX - flight.ac.pos.x);
-  const txt = `DOWNED PILOT ${dist < 1000 ? Math.round(dist) + ' M' : (dist / 1000).toFixed(1) + ' KM'}`;
+  const x = v.sx(wx), y = v.sy(toShip ? rs.deckY + 4 : L.personM);
+  const dist = Math.abs(wx - flight.ac.pos.x);
+  const txt = `${toShip ? rs.ship.short : 'PILOT IN THE SEA'} ${dist < 1000 ? Math.round(dist) + ' M' : (dist / 1000).toFixed(1) + ' KM'}`;
   ctx.font = `700 ${Math.round(13 * u)}px "Chakra Petch"`;
   ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 4 * u;
-  ctx.fillStyle = CSAR.look.markerCol;
+  ctx.fillStyle = toShip ? L.shipMarkerCol : L.markerCol;
   if (x > m0 && x < v.W - m0 && y > m0 && y < v.H - m0) {
     if (dist > 250) { ctx.textAlign = 'center'; ctx.fillText(txt, x, y - 20 * u); }
   } else {

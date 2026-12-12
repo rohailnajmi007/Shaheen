@@ -1,26 +1,26 @@
 // Helicopter rescue missions (owner 2026-12-10). No DOM.
-// Combat rescue (CSAR, the first one; owner's choices: Mi-17 and AW139, rope and people
-// drawn in code, light gusts): a jet pilot shot down behind the lines. Fly out from Nur
-// Khan, hover low and steady over the pilot, Space lowers the hoist, the pilot hooks on and
-// is winched up while you hold steady, then fly on to a friendly base and land. An enemy
-// squad walks toward the pilot: reach the pilot first. No enemy fire.
+// Sea rescue (owner 2026-12-12; replaced the desert combat rescue): a jet pilot ditched in
+// the Arabian Sea off Karachi and bobs in a small life raft. Take off from Masroor, fly out
+// over the sea, hover low and steady over the raft, Space lowers the hoist, the pilot hooks
+// on and is winched up while you hold steady, then land on the stern deck of a Navy frigate
+// (PNS Tughril, F261, the owner's art) whose deck rises and falls on the swell.
+// Owner's choices: a survival clock (the pilot is tiring), a rolling deck, the same winch;
+// Mi-17 and AW139; rope and people drawn in code; light gusts.
 // Distances in m from the home base's threshold; speeds m/s.
 
-export const CSAR = {
-  pilotM: 3500,          // the downed pilot (owner 2026-12-10: 3.5 km out, was 7)
-  enemyStartM: 750,      // the enemy squad starts this far past the pilot ...
-  enemyMs: 2.6,          // ... walking toward the pilot at this pace (~4:45 to get there)
-  enemyReachM: 12,       // this close to an un-hooked pilot: they have the pilot, mission failed
-  enemyCount: 6, enemyGapM: 3.2,
-  recoveryGapM: 6000,    // the friendly base you land at: this far past the pilot
-  noLandM: 200,          // touching down this close to the pilot: failed (use the hoist)
+export const SEA_RESCUE = {
+  base: 'masroor',       // take off from here (on the coast), whatever the helicopter's home
+  seaFromM: 1900,        // the coast: past this the ground is open sea (Masroor's runway ends at 1400)
+  pilotM: 3500,          // the pilot's raft (3.5 km out, as the combat rescue's pilot was)
+  survivalS: 285,        // the pilot holds on this long (~4:45), from the start: then mission failed
+  shipGapM: 2600,        // the frigate's stern: this far past the raft
   rope: {
     lowerMs: 4,          // the hoist lowers / raises the cable this fast
     maxM: 45,            // cable length
     trail: 0.6,          // the hook trails behind as you move: s x speed (m) ...
     trailMaxM: 8,        // ... at most this far
-    reachM: 4,           // the hook this close to the pilot (along the ground) ...
-    grabM: 3,            // ... and this low: the pilot clips on
+    reachM: 4,           // the hook this close to the pilot (along the water) ...
+    grabM: 3,            // ... and this low above the raft: the pilot clips on
   },
   // Steady enough to hook on and winch: slower than kt along, |V/S| under fpm.
   steady: { kt: 6, fpm: 350 },
@@ -28,18 +28,34 @@ export const CSAR = {
   // Light gusts (owner): a sideways push that changes every changeS seconds, up to maxMs2,
   // reached gradually (rampMs3).
   gust: { maxMs2: 0.5, changeS: [3, 7], rampMs3: 0.25 },
+  // The swell: the raft rides it (height m, period s, wavelength m).
+  swell: { ampM: 0.5, periodS: 6, lengthM: 60 },
   aboardCueS: 5,         // "PILOT ON BOARD" shows this long
-  // Score on top of the landing: rescued, each second to spare before the enemy would have
-  // got there, and the share of the winching you held steady.
+  // The frigate (sprite: tools/make_ship_sprite.py; texture px of frigate_body).
+  ship: {
+    name: 'PNS TUGHRIL', full: 'PNS Tughril (F261)',
+    sprite: 'frigate_body',
+    texM: 0.11237,       // m per texture px (134 m, drawn twice true size like the aircraft)
+    h: 636,              // sprite height (px); its bottom row sits on the waterline
+    deck: [52, 442, 539], // the stern helideck: x from, x to, surface y
+    // Solid outline (masts, rails, aerials left out): top y per 40 px column, for collisions.
+    skyBin: 40,
+    skyline: [442, 439, 512, 512, 513, 513, 514, 514, 514, 515, 519, 400, 351, 353, 380, 334, 329, 359, 359, 403, 403, 382, 316, 313, 309, 205, 188, 191, 380, 380, 438, 82, 27, 27, 75, 78, 156, 277, 317, 314, 307, 316, 339, 495, 488, 488, 489, 492, 430, 430, 440, 470, 470, 471, 478, 476, 474, 473, 423, 423],
+    // The deck rises and falls on the swell (owner: time the touchdown).
+    heave: { ampM: 1.0, periodS: 9 },
+    sinkM: 1.2,          // the sprite drawn this far down into the water (the hull's draught line)
+  },
+  // Score on top of the landing: rescued, each second of the pilot's time to spare, and
+  // the share of the winching you held steady.
   score: { rescued: 1000, perSecondLeft: 3, steadyMax: 300 },
   look: {
     personM: 4,          // people's height (m, ~2.2x true like the aircraft and the scramble crew)
-    // Downed pilot: the scramble pilot's flight suit (src/data/scramble.js look.pilot).
-    enemy: { legs: '#6b5f45', pocket: '#5a503a', top: '#7a6c4e', band: '#4f4634', skin: '#b07a52', hair: '#1c1a19', glove: '#3d3a33', boot: '#2e2a24', helmet: '#4d4a38', visor: '#4d4a38' },
-    rifle: '#1f1f1d',
-    chute: ['#f2efe6', '#e2702e'],   // the parachute on the ground: white and orange panels
+    // The pilot: the scramble pilot's flight suit (src/data/scramble.js look.pilot).
+    raft: { tube: '#e8731f', tubeDark: '#b9541a', canopy: '#f08a2a', lenM: 5, tubeM: 0.9 },
+    chute: ['#f2efe6', '#e2702e'],   // the parachute floating by the raft: white and orange panels
     smoke: [238, 122, 44],           // orange smoke marker (rgb)
     cable: '#2a2a2a', hook: '#c9a227',
     markerCol: 'rgba(255,170,70,0.95)',
+    shipMarkerCol: 'rgba(125,255,181,0.95)',
   },
 };

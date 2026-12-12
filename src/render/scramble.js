@@ -68,11 +68,11 @@ export function drawPerson(ctx, v, x, y, o) {
       arms.push([s, s + 0.25]);
     }
   } else if (o.pose === 'wave') {
-    // Combat rescue: the downed pilot waving the helicopter in (near arm over the head).
+    // Sea rescue: the pilot waving the helicopter in (near arm over the head).
     for (let i = 0; i < 2; i++) legs.push([i ? -0.08 : 0.08, i ? -0.08 : 0.08]);
     arms.push([2.7 + 0.35 * Math.sin(ph), 2.9 + 0.5 * Math.sin(ph)], [0.08, 0.2]);
   } else if (o.pose === 'hang') {
-    // Combat rescue: on the hoist, both hands up on the cable, legs hanging.
+    // Sea rescue: on the hoist, both hands up on the cable, legs hanging.
     for (let i = 0; i < 2; i++) { legs.push([i ? 0.05 : 0.18, i ? -0.05 : -0.12]); arms.push([3.0, 3.12]); }
   } else if (o.pose === 'carry') {
     for (let i = 0; i < 2; i++) {

@@ -3,7 +3,7 @@
 Owner request 2026-12-10: a new section of the game. The era page (Free flight) has a
 third button, **Helicopters**, next to 1965/71 War and Modern day. Four helicopters from
 the owner's art. The Alouette III is the trainer, with its own tutorial lesson. Rescue
-and attack missions for the others come next (owner).
+and attack missions for the others: the sea rescue is done, more to come (owner).
 
 ## The four
 
@@ -109,48 +109,56 @@ Steps:
 
 New checks: `rotor`, `hover`, `fastAbove`. A bot flies it in about 70 s.
 
-## Combat rescue (CSAR, owner 2026-12-10)
+## Sea rescue (owner 2026-12-12; was the combat rescue of 2026-12-10)
 
-The first of four rescue missions. The owner liked all four ideas (combat rescue, flood,
-mountain, sea) and chose combat rescue first. Missions page, fourth card. Owner's choices:
-Mi-17 and AW139; rope and people drawn in code; light gusts. Kept to what was proposed: no
-enemy fire.
-- Data: `CSAR` in `src/data/rescue.js`. Sim: `src/sim/rescue.js`. Drawing: `src/render/rescue.js`.
-- **Route:** take off from Nur Khan; the pilot is down 3.5 km out over desert (enemy ground).
-  Afterwards fly on to a friendly base 6 km further (any other base, at random, shown from
-  the start). The helicopter only faces right, so the way out is forward.
-- **The pilot:** waves next to a parachute; orange smoke marks the spot. An off-screen
-  marker shows the distance.
-- **The enemy:** a squad of six walks toward the pilot from 750 m past them (2.6 m/s, about
-  4:45). If they get within 12 m before the pilot is on the hook: mission failed.
-- **Pickup:**
-  - Hover low and steady over the pilot: slower than 6 kt, |V/S| under 350 ft/min.
-  - Space lowers the hoist cable (4 m/s, 45 m long; Space again raises it). The hook trails
-    behind as you move.
-  - With the hook within 4 m of the pilot, low, and you steady, the pilot clips on.
-  - The pilot is then winched up in 7 s of steady hovering; the winch stops while you aren't
-    steady.
-  - Hoist point per helicopter: `hoist` (texture px) in `src/data/aircraft.js`.
-- **Touching down within 200 m of the pilot:** mission failed (use the hoist).
-- **Gusts:** a sideways push up to 0.5 m/s², changing every 3-7 s, eased in (`windAx` on
-  the helicopter).
-- **Prompts at the top:**
-  - FLY TO THE DOWNED PILOT (km, the enemy's time).
-  - HOVER OVER THE PILOT.
-  - CABLE DOWN (hook short / past, fly lower).
-  - WINCHING UP %, or STEADY! (winch stopped).
-  - PILOT ON BOARD.
-- **Briefing and debrief:** the debrief shows the pilot rescued or not, time to spare, how
-  steady you held the winch, and the recovery landing. Failed without a crash = grade
-  `FAILED` (`failMission` in `src/sim/flight.js`).
+The owner didn't like the pilot down in the desert: it is now over the sea, the pilot in a
+small life raft. Missions page, fourth card (mode `sea`). Owner's choices (2026-12-12): a
+survival clock (no enemy over the sea), a frigate with a **rolling deck** to land on, the
+same winch as before. Still Mi-17 and AW139, rope and people drawn in code, light gusts.
+- Data: `SEA_RESCUE` in `src/data/rescue.js`. Sim: `src/sim/rescue.js`. Drawing: `src/render/rescue.js`.
+- **Route:** take off from Masroor (Karachi; my pick: the coastal base, whatever the helicopter's
+  home). The coast is 1.9 km out (`seaFromM`): a beach and surf, then open sea (theme
+  `opensea`: no tree line, water to the horizon; the ground is water past the coast:
+  `drawCoast` in `src/render/renderer.js`). The raft is 3.5 km out; the frigate 2.6 km past it
+  (the helicopter only faces right, so the way home is forward, to the ship).
+- **The pilot:** sits in an orange raft riding the swell (0.5 m, 6 s), waving; the parachute
+  floats behind; orange smoke from a floating canister. Off-screen marker: PILOT IN THE SEA,
+  then (pilot aboard) the ship.
+- **Survival clock:** the pilot holds on 4:45 from the start (`survivalS`); not on the hook by
+  then = mission failed ("Too late").
+- **Pickup:** as before. Hover low and steady (slower than 6 kt, |V/S| under 350 ft/min), Space
+  lowers the hoist (stops on the water), the hook within 4 m of the pilot and 3 m above the raft,
+  the pilot clips on, 7 s of steady winching.
+- **The frigate:** PNS Tughril (F261), Type 054A/P, from the owner's art
+  (`docs/reference/frigate_source.jpg`). `python tools/make_ship_sprite.py [--debug]`
+  removes the background and caption, trims, and prints the stern deck and a solid outline
+  (masts, rails, aerials left out) per 40 px column for collisions; numbers go in
+  `SEA_RESCUE.ship`. Twice true size like the aircraft (268 m); stern deck 44 m long, ~10 m
+  above the sea.
+  - The deck rises and falls (heave 1 m, 9 s). Touchdown sink is measured against the deck:
+    landing as it comes up is harder (up to ~140 ft/min extra). Prompt: DECK RISING / FALLING.
+  - Standing on the deck, it carries the helicopter up and down; lifting off, it leaves with
+    the deck's speed (no touching down again at once).
+  - Flying into the ship's outline, or the rotor disc (hub height, its full radius) into it,
+    = crash. The Mi-17's rotor reaches 21 m ahead: land in the rear half of the deck.
+  - Landing on the deck ends the mission (graded like any landing); rolling off it = in the sea.
+  - No shadow drawn over the ship; the ship is on the radar strip.
+- **Ditching:** any touchdown on the water = crash ("Ditched in the sea"). Landing on the land
+  before the coast is fine (lift off again).
+- **Helicopter floor:** `Heli.floorAt(x)` (set by the mission) gives the surface under it:
+  `{ y, vy, water, deck }`; null = flat ground at 0 (all other flights unchanged).
+- **Debrief:** pilot rescued or not, the pilot's time to spare, how steady you held the winch,
+  the recovery (PNS TUGHRIL and the landing grade).
 - **Score:** the landing, plus 1000 for the rescue, 3 a second to spare, up to 300 for a
   steady winch.
-- **Measured (headless bot, careful hover):** the pilot on board with about 90 s to spare,
-  in both helicopters.
+- **Measured (headless bot, 2026-12-12):** pilot aboard with 82-105 s to spare; deck landings
+  PERFECT to FIRM (40-320 ft/min) depending on the heave, in both helicopters.
 
-## Next (owner)
+## Next (owner 2026-12-12)
 
-- Flood, mountain and sea rescue (agreed ideas, to build next).
+- **Flood supply drop** next (Mi-17 over flooded Sindh: people on rooftops and dry patches,
+  Space drops supply bundles). Ask the details before building.
+- Pitched, not chosen yet: Z-10ME attack, forest fire water bucket, mountain rescue.
 
 ## Earlier next steps
 

@@ -25,6 +25,7 @@ export function buildLayer(slot, themeId, time, res) {
   const L = LAYERS.find((l) => l.slot === slot);
   if (slot === 'city' && !th.city) return null;
   if (slot === 'mountains' && !th.mountains) return null;
+  if (slot === 'trees' && th.openSea) return null; // open sea: no tree line
   const W = Math.round(TILE_W * res), H = Math.round(L.h * res);
   const c = makeCanvas(W, H);
   const x = c.getContext('2d');
@@ -104,9 +105,11 @@ export function buildLayer(slot, themeId, time, res) {
         const gy = top + Math.pow(r(), 1.6) * (H - top);
         x.fillRect(r() * W, gy, (3 + r() * 12) * res, 1 * res);
       }
-      // Far shore line under the city.
-      x.fillStyle = shade(th.hills, light, time.haze, 0.4);
-      x.fillRect(0, top - 3 * res, W, 3 * res);
+      // Far shore line under the city (not out on the open sea).
+      if (!th.openSea) {
+        x.fillStyle = shade(th.hills, light, time.haze, 0.4);
+        x.fillRect(0, top - 3 * res, W, 3 * res);
+      }
       bottom = shade('#2f6f8c', light, time.haze, 0.25);
     } else {
       const ns = [8, 16, 32].map((p, i) => periodicNoise(seed + 10 + i, p));
@@ -324,6 +327,7 @@ export function buildGround(themeId, time, res) {
   g.addColorStop(1, shade(th.groundDark, time.light.map((v) => v * 0.8)));
   x.fillStyle = g;
   x.fillRect(0, 0, W, H);
+  if (th.openSea) return buildWater(x, c, W, H, r, th, time, res);
   // Soil bands and specks give depth.
   for (let i = 0; i < 900; i++) {
     const y = Math.pow(r(), 1.5) * H;
@@ -338,6 +342,20 @@ export function buildGround(themeId, time, res) {
     const h = (1 + r() * 4) * res;
     x.fillRect(px, 0, 1.2 * res, h);
   }
+  return { canvas: c, w: W, h: H, bottom: shade(th.groundDark, time.light.map((v) => v * 0.8)) };
+}
+
+// Open sea ground tile: wave streaks (glints near the top, darker troughs deeper down).
+function buildWater(x, c, W, H, r, th, time, res) {
+  const glint = time.lights ? 'rgba(255,225,170,0.4)' : 'rgba(255,255,255,0.5)';
+  const trough = shade(th.groundDark, time.light.map((v) => v * 0.85));
+  for (let i = 0; i < 700; i++) {
+    const t = Math.pow(r(), 1.4), y = t * H;
+    x.fillStyle = r() < 0.55 ? glint : trough;
+    x.globalAlpha = (0.25 + r() * 0.5) * (1 - t * 0.6);
+    x.fillRect(r() * W, y, (4 + r() * 18 * (1 - t + 0.2)) * res, Math.max(1, (0.6 + r() * 0.8) * res));
+  }
+  x.globalAlpha = 1;
   return { canvas: c, w: W, h: H, bottom: shade(th.groundDark, time.light.map((v) => v * 0.8)) };
 }
 
