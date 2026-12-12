@@ -178,9 +178,35 @@ same winch as before. Still Mi-17 and AW139, rope and people drawn in code, ligh
 - **Measured (headless bot, 2026-12-12):** pilot aboard with 82-105 s to spare; deck landings
   PERFECT to FIRM (40-320 ft/min) depending on the heave, in both helicopters.
 
+## Helicopter attack (owner 2026-12-12)
+
+Mission card "Helicopter attack", Z-10ME only, from Kamra (north theme). Numbers in
+`src/data/heliattack.js` (`HELI_ATTACK`); sim in `src/sim/flight.js` (`heliAttack`, runs as
+mode `strike` on the air-to-ground machinery); drawing in `src/render/heliattack.js`.
+
+- **Owner's choices:** two stages (an armour column on the road, then their camp in the hills
+  behind it); gun + missiles only (no rockets); the enemy has guns only (AA guns, no SAMs);
+  land at a forward base ahead.
+- **Stage 1:** a column (tank, APC, AA gun, tank, APC) 3.6 km out, driving slowly toward you
+  (2.5 m/s, my pick: no deadline, it just closes the gap).
+- **Stage 2:** three rocky, snow-capped ridges (55-72 m) with the camp in the valleys between
+  them (bunker, AA gun, fuel, launcher, AA gun). The ridges are real terrain: you can land
+  on them, fly into them (crash) or hit them with the rotor (crash), and hide behind them:
+  AA guns, gun rounds and missiles can't see or pass through a ridge, and a missile only
+  locks with a clear line of sight. Pop up over the crest, lock, fire, drop back.
+- **Weapons:** V = 23 mm cannon (hold, 300 rounds, nose gun aimed 4° down, pipper on the
+  ground / ridge face); Space = AKD-10 guided missile after the lock box shows (8, 250 m to
+  2.5 km). Armed once airborne (no gear to raise). The missiles are painted on the art, so
+  they aren't drawn again on the pylons. 8 missiles for 10 targets: the gun is needed.
+- **End:** the Army forward base, a helipad 1.5 km past the last ridge (pad, sandbags,
+  tents, flag, windsock); land on the pad. Shown on the radar with the ridges' outlines.
+- **Camera:** the jets' attack-run zoom is off for helicopters (they're already close in).
+- **Measured (headless bot, 2026-12-12):** 8 missiles, 8 kills (5 targets, 3 AA guns),
+  locks on the camp only after popping up over a ridge; landed on the pad. The AA gun hits
+  the helicopter (airframe 98% after a few bursts) and the gun kills it.
+
 ## Next (owner 2026-12-12)
 
-- **Attack mission** (Z-10ME) next (owner, 2026-12-12). Ask the details before building.
 - Then the **flood supply drop** (Mi-17 over flooded Sindh: people on rooftops and dry
   patches, Space drops supply bundles).
 - Pitched, not chosen yet: forest fire water bucket, mountain rescue.

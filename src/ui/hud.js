@@ -205,7 +205,7 @@ export class Hud {
       if (a.bombsLeft > 0 && d.weaponIsMissile) {
         const ms = f.missileState();
         const t = f.missileTarget();
-        state = ms === 'safe' ? 'SAFE · GEAR UP TO ARM'
+        state = ms === 'safe' ? (f.heli ? 'SAFE · AIRBORNE TO ARM' : 'SAFE · GEAR UP TO ARM')
           : ms === 'seeking' ? 'SEEKING…'
           : ms === 'locked' ? `LOCKED ${(Math.abs(t.x - a.pos.x) / 1000).toFixed(1)} KM · FIRE`
           : 'NO TARGET IN RANGE';
@@ -405,7 +405,7 @@ export class Hud {
     const a = f.ac;
     const df = f.df;
     const threats = f.armed ? f.cb.threats : [];
-    const visBases = [...f.bases.filter((b) => b.visible), ...(f.dest.ship ? [f.dest] : [])]; // sea rescue: the ship's deck too
+    const visBases = [...f.bases.filter((b) => b.visible), ...(f.dest.ship || f.dest.pad ? [f.dest] : [])]; // sea rescue: the ship's deck; the forward base's pad
     // Window: tactical (around you) or the whole route; eased between the two.
     const tactical = f.weapons.length > 0 || threats.length > 0 || !!(df && (df.b || df.falling.length));
     let t0, t1;
@@ -452,6 +452,12 @@ export class Hud {
     for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(0, py(maxAlt * i / 4)); x.lineTo(w, py(maxAlt * i / 4)); x.stroke(); }
     x.strokeStyle = 'rgba(120,255,190,0.45)';
     x.beginPath(); x.moveTo(0, py(0)); x.lineTo(w, py(0)); x.stroke();
+    // Helicopter attack: the ridges' outlines.
+    if (f.ridges.length) {
+      x.fillStyle = 'rgba(120,255,190,0.16)'; x.beginPath(); x.moveTo(px(x0), py(0));
+      for (let i = 0; i <= 120; i++) { const m = x0 + (x1 - x0) * i / 120; x.lineTo(px(m), py(f.groundAt(m))); }
+      x.lineTo(px(x1), py(0)); x.closePath(); x.fill();
+    }
     x.font = '600 9px "Chakra Petch", sans-serif';
     x.textAlign = 'center';
     for (const b of visBases) {

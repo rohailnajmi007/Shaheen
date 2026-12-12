@@ -64,7 +64,7 @@ out of scope until the owner says otherwise.
   Esc/P pause, R restart, F3 FPS. (Old F1 debug label: not ported yet.)
   Helicopters (owner 2026-12-10): Up = rotor lift (hold; let go and it sinks), Right = lean
   forward, Left = lean back (slow down, crawl backwards); always faces right (no turning
-  round); no Down key, E engine; Space = hoist cable in sea rescue (guns later).
+  round); no Down key, E engine; Space = hoist cable in sea rescue; Z-10ME attack mission: V = 23 mm gun (hold), Space = guided missile (after a lock).
 - Instructor (2026-11-20: full coaching for the trainer, urgent lines only for fighters). Lines: aggressive, short shouted English, occasional censored curse
   (d*mn, h*ll, sh*tting, f*ck), nothing corny, under ~110 characters.
 - Ranks (owner, 2026-11-21): trainers (Mushshak, K-8) AVN CDT, Mirage V and F-7PG FLT LT, JF-17 and

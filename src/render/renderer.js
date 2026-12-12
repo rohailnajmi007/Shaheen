@@ -1,6 +1,7 @@
 // Draws the world, the aircraft and effects on one canvas.
 import { drawRotors } from './heli.js';
 import { drawRescue, drawRescueMarker, drawShip } from './rescue.js';
+import { drawHeliAttack } from './heliattack.js';
 import { images, tinted, SOFT, makeCanvas, rng, imageState } from './assets.js';
 import { LAYERS, TILE_W, buildLayer, buildGround, buildClouds, buildStars, buildBase, buildTarget, buildFuelTruck, FLOODLIGHT, BILLBOARD } from './scenery.js';
 import { Particles } from './particles.js';
@@ -257,7 +258,7 @@ export class Renderer {
     const speedKt = Math.hypot(st.vx, st.vy) * KT;
     let z = lerp(1.08, 0.74, clamp((speedKt - 40) / 450, 0, 1));
     // Attack run: zoom out far enough to keep the plane and the ground (targets, bombs) in view.
-    const attack = flight && flight.mode === 'strike' && (!flight.revealed || this.watchT > 0) && st.y > 25 && flight.state === 'flying';
+    const attack = flight && flight.mode === 'strike' && !flight.heli && (!flight.revealed || this.watchT > 0) && st.y > 25 && flight.state === 'flying';
     if (flight && flight.revealed) this.watchT = Math.max(0, (this.watchT ?? 3) - dt); else this.watchT = 3;
     // Fixed zoom (Godot attack_zoom): the jet climbs and dives visibly on screen and the
     // ground leaves the frame when it climbs high (owner, 2026-11-19). The old
@@ -410,12 +411,13 @@ export class Renderer {
     this.drawGround(ctx, v, flight);
     this.drawBases(ctx, v, flight);
     if (flight.rescue) drawShip(this, ctx, v, flight); // sea rescue: the frigate
+    if (flight.heliAttack) drawHeliAttack(this, ctx, v, flight); // ridges, the forward base
     this.drawTaxi(ctx, v, flight);
     this.drawTargets(ctx, v, flight);
     this.drawFuelTruck(ctx, v, flight);
     if (this.scrDraw) this.scrDraw.back(this, ctx, v, flight, alpha);
     this.drawAids(ctx, v, flight, st);
-    if (!flight.ac.crashed && !(flight.rescue && flight.rescue.shipTop(st.x) != null)) this.drawShadow(ctx, v, st, flight.data); // none over the ship
+    if (!flight.ac.crashed && !(flight.rescue && flight.rescue.shipTop(st.x) != null)) this.drawShadow(ctx, v, st, flight.data, flight.groundAt(st.x)); // none over the ship; on a ridge's slope
     this.particles.draw(ctx, v, this.timeData.lights ? 0.6 : 1);
     this.drawWeapons(ctx, v, flight);
     if (flight.armed) this.drawCombat(ctx, v, flight);
@@ -1232,7 +1234,7 @@ export class Renderer {
     const gi = flight.data.rocket && flight.ac.bombsLeft > 0 ? null : flight.cb.gunImpact();
     if (gi && gi.rangeM < 2500) {
       const u = Math.max(1, v.H / 360);
-      const x = v.sx(gi.x), y = v.groundY;
+      const x = v.sx(gi.x), y = v.sy(gi.y ?? 0); // on a ridge's face too
       ctx.strokeStyle = flight.cb.firing ? 'rgba(255,240,160,0.95)' : 'rgba(150,255,170,0.85)';
       ctx.lineWidth = 1.2 * u;
       ctx.beginPath(); ctx.arc(x, y - 6 * u, 5 * u, 0, Math.PI * 2); ctx.stroke();
@@ -1252,14 +1254,15 @@ export class Renderer {
     }
   }
 
-  drawShadow(ctx, v, st, d) {
-    const alt = st.y;
+  drawShadow(ctx, v, st, d, gy = 0) {
+    const alt = st.y - gy;
     if (alt > 80) return;
     const a = 0.35 * (1 - alt / 80);
-    const len = d.pivot[0] * d.texM * 1.6 * v.S;
+    // Half-length: jets a long smear; helicopters (short fuselage, wheels mid-body) their own length.
+    const len = (d.heli && images[d.sprite] ? images[d.sprite].width * d.texM * 0.45 : d.pivot[0] * d.texM * 1.6) * v.S;
     ctx.fillStyle = `rgba(0,0,0,${a})`;
     ctx.beginPath();
-    ctx.ellipse(v.sx(st.x), v.groundY + 0.6 * v.S, len * (1 - alt / 200), 0.7 * v.S, 0, 0, Math.PI * 2);
+    ctx.ellipse(v.sx(st.x), v.sy(gy) + 0.6 * v.S, len * (1 - alt / 200), 0.7 * v.S, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -1296,7 +1299,7 @@ export class Renderer {
     else if (gearFront && images[d.gearSprite]) ctx.drawImage(tinted(images[d.gearSprite], light), 0, 0);
     if (d.gearParts && s.gearPos > 0.02) this.drawGearParts(ctx, d, s.gearPos, light, 'door');
     if (d.rocket && s.bombsLeft > 0) this.drawRocketStores(ctx, d, s.bombsLeft, light);
-    if (d.weaponSprite && s.bombsLeft > 0) {
+    if (d.weaponSprite && s.bombsLeft > 0 && !d.storesPainted) { // painted stores: already in the art
       const w = images[d.weaponSprite];
       for (let i = 0; i < Math.min(s.bombsLeft, d.hardpoints.length); i++) {
         const hp = d.hardpoints[i];
@@ -1667,7 +1670,7 @@ export class Renderer {
   handleFx(flight) {
     for (const e of flight.fx) {
       if (e.type === 'touchdown') this.puffs(e.x, 0.3, Math.min(14, 2 + e.fpm / 60), 'smoke', 2.5);
-      else if (e.type === 'explosion') this.explode(e.x, 0.5, e.size ?? (e.big ? 1.4 : 0.8), e.kind === 'fuel' && !e.rocket);
+      else if (e.type === 'explosion') this.explode(e.x, (e.y || 0) + 0.5, e.size ?? (e.big ? 1.4 : 0.8), e.kind === 'fuel' && !e.rocket);
       else if (e.type === 'rocketFire') this.puffs(e.x, e.y, 2 * e.n, 'smoke', 1.6);
       else if (e.type === 'crash') this.crashFx(e, flight);
       else if (e.type === 'missileLaunch') this.puffs(e.x, e.y, 6, 'smoke', 2);
@@ -1678,7 +1681,7 @@ export class Renderer {
       }
       else if (e.type === 'roundHit') this.sparks(e.x, e.y, e.hard ? 5 : 3, e.hard);
       else if (e.type === 'roundGround') {
-        if (Math.random() < 0.6) this.particles.spawn('dust', e.x, 0.3, (Math.random() - 0.5) * 6, 3 + Math.random() * 4, 1.6 + Math.random(), 0.9 + Math.random() * 0.6, { grow: 2.2, alpha: 0.6, drag: 1.5 });
+        if (Math.random() < 0.6) this.particles.spawn('dust', e.x, (e.y || 0) + 0.3, (Math.random() - 0.5) * 6, 3 + Math.random() * 4, 1.6 + Math.random(), 0.9 + Math.random() * 0.6, { grow: 2.2, alpha: 0.6, drag: 1.5 });
       } else if (e.type === 'acHit') {
         this.sparks(e.x, e.y, 4, true);
         // Small bits off whichever jet took the round (owner 2026-11-21: only while being hit).

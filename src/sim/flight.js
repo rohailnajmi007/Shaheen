@@ -18,6 +18,7 @@ import { Vip } from './vip.js';
 import { VIP, vipParS, vipTitle } from '../data/vip.js';
 import { Tutorial } from './tutorial.js';
 import { TUTORIAL, lessonById } from '../data/tutorial.js';
+import { HELI_ATTACK } from '../data/heliattack.js';
 
 const GRADES = ['PERFECT', 'GOOD', 'FIRM', 'HARD'];
 // Helicopters: flown this far back past the home base, the flight ends (lost).
@@ -71,8 +72,13 @@ export class Flight {
     this.data = aircraftById(opts.aircraftId, opts.skin);
     // Missions (src/data/missions.js) list their own jets; free flight uses the jet's modes.
     const mission = MISSIONS.some((m) => m.id === opts.mode) ? missionById(opts.mode) : null;
-    this.mode = mission ? (mission.aircraft.includes(this.data.id) ? mission.id : 'ferry')
+    // A mission may fly on another mode's machinery (mission.mode: the helicopter attack runs
+    // as 'strike'); missionId keeps which mission it is.
+    this.mode = mission ? (mission.aircraft.includes(this.data.id) ? mission.mode ?? mission.id : 'ferry')
       : (this.data.modes || ['ferry']).includes(opts.mode) ? opts.mode : 'ferry';
+    this.missionId = mission && mission.aircraft.includes(this.data.id) ? mission.id : null;
+    this.heliAttack = this.missionId === 'heliattack'; // helicopter attack (src/data/heliattack.js)
+    this.ridges = [];      // hills you can hit, land on, hide behind (helicopter attack)
     this.armed = this.mode === 'strike' || this.mode === 'dogfight' || this.mode === 'scramble'; // gun, damage, eject
     // Air to air: each jet's dogfight power and agility (airCombat in src/data/aircraft.js).
     if ((this.mode === 'dogfight' || this.mode === 'scramble') && this.data.airCombat) this.data = { ...this.data, ...this.data.airCombat };
@@ -152,8 +158,33 @@ export class Flight {
       this.vip.say(VIP.says.start);
       return;
     }
-    if (this.heli) this.say(`${this.callsign()}! Engine start: E. Let the rotor spin up, then hold UP.`);
+    if (this.heliAttack) this.say(`${this.callsign()}! Enemy armour on the road, their camp in the hills behind. Start up and go!`, true);
+    else if (this.heli) this.say(`${this.callsign()}! Engine start: E. Let the rotor spin up, then hold UP.`);
     else this.say(`${this.callsign()}! Engine start: E. Then throttle up. Move it!`);
+  }
+
+  // Ground height at x (m): 0, or a ridge (helicopter attack). A ridge: a smooth hump with
+  // a second, smaller bump on it, so it reads as a hill, not a dome.
+  groundAt(x) {
+    let h = 0;
+    for (const r of this.ridges) {
+      const u = (x - r.x) / r.w;
+      if (u <= 0 || u >= 1) continue;
+      const y = r.h * Math.pow(Math.sin(Math.PI * u), 0.75) * (0.86 + 0.14 * Math.sin(u * 9.4 + r.x * 0.01));
+      if (y > h) h = y;
+    }
+    return h;
+  }
+
+  // Does a ridge block the straight line between two points? (AA guns can't see you behind one.)
+  terrainBlocks(x0, y0, x1, y1) {
+    if (!this.ridges.length) return false;
+    const n = Math.ceil(Math.abs(x1 - x0) / 8);
+    for (let i = 1; i < n; i++) {
+      const t = i / n;
+      if (this.groundAt(x0 + (x1 - x0) * t) > y0 + (y1 - y0) * t) return true;
+    }
+    return false;
   }
 
   callsign() {
@@ -212,6 +243,24 @@ export class Flight {
         { x: -900, theme: BASES[from].theme }, { x: C.seaFromM, theme: BASES[from].theme },
         { x: C.seaFromM + 900, theme: 'opensea' }, { x: 1e5, theme: 'opensea' },
       ];
+    } else if (this.heliAttack) {
+      // Helicopter attack: from Kamra over the column on the road, then their camp among
+      // the ridges, then the Army forward base (a helipad, the destination; not a base).
+      const H = HELI_ATTACK;
+      this.home = H.base;
+      this.bases = [{ ...baseOf(H.base, era), x: 0, visible: true }];
+      const C = H.column;
+      const units = C.units.map((k, i) => ({ ...makeUnit(k, C.startM + i * C.gapM), vx: -C.ms }));
+      for (const u of H.camp) units.push(makeUnit(u.kind, u.x));
+      units.sort((p, q) => p.x - q.x);
+      this.targets = units;
+      this.ridges = H.ridges.map((r) => ({ ...r }));
+      const lastRidge = Math.max(...this.ridges.map((r) => r.x + r.w));
+      this.dest = { id: 'fob', pad: true, name: H.fob.name, short: H.fob.short, x: lastRidge + H.fob.gapM, runwayM: H.fob.padM, visible: true, theme: H.theme };
+      this.revealed = false;
+      this.themeStops = [{ x: -900, theme: H.theme }, { x: 1e5, theme: H.theme }];
+      this.ac.floorAt = (x) => ({ y: this.groundAt(x), vy: 0 }); // land on a ridge, or fly into one
+      this.ac.bombsLeft = this.data.bombCount; // the missiles
     } else if (this.mode === 'ferry') {
       this.bases = ferryLayout(home).map(([id, x]) => ({ ...baseOf(id, era), x, visible: true }));
       this.dest = this.bases.slice(1).find((b) => b.id === this.opts.dest) || this.bases[1];
@@ -258,7 +307,7 @@ export class Flight {
         { x: this.dest.x - 900, theme: this.dest.theme }, { x: this.dest.x + this.dest.runwayM + 900, theme: this.dest.theme },
       ];
     }
-    this.lastX = Math.max(...this.bases.map((b) => b.x + b.runwayM));
+    this.lastX = Math.max(...this.bases.map((b) => b.x + b.runwayM), this.dest.x + this.dest.runwayM);
   }
 
   runwayAt(x) {
@@ -390,7 +439,7 @@ export class Flight {
     if (d.bombScatterMs > 0) w.vel.x += rand(-d.bombScatterMs, d.bombScatterMs);
     if (d.weaponIsMissile) {
       const tgt = this.missileTarget();
-      if (tgt) w.guideX = tgt.x;
+      if (tgt) { w.guideX = tgt.x; w.guideT = tgt; } // guideT: it follows a moving target (the column)
       this.seeker = { target: null, t: 0 };
     } else {
       w.predX = predictImpact(r.pos, r.vel, w.k).x;
@@ -413,13 +462,13 @@ export class Flight {
   // or an unguided bomb predicted to land on it), so the aids move on to the next.
   claimed(t) {
     const r = this.data.blastRadiusM + t.w / 2;
-    return this.weapons.some((w) => !w.rocket && (w.guideX != null ? w.guideX === t.x : !w.missile && Math.abs(w.predX - t.x) <= r));
+    return this.weapons.some((w) => !w.rocket && (w.guideT === t || (w.guideX != null ? w.guideX === t.x : !w.missile && Math.abs(w.predX - t.x) <= r)));
   }
 
   // Missile can lock: airborne, gear fully up, still flying the mission.
   missileArmed() {
     const a = this.ac;
-    return this.mode === 'strike' && !a.onGround && !a.crashed && !a.shotDown && a.gearPos <= 0 && a.bombsLeft > 0 && this.state === 'flying';
+    return this.mode === 'strike' && !a.onGround && !a.crashed && !a.shotDown && (this.heli || a.gearPos <= 0) && a.bombsLeft > 0 && this.state === 'flying';
   }
 
   // Nearest live, unclaimed target between the missile's min and max range ahead.
@@ -427,7 +476,8 @@ export class Flight {
     if (!this.missileArmed()) return null;
     const a = this.ac;
     const m = this.data.missile;
-    const inRange = (t) => t.x - a.pos.x >= m.rangeMin && t.x - a.pos.x <= m.rangeMax;
+    // In range ahead, and in sight (a ridge in between: no lock; pop up over it).
+    const inRange = (t) => t.x - a.pos.x >= m.rangeMin && t.x - a.pos.x <= m.rangeMax && !this.terrainBlocks(a.pos.x, a.pos.y, t.x, t.h * 0.5);
     let best = null;
     for (const t of this.targets) {
       if (t.alive && inRange(t) && !this.claimed(t) && (!best || t.x < best.x)) best = t;
@@ -562,6 +612,7 @@ export class Flight {
     this.stepWeapons(dt);
     this.stepEject(dt);
     if (this.armed) this.cb.step(dt, input);
+    if (this.heliAttack) this.stepHeliAttack(dt);
     if (this.df) this.df.step(dt);
     if (this.scr) this.scr.step(dt);
     if (this.vip) this.vip.step(dt);
@@ -582,6 +633,20 @@ export class Flight {
     // Too far past everything: fuel or not, end the misery.
     if (a.pos.x > this.lastX + 9000) this.crash('Lost. You flew right past the base.', -1);
     if (this.heli && a.pos.x < this.bases[0].x - HELI_FLIGHT.lostBehindM) this.crash('Lost. You flew the wrong way.', -1);
+  }
+
+  // Helicopter attack: the column drives on; flying into a ridge (the body, or the rotor
+  // disc at the hub's height) is a crash.
+  stepHeliAttack(dt) {
+    for (const t of this.targets) if (t.vx && t.alive) t.x += t.vx * dt;
+    const a = this.ac, d = this.data;
+    if (this.state !== 'flying' || a.onGround || a.crashed) return;
+    const hub = a.pointM(...d.rotor.hub), r = d.rotor.r * d.texM;
+    for (let k = -1; k <= 1; k += 0.25) {
+      if (this.groundAt(hub.x + k * r) > hub.y - 0.3) { this.crash('The rotor hit the hillside.', -1); return; }
+    }
+    const nose = a.pointM(d.gun.port[0], d.gun.port[1]), g = this.groundAt(nose.x);
+    if (g > 1 && g > nose.y + 0.5) this.crash('Flew into the hillside.', -1);
   }
 
   // Taxi: speed held to TAXI.maxKt until you roll over the holding point (owner
@@ -689,11 +754,12 @@ export class Flight {
     if (a.floor.water) this.crash('Ditched in the sea.', fpm);
     else if (fpm > d.hardFpm) this.crash(`Far too hard: ${Math.round(fpm)} ft/min. ${a.floor.deck ? 'Mind the deck coming up.' : 'Hold UP before the ground.'}`, fpm);
     else if (tilt > d.maxTouchDeg) this.crash('Landed tilted: the rotor hit the ground.', fpm);
-    else if (kt > d.maxTouchKt) this.crash(`Touched down at ${Math.round(kt)} kt: it tipped over. Slow down first.`, fpm);
+    else if (kt > d.maxTouchKt) this.crash(this.groundAt(a.pos.x) > 1 ? 'Flew into the hillside.' : `Touched down at ${Math.round(kt)} kt: it tipped over. Slow down first.`, fpm);
     else {
       this.say(fpm <= d.goodFpm ? 'Nice and soft.' : 'Firm! Less sink next time.', false);
       this.state = 'rollout';
-      this.landedOn = a.floor.deck ? this.dest : this.runwayAt(a.pos.x);
+      const D = this.dest;
+      this.landedOn = a.floor.deck || (D.pad && a.pos.x >= D.x && a.pos.x <= D.x + D.runwayM) ? D : this.runwayAt(a.pos.x);
     }
   }
 
@@ -779,7 +845,7 @@ export class Flight {
       else if (d.bombGuided) this.say(`Targets ${km} km! Down to 300 ft. Target in the bracket, then FIRE!`, false, 'targets');
       else this.say(`Targets ${km} km! Down to 300 ft. Watch the RELEASE CUE, drop on DROP!`, false, 'targets');
     }
-    if (d.weaponIsMissile && !this.said.has('armgear') && !this.revealed && !a.onGround && a.gearPos > 0 && a.bombsLeft > 0
+    if (d.weaponIsMissile && !this.heli && !this.said.has('armgear') && !this.revealed && !a.onGround && a.gearPos > 0 && a.bombsLeft > 0
       && this.targets.some((t) => t.alive && t.x - a.pos.x <= d.missile.rangeMax && t.x > a.pos.x)) {
       this.say(`Gear UP! The ${d.weaponName} stays SAFE with the wheels hanging out!`, true, 'armgear');
     }
@@ -808,6 +874,7 @@ export class Flight {
         this.rocketStep(w, ROCKETS[d.rocket], dt);
       } else if (w.missile) {
         const m = d.missile;
+        if (w.guideT && w.guideT.alive) w.guideX = w.guideT.x;
         if (w.t < m.dropS || w.guideX == null) {
           w.vel = bombStep(w.vel, w.k, dt);
           if (w.t >= m.dropS && w.t < m.dropS + m.burnS) {
@@ -840,20 +907,21 @@ export class Flight {
         w.vel = bombStep(w.vel, w.k, dt);
       }
       w.pos = { x: w.pos.x + w.vel.x * dt, y: w.pos.y + w.vel.y * dt };
-      if (w.pos.y <= 0) {
+      const gy = this.groundAt(w.pos.x); // a ridge stops it short
+      if (w.pos.y <= gy) {
         this.weapons.splice(i, 1);
-        if (w.rocket) this.rocketHit(w.pos.x); else this.impact(w.pos.x);
+        if (w.rocket) this.rocketHit(w.pos.x); else this.impact(w.pos.x, gy);
       }
     }
   }
 
-  impact(x) {
+  impact(x, y = 0) {
     const r = this.data.blastRadiusM;
     let hit = null;
     for (const t of this.targets) {
-      if (t.alive && Math.abs(t.x - x) <= r + t.w * 0.5) { this.kill(t); hit = t; }
+      if (t.alive && y < r && Math.abs(t.x - x) <= r + t.w * 0.5) { this.kill(t); hit = t; } // on a ridge top: nothing below is hit
     }
-    this.emit('explosion', { x, y: 0, big: !!hit, kind: hit?.kind });
+    this.emit('explosion', { x, y, big: !!hit, kind: hit?.kind });
     if (hit && !hit.objective) this.say(`${GROUND_UNITS[hit.kind].label} destroyed! One less gun on you.`, true);
     else if (hit) this.say(['SHACK! Direct hit!', 'Target destroyed! Good drop!', 'That one is gone. Next!'][Math.floor(Math.random() * 3)], true);
     else this.say(`Missed by ${Math.round(Math.min(...this.targets.map((t) => Math.abs(t.x - x))))} m. Wake up!`, true);
@@ -1083,6 +1151,7 @@ export class Flight {
       rescue: this.rescue ? { rescued: this.rescue.aboard, leftS: this.rescue.leftS, steadyPct: this.rescue.steadyPct, ship: this.dest.ship } : null,
       vip: this.vip ? { comfort: this.vip.pct, parS: this.vip.parS, lost: this.vip.lost, title: vipTitle(this.vip.pct) } : null,
       mode: this.mode,
+      heliAttack: this.heliAttack,
       from: this.bases[0].short,
       aircraft: this.data.name,
       dest: this.dest.short,

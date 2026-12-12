@@ -30,6 +30,16 @@ export const MISSIONS = [
     aircraft: ['mi17', 'aw139'],
     ready: true,
   },
+  {
+    // Owner 2026-12-12: helicopter attack, Z-10ME. Flies on the air-to-ground machinery
+    // (mode: 'strike'); numbers: HELI_ATTACK in src/data/heliattack.js.
+    id: 'heliattack',
+    name: 'Helicopter attack',
+    note: 'Hit an armour column, then their camp in the hills. Land at the forward base.',
+    aircraft: ['z10me'],
+    mode: 'strike',
+    ready: true,
+  },
 ];
 
 export const missionById = (id) => MISSIONS.find((m) => m.id === id) || MISSIONS[0];

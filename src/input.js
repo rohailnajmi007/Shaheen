@@ -26,7 +26,8 @@ export const KEY_HELP = [
 // Space: the hoist cable in the sea rescue (third field: shown only in that mission).
 export const HELI_KEY_HELP = [
   ['↑', 'Rotor lift (hold) · let go to sink'], ['→ / ←', 'Lean forward / back'], ['E', 'Engine'],
-  ['Space', 'Hoist cable down / up', 'sea'], ['Esc', 'Pause'],
+  ['Space', 'Hoist cable down / up', 'sea'],
+  ['V', '23 mm gun (hold)', 'strike'], ['Space', 'Missile (once locked)', 'strike'], ['Esc', 'Pause'],
 ];
 
 export class Input {

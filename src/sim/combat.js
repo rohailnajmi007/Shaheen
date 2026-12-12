@@ -112,7 +112,7 @@ export class Combat {
   fireRound(g, lead) {
     const a = this.f.ac;
     const p = a.pointM(g.port[0], g.port[1]);
-    const ang = a.pitch + gauss() * g.spreadMrad / 1000;
+    const ang = a.pitch - (g.depressDeg || 0) * D2R + gauss() * g.spreadMrad / 1000; // depressDeg: a chin gun aims a little down
     const r = {
       x: p.x, y: p.y, px: p.x, py: p.y, t: 0, k: g.dragK, dmg: g.dmg,
       vx: a.vel.x + Math.cos(ang) * g.muzzleMs, vy: a.vel.y + Math.sin(ang) * g.muzzleMs,
@@ -141,9 +141,10 @@ export class Combat {
           break;
         }
       }
-      if (!gone && r.y <= 0) {
-        const f = r.py / Math.max(r.py - r.y, 1e-4);
-        this.f.emit('roundGround', { x: r.px + (r.x - r.px) * f });
+      const gy = this.f.groundAt(r.x); // 0, or a hillside (helicopter attack)
+      if (!gone && r.y <= gy) {
+        const f = (r.py - gy) / Math.max(r.py - r.y, 1e-4);
+        this.f.emit('roundGround', { x: r.px + (r.x - r.px) * f, y: gy });
         gone = true;
       }
       if (gone) this.rounds.splice(i, 1);
@@ -166,13 +167,15 @@ export class Combat {
     const a = f.ac;
     if (!g || this.ammo <= 0 || !this.airborne()) return null;
     const p = a.pointM(g.port[0], g.port[1]);
-    const s = { x: p.x, y: p.y, vx: a.vel.x + Math.cos(a.pitch) * g.muzzleMs, vy: a.vel.y + Math.sin(a.pitch) * g.muzzleMs, k: g.dragK, t: 0 };
+    const ang = a.pitch - (g.depressDeg || 0) * D2R;
+    const s = { x: p.x, y: p.y, vx: a.vel.x + Math.cos(ang) * g.muzzleMs, vy: a.vel.y + Math.sin(ang) * g.muzzleMs, k: g.dragK, t: 0 };
     const h = 1 / 30;
     while (s.t < 3) {
       shellStep(s, h);
-      if (s.y <= 0) {
-        const fr = s.py / Math.max(s.py - s.y, 1e-4);
-        this.imp = { x: s.px + (s.x - s.px) * fr, t: s.t, rangeM: Math.hypot(s.x - p.x, p.y) };
+      const gy = f.groundAt(s.x);
+      if (s.y <= gy) {
+        const fr = (s.py - gy) / Math.max(s.py - s.y, 1e-4);
+        this.imp = { x: s.px + (s.x - s.px) * fr, y: gy, t: s.t, rangeM: Math.hypot(s.x - p.x, p.y - gy) };
         break;
       }
     }
@@ -184,7 +187,7 @@ export class Combat {
   canEngage(t, P, dist) {
     const a = this.f.ac;
     return t.alive && this.airborne() && dist < P.rangeM && a.pos.y < P.maxAltM && a.pos.y > (P.minAltM ?? 3)
-      && a.pos.x - t.x < AIR_DEFENCE.pastM;
+      && a.pos.x - t.x < AIR_DEFENCE.pastM && !this.f.terrainBlocks(t.x, t.h * 0.8, a.pos.x, a.pos.y + 1); // hidden behind a ridge: he can't see you
   }
 
   stepDefences(dt) {
@@ -264,7 +267,7 @@ export class Combat {
         this.damage(P.dmg, 'triple-A');
         gone = true;
       } else if (s.t > P.shellLifeS) { this.f.emit('flakPuff', { x: s.x, y: s.y }); gone = true; }
-      else if (s.y <= 0) gone = true;
+      else if (s.y <= this.f.groundAt(s.x)) gone = true;
       if (gone) this.shells.splice(i, 1);
     }
   }

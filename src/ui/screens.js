@@ -79,6 +79,8 @@ ICON['1965'] = '<svg viewBox="0 0 96 64"><path d="M3 26 h11 M1 34 h10 M5 42 h11"
 ICON.heli = '<svg viewBox="0 0 96 64"><path d="M14 17 h68" stroke-width="3"/><path d="M48 17 v7"/><path d="M8 28 l4 -6 M8 22 l4 6" opacity="0.7"/><path d="M10 25 L38 28 Q44 23 56 23 Q70 23 76 31 Q80 37 76 42 L44 42 Q36 42 34 36 L11 28 Z" fill="currentColor" stroke="none"/><path d="M62 26 Q71 26 74 33 L62 33 Z" fill="#000" stroke="none" opacity="0.4"/><path d="M40 48 h36 M46 42 v6 M70 42 v6"/></svg>';
 // Sea rescue (owner 2026-12-10, at sea 2026-12-12): a helicopter with the hoist cable down over the waves.
 ICON.sea = '<svg viewBox="0 0 96 64"><path d="M22 9 h52" stroke-width="3"/><path d="M48 9 v5"/><path d="M14 17 L36 19 Q40 15 50 15 Q62 15 66 22 Q68 27 64 30 L40 30 Q34 30 32 26 L15 19 Z" fill="currentColor" stroke="none"/><path d="M38 34 h26"/><path d="M56 30 V50" stroke-dasharray="3 2"/><circle cx="56" cy="51" r="2.4" fill="currentColor"/><path d="M8 58 q6 -4 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0"/></svg>';
+// Helicopter attack (2026-12-12): an attack helicopter over a ridge, a missile streaking ahead.
+ICON.heliattack = '<svg viewBox="0 0 96 64"><path d="M18 10 h50" stroke-width="3"/><path d="M43 10 v5"/><path d="M6 20 L30 22 Q34 17 44 17 Q54 17 58 23 L62 26 L58 28 L36 29 Q30 29 28 25 L7 22 Z" fill="currentColor" stroke="none"/><path d="M34 33 h20"/><path d="M66 30 h14 l4 1 -4 1 h-14 z" fill="currentColor" stroke="none"/><path d="M58 31 h6" opacity="0.5" stroke-dasharray="2 2"/><path d="M4 60 L26 42 L36 48 L50 36 L66 50 L74 46 L92 60"/></svg>';
 ICON.modern = '<svg viewBox="0 0 96 64"><path d="M18 31.5 L2 34.5 L18 37.5 Z" fill="currentColor" stroke="none" opacity="0.5"/><path d="M93 34 L78 31 Q71 23.5 62 28 L40 29 L32 28.5 L20 10 L15 10 L18 30 L18 38 L40 39 L50 42.5 L66 42.5 L70 38.5 L80 37 Z" fill="currentColor" stroke="none"/><path d="M63 28 Q71 24 77.5 30.8 Z" fill="#000" stroke="none" opacity="0.4"/><path d="M58 38 L38 48 L31 48 L42 38 Z M30 35 L14 34 L14 37 L30 37.5 Z" fill="currentColor" stroke="none"/></svg>';
 // Free flight: a jet over a long dashed line. Missions: a siren with alert rays.
 ICON.free = '<svg viewBox="0 0 96 64"><path d="M6 50 h84" stroke-dasharray="6 5"/><path d="M30 30 l22 0 l9 -8 l4 0 l-5 9 l9 1 l0 3 l-9 1 l5 9 l-4 0 l-9 -8 l-22 0 z" fill="currentColor" stroke="none"/></svg>';
@@ -566,6 +568,13 @@ export class Briefing {
       const df = f.df;
       head = 'Air to air';
       orders = [`Take off from ${dep.short}.`, `Shoot down ${n(df.total, df.opp.name)}.`, 'Then land at the base you are sent to.'];
+    } else if (f.heliAttack) {
+      head = 'Helicopter attack';
+      orders = [`Start up and lift off from ${dep.short}.`,
+        'Stage 1: an armour column is coming down the road. Destroy it. It has an AA gun with it.',
+        'Stage 2: their camp in the hills behind. Hide behind the ridges: AA guns can\'t see through them.',
+        'V fires the 23 mm gun (hold). Space fires a missile once the target is locked.',
+        `Then land on the pad at the ${f.dest.name.toLowerCase()} ahead.`];
     } else if (f.mode === 'strike') {
       const sams = f.defences.filter((t) => t.role === 'sam').length;
       head = 'Air to ground';
@@ -710,7 +719,7 @@ export class Result {
     this.root.innerHTML = `
       <div class="modal debrief ${tone}">
         <div class="dhead"><span>PAKISTAN AIR FORCE</span><span>${tut ? 'TUTORIAL' : show ? 'DISPLAY REPORT' : vip ? 'VIP FLIGHT REPORT' : strike || air || cs ? 'MISSION DEBRIEF' : 'FERRY FLIGHT REPORT'}</span></div>
-        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${tut ? 'TUTORIAL' : show ? 'SHERDILS' : vip ? 'VIP FLIGHT' : cs ? 'SEA RESCUE' : scr ? 'SCRAMBLE' : air ? 'AIR TO AIR' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
+        <div class="dmeta">${esc(`${pilot} · ${a.name} · ${tut ? 'TUTORIAL' : show ? 'SHERDILS' : vip ? 'VIP FLIGHT' : cs ? 'SEA RESCUE' : scr ? 'SCRAMBLE' : air ? 'AIR TO AIR' : r.heliAttack ? 'HELICOPTER ATTACK' : strike ? 'AIR TO GROUND' : 'FERRY'}`.toUpperCase())}</div>
         <div class="stamp"><div class="shead">${head}</div><div class="ssub">${esc(sub)}</div></div>
         <div class="drows">${rows}</div>
         ${r.unlocked?.length ? `<div class="unlockbar">NEW AIRCRAFT UNLOCKED<b>${esc(r.unlocked.join(' · '))}</b><small>FREE FLIGHT · AIR TO AIR</small></div>` : ''}

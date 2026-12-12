@@ -879,6 +879,15 @@ export const AIRCRAFT = [
     liftMax: 1.6, sinkMs: 4.6, tiltRateDeg: 62, tiltAccelDeg: 170, tiltEase: 4.8, maxTiltDeg: 40, // nimble: ~0.8 s
     sprite: 'z10me_body', cardSprite: 'z10me_card', pivot: [369.7, 144.6],
     wheels: { rear: [70, 144.6], front: [369.7, 144.6] }, cg: [338, 85], // a tail wheel at the back, the mains in front
+    // Helicopter attack (owner 2026-12-12): the 23 mm chin gun (V, fires along the nose,
+    // a few degrees down: depressDeg) and 8 guided missiles (Space after LOCK). The missiles
+    // are painted on the sprite (storesPainted: no extra ones drawn).
+    strikeCapable: true, bombCount: 8, hardpoints: [[300, 108], [300, 118]], storesPainted: true,
+    weaponSprite: 'agm88_body', weaponName: 'AKD-10', weaponLabel: 'Guided missile', storeMassKg: 0,
+    weaponIsMissile: true, bombGuided: true, blastRadiusM: 9,
+    missile: { rangeMin: 250, rangeMax: 2500, lockS: 1.2, dropS: 0.25, burnS: 6, speed: 300, accel: 160, turnDeg: 45, loft: 0.12, loftMax: 60 },
+    gun: { name: '23 MM CANNON', rps: 10, muzzleMs: 700, dragK: 0.0004, spreadMrad: 5, dmg: 6, rounds: 300, port: [509, 114], tracerEvery: 3, depressDeg: 4 },
+    airframeHp: 100, hitRadiusM: 3.2, hitCenterUpM: 2,
     rotor: { hub: [337.6, 6.4], r: 208, blades: 5, chord: 6, revS: 4.8, droop: 9, color: '#2a2d31', tip: '#4a4f55' },
     tailRotor: { hub: [22.1, 18.5], r: 48, blades: 4, chord: 8, revS: 10, color: '#33373b', tip: '#8a9096' },
     lights: { navNear: [330, 95], navFar: [338, 92], tail: [8, 40], beacon: [337, 20], landing: [470, 120] },
