@@ -194,6 +194,7 @@ const HELI_COMMON = {
   // more (a slow crawl, ~25 kt at most).
   // Owner 2026-12-12: far more active (full lean ~0.9 s, was ~1.7 s), still never overshooting.
   maxTiltDeg: 35, backTiltDeg: 30, tiltRateDeg: 55, tiltAccelDeg: 140, tiltEase: 4.5,
+  returnSlow: 0.7,          // keys let go: back to level a little slower (rate, accel and ease x this; ~1.3 s)
   flareGain: 1.4, backDragMult: 4,
   coastDrag: 0.06,          // keys let go, level: slows down by itself (per s)
   groundBrake: 0.35,        // on the wheels: braking, in g

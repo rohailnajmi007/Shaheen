@@ -87,8 +87,9 @@ export class Heli extends Aircraft {
       // (tiltAccelDeg), never passes tiltRateDeg, and eases off as the lean arrives
       // (tiltEase), so it never overshoots: on pressing and on letting go alike.
       const target = this.cyclic * (this.cyclic > 0 ? d.maxTiltDeg : d.backTiltDeg) * D2R;
-      const want = clamp((target - this.tilt) * d.tiltEase, -d.tiltRateDeg * D2R, d.tiltRateDeg * D2R);
-      this.tiltVel = moveToward(this.tiltVel, want, d.tiltAccelDeg * D2R * dt);
+      const k = this.cyclic === 0 ? d.returnSlow : 1; // owner 2026-12-12: settling back to level a little slower
+      const want = clamp((target - this.tilt) * d.tiltEase * k, -d.tiltRateDeg * k * D2R, d.tiltRateDeg * k * D2R);
+      this.tiltVel = moveToward(this.tiltVel, want, d.tiltAccelDeg * k * D2R * dt);
       this.tilt += this.tiltVel * dt;
     }
     // Nose down leaning forward, up leaning back. In the air it turns about its centre of

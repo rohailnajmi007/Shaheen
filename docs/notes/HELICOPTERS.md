@@ -47,7 +47,8 @@ controls, pitch and forces.
   - Size: forward up to `maxTiltDeg` (30-40), back up to `backTiltDeg` (30).
   - Movement: the lean rate builds up (`tiltAccelDeg`), is capped at `tiltRateDeg` and eases
     off as the lean arrives (`tiltEase`). Never overshoots. Full lean (and back to level):
-    about 0.9 s (Mi-17 1.1 s, heavy; Z-10ME 0.8 s). Checked headless: no overshoot.
+    about 0.9 s (Mi-17 1.1 s, heavy; Z-10ME 0.8 s). Keys let go, it settles back to level a
+    little slower (owner 2026-12-12: `returnSlow` 0.7, ~1.35 s; Mi-17 ~1.55 s). Checked headless: no overshoot.
   - **It turns about its centre of mass** (`cg`, texture px, near the rotor mast at mid
     fuselage), not its wheels: the body no longer swings round the wheel point.
 - Leaning back while moving forward brakes harder (`flareGain` 1.4). From top speed to
