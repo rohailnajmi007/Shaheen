@@ -181,7 +181,7 @@ const HELI_COMMON = {
   era: 'heli', modes: ['ferry'], heli: true, sound: 'heli',
   retractableGear: false, gEffects: false, instructorLines: 'minimal',
   afterburnerN: 0, maxThrustN: 0, idleBurnFraction: 0.35, idleThrottle: 0.3,
-  engineSpoolS: 8,          // engine start to full rotor speed (s)
+  engineSpoolS: 4,          // engine start to full rotor speed (s) (owner 2026-12-12: was 8, too slow)
   collectiveS: 0.45,        // Up: lift from idle to full (and back when let go) (s)
   liftIdle: 0.72,           // lift with Up let go, share of the weight (it sinks)
   liftMax: 1.45,            // lift with Up held (it climbs)
@@ -859,7 +859,7 @@ export const AIRCRAFT = [
     rank: 'SQN LDR', rankCall: 'Squadron Leader', rankFull: 'Squadron Leader', rankBadge: 'blue', homeBase: 'nurkhan',
     stats: { speed: 0.3, agility: 0.3, difficulty: 0.45 },
     massKg: 11100, fuelKg: 1800, burnFullKgS: 0.22, maxSpeedKt: 135,
-    liftMax: 1.32, sinkMs: 4.8, engineSpoolS: 10, tiltRateDeg: 46, tiltAccelDeg: 100, tiltEase: 3.8, maxTiltDeg: 30, // heavy: full lean ~1.1 s
+    liftMax: 1.32, sinkMs: 4.8, engineSpoolS: 5, tiltRateDeg: 46, tiltAccelDeg: 100, tiltEase: 3.8, maxTiltDeg: 30, // heavy: full lean ~1.1 s
     camZoom: 0.85,
     hoist: [601, 111],        // rescue hoist over the cabin door (texture px)
     sprite: 'mi17_body', cardSprite: 'mi17_card', pivot: [430.5, 235.2],

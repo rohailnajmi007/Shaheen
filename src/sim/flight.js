@@ -158,7 +158,7 @@ export class Flight {
       this.vip.say(VIP.says.start);
       return;
     }
-    if (this.heliAttack) this.say(`${this.callsign()}! Enemy armour on the road, their camp in the hills behind. Start up and go!`, true);
+    if (this.heliAttack) this.say(`${this.callsign()}! Their camp's in the hills, armour on the road beyond. Start up and go!`, true);
     else if (this.heli) this.say(`${this.callsign()}! Engine start: E. Let the rotor spin up, then hold UP.`);
     else this.say(`${this.callsign()}! Engine start: E. Then throttle up. Move it!`);
   }
@@ -244,19 +244,19 @@ export class Flight {
         { x: C.seaFromM + 900, theme: 'opensea' }, { x: 1e5, theme: 'opensea' },
       ];
     } else if (this.heliAttack) {
-      // Helicopter attack: from Kamra over the column on the road, then their camp among
-      // the ridges, then the Army forward base (a helipad, the destination; not a base).
+      // Helicopter attack: from Kamra over their camp among the ridges, then the column on
+      // the road beyond, then the Army forward base (a helipad, the destination; not a base).
       const H = HELI_ATTACK;
       this.home = H.base;
       this.bases = [{ ...baseOf(H.base, era), x: 0, visible: true }];
       const C = H.column;
-      const units = C.units.map((k, i) => ({ ...makeUnit(k, C.startM + i * C.gapM), vx: -C.ms }));
+      const units = C.units.map((k, i) => ({ ...makeUnit(k, C.startM + i * C.gapM), vx: -C.ms, stopX: C.stopM + i * C.gapM }));
       for (const u of H.camp) units.push(makeUnit(u.kind, u.x));
       units.sort((p, q) => p.x - q.x);
       this.targets = units;
       this.ridges = H.ridges.map((r) => ({ ...r }));
-      const lastRidge = Math.max(...this.ridges.map((r) => r.x + r.w));
-      this.dest = { id: 'fob', pad: true, name: H.fob.name, short: H.fob.short, x: lastRidge + H.fob.gapM, runwayM: H.fob.padM, visible: true, theme: H.theme };
+      const lastThing = Math.max(...this.ridges.map((r) => r.x + r.w), C.startM + (C.units.length - 1) * C.gapM);
+      this.dest = { id: 'fob', pad: true, name: H.fob.name, short: H.fob.short, x: lastThing + H.fob.gapM, runwayM: H.fob.padM, visible: true, theme: H.theme };
       this.revealed = false;
       this.themeStops = [{ x: -900, theme: H.theme }, { x: 1e5, theme: H.theme }];
       this.ac.floorAt = (x) => ({ y: this.groundAt(x), vy: 0 }); // land on a ridge, or fly into one
@@ -638,7 +638,7 @@ export class Flight {
   // Helicopter attack: the column drives on; flying into a ridge (the body, or the rotor
   // disc at the hub's height) is a crash.
   stepHeliAttack(dt) {
-    for (const t of this.targets) if (t.vx && t.alive) t.x += t.vx * dt;
+    for (const t of this.targets) if (t.vx && t.alive) t.x = Math.max(t.stopX ?? -1e9, t.x + t.vx * dt); // halts at the foot of the hills
     const a = this.ac, d = this.data;
     if (this.state !== 'flying' || a.onGround || a.crashed) return;
     const hub = a.pointM(...d.rotor.hub), r = d.rotor.r * d.texM;

@@ -35,7 +35,7 @@ export const MISSIONS = [
     // (mode: 'strike'); numbers: HELI_ATTACK in src/data/heliattack.js.
     id: 'heliattack',
     name: 'Helicopter attack',
-    note: 'Hit an armour column, then their camp in the hills. Land at the forward base.',
+    note: 'Hit their camp in the hills, then an armour column. Land at the forward base.',
     aircraft: ['z10me'],
     mode: 'strike',
     ready: true,

@@ -46,6 +46,7 @@ export const AIR_DEFENCE = {
     fireWithinMrad: 40, // fires only with the barrel this close to his lead point
     shellLifeS: 5,  // self-destruct (small black flak puff)
     tracerEvery: 3, dmg: 2,
+    heliErrMul: 4.5, // vs a helicopter (slow, hard to jink): his aim error this many times bigger (~1/3 the hits) (owner 2026-12-12)
   },
   // SAM battery (one type, owner 2026-11-20): locks on first (SAM LOCK warning), blind
   // below minAltM (ground clutter). Fires `missiles` (1, owner 2026-11-20) in all, never reloads.

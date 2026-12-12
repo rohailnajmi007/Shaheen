@@ -571,8 +571,8 @@ export class Briefing {
     } else if (f.heliAttack) {
       head = 'Helicopter attack';
       orders = [`Start up and lift off from ${dep.short}.`,
-        'Stage 1: an armour column is coming down the road. Destroy it. It has an AA gun with it.',
-        'Stage 2: their camp in the hills behind. Hide behind the ridges: AA guns can\'t see through them.',
+        'Stage 1: their camp in the hills. Hide behind the ridges: AA guns can\'t see through them.',
+        'Stage 2: an armour column on the road beyond the hills. Destroy it. It has an AA gun with it.',
         'V fires the 23 mm gun (hold). Space fires a missile once the target is locked.',
         `Then land on the pad at the ${f.dest.name.toLowerCase()} ahead.`];
     } else if (f.mode === 'strike') {

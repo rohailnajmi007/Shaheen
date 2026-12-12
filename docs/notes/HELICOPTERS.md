@@ -187,10 +187,12 @@ mode `strike` on the air-to-ground machinery); drawing in `src/render/heliattack
 - **Owner's choices:** two stages (an armour column on the road, then their camp in the hills
   behind it); gun + missiles only (no rockets); the enemy has guns only (AA guns, no SAMs);
   land at a forward base ahead.
-- **Stage 1:** a column (tank, APC, AA gun, tank, APC) 3.6 km out, driving slowly toward you
-  (2.5 m/s, my pick: no deadline, it just closes the gap).
-- **Stage 2:** three rocky, snow-capped ridges (55-72 m) with the camp in the valleys between
-  them (bunker, AA gun, fuel, launcher, AA gun). The ridges are real terrain: you can land
+- **Order (owner 2026-12-12, reversed):** the hills and camp first, the column after.
+- **Stage 1:** three rocky, snow-capped ridges (55-72 m, from 2.6 km out) with the camp in the
+  valleys between them (bunker, AA gun, fuel, launcher, AA gun).
+- **Stage 2:** a column (tank, APC, AA gun, tank, APC) on the road past the hills, 4.7 km
+  out, driving slowly toward you (2.5 m/s, my pick: no deadline); it halts at the foot of
+  the hills (`column.stopM`). The ridges are real terrain: you can land
   on them, fly into them (crash) or hit them with the rotor (crash), and hide behind them:
   AA guns, gun rounds and missiles can't see or pass through a ridge, and a missile only
   locks with a clear line of sight. Pop up over the crest, lock, fire, drop back.
@@ -198,12 +200,16 @@ mode `strike` on the air-to-ground machinery); drawing in `src/render/heliattack
   ground / ridge face); Space = AKD-10 guided missile after the lock box shows (8, 250 m to
   2.5 km). Armed once airborne (no gear to raise). The missiles are painted on the art, so
   they aren't drawn again on the pylons. 8 missiles for 10 targets: the gun is needed.
-- **End:** the Army forward base, a helipad 1.5 km past the last ridge (pad, sandbags,
+- **End:** the Army forward base, a helipad 1.5 km past the column (pad, sandbags,
   tents, flag, windsock); land on the pad. Shown on the radar with the ridges' outlines.
 - **Camera:** the jets' attack-run zoom is off for helicopters (they're already close in).
 - **Measured (headless bot, 2026-12-12):** 8 missiles, 8 kills (5 targets, 3 AA guns),
   locks on the camp only after popping up over a ridge; landed on the pad. The AA gun hits
-  the helicopter (airframe 98% after a few bursts) and the gun kills it.
+  the helicopter and the gun kills it.
+- **AA guns vs helicopters (owner 2026-12-12: too hard to dodge):** their aim error is 4.5x
+  (`AIR_DEFENCE.aaa.heliErrMul`). Hovering in the open 550 m from one for 30 s: ~63%
+  airframe damage before, ~17% now (20 runs each).
+- **Engine spool-up (owner 2026-12-12):** 4 s to full rotor speed (was 8), Mi-17 5 s (was 10).
 
 ## Next (owner 2026-12-12)
 

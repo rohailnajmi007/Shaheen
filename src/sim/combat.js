@@ -220,7 +220,7 @@ export class Combat {
     // Aim error: each burst he misjudges the lead by a random amount (1 sigma = err,
     // held for the burst) plus a small wander; err shrinks while he tracks a steady jet.
     t.wander = clamp((t.wander ?? 0) + gauss() * dt / P.wanderS, -1, 1);
-    const err = lerp(P.errStartMrad, P.errMinMrad, clamp(t.track / P.settleS, 0, 1)) / 1000;
+    const err = lerp(P.errStartMrad, P.errMinMrad, clamp(t.track / P.settleS, 0, 1)) / 1000 * (this.f.heli ? P.heliErrMul : 1);
     const want = Math.atan2(ay - oy, ax - ox) + ((t.burstErr ?? 0) + t.wander * 0.3) * err;
     const slew = P.slewDegS * D2R * dt;
     t.aim = (t.aim ?? Math.PI / 2) + clamp(wrap(want - (t.aim ?? Math.PI / 2)), -slew, slew);
