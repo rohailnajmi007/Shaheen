@@ -9,7 +9,7 @@ import { drawPerson, personColours } from './scramble.js';
 import { images, shade, tinted } from './assets.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const SMOKE = { puffs: 14, riseM: 24, rate: 0.3, driftM: 14, r0: 0.9, r1: 4.5, alpha: 0.5, offsetM: 7 };
+const SMOKE = { puffs: 14, riseM: 18, rate: 0.3, driftM: 10, r0: 0.6, r1: 3.2, alpha: 0.5, offsetM: 4 };
 const WATERLINE = { col: [64, 128, 156], alpha: 0.88, foam: 'rgba(240,248,252,0.7)' };
 
 // The hoist on screen, where drawAircraft puts the helicopter (same scale and tilt).
@@ -59,7 +59,7 @@ export function drawRescue(r, ctx, v, flight, st) {
     // The parachute floating behind the raft: low white and orange humps on the swell.
     const [cw, co] = L.chute;
     for (let i = 0; i < 4; i++) {
-      const a = px - 14 + i * 2.2, b = a + 2.2, hy = rs.swellAt((a + b) / 2), hump = 0.35 + 0.2 * Math.sin(i * 1.7 + 0.6);
+      const pw = L.raft.lenM * 0.45, a = px - L.raft.lenM * 2.8 + i * pw, b = a + pw, hy = rs.swellAt((a + b) / 2), hump = (0.15 + 0.1 * Math.sin(i * 1.7 + 0.6)) * L.raft.lenM / 3;
       ctx.fillStyle = shade(i % 2 ? co : cw, light);
       ctx.beginPath(); ctx.moveTo(v.sx(a), v.sy(rs.swellAt(a) - 0.1)); ctx.quadraticCurveTo(v.sx((a + b) / 2), v.sy(hy + hump * 2), v.sx(b), v.sy(rs.swellAt(b) - 0.1)); ctx.fill();
     }

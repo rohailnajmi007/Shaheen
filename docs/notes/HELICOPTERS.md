@@ -41,13 +41,16 @@ controls, pitch and forces.
 - Drag: horizontal sized so `maxSpeedKt` is the top speed at `maxTiltDeg`; vertical so the
   most it sinks with Up let go is `sinkMs`.
 - The body's pitch shows the disc tilt: nose down speeding up, nose up slowing down.
-- **Lean (owner 2026-12-10, third pass):** the owner asked for a much bigger lean, then
-  rejected a quick, springy one (it bounced past level when let go) as cartoonish.
-  - Size: forward up to `maxTiltDeg` (30-40), back up to `backTiltDeg` (30; owner: 15 was too little).
-  - Movement: the lean rate builds up (`tiltAccelDeg`), is capped at `tiltRateDeg` (25-34
-    deg/s; owner: 7-11, 11-16, 14-21 were too slow) and eases off as the lean arrives (`tiltEase`). It
-    never overshoots: full lean takes about 1.5 s, and so does letting go back to level.
-  - Leaning back while moving forward brakes harder (`flareGain` 1.4). From top speed to
+- **Lean (owner 2026-12-10; fourth pass 2026-12-12):** the owner asked for a much bigger lean, then
+  rejected a quick, springy one (it bounced past level when let go) as cartoonish; on 2026-12-12
+  the ~1.5 s lean was "way too sluggish" and looked "pinned to the wall on a pivot".
+  - Size: forward up to `maxTiltDeg` (30-40), back up to `backTiltDeg` (30).
+  - Movement: the lean rate builds up (`tiltAccelDeg`), is capped at `tiltRateDeg` and eases
+    off as the lean arrives (`tiltEase`). Never overshoots. Full lean (and back to level):
+    about 0.9 s (Mi-17 1.1 s, heavy; Z-10ME 0.8 s). Checked headless: no overshoot.
+  - **It turns about its centre of mass** (`cg`, texture px, near the rotor mast at mid
+    fuselage), not its wheels: the body no longer swings round the wheel point.
+- Leaning back while moving forward brakes harder (`flareGain` 1.4). From top speed to
     10 kt: 8-10 s leaning back, 32-44 s with the keys let go (`coastDrag`, a little
     slowing even when level).
   - Backwards it drags far more (`backDragMult`): 35-42 kt at most.
@@ -56,10 +59,30 @@ controls, pitch and forces.
 - Measured (headless, 2026-12-10): lift-off 6-9 s after engine start, climb 1,000-1,300
   ft/min, sink with Up let go 820-930 ft/min, top speeds 111-157 kt.
 
+## On the wheels (owner 2026-12-12)
+
+It can't lean on the ground; it rocks on its wheels (`wheels.rear` / `wheels.front`, texture
+px contact points; the Z-10ME has a tail wheel at the back, its mains in front).
+- Right: the rear wheels lift, it sits on the front ones, up to `rockFwdDeg` (5). Left: the
+  front ones lift, up to `rockBackDeg` (4). How far scales with how much the rotor carries
+  (lift share from `rockFrom` 0.5 to 1): with Up held, the full amount; with the rotor idling,
+  about 2 degrees; rotor stopped, nothing. Rocks at `rockRateDeg`, settles back at `settleRateDeg`.
+- Up + Right: it tips onto the front wheels, lifts off from them, and leans further only as
+  the wheels clear the ground (no leaning into the ground just after lift-off).
+- Touchdown: the first wheel to touch (rear when nose up, front when nose down) takes it;
+  it then settles onto the others. Contact is the lowest wheel, not the origin point.
+
+## Size (owner 2026-12-12)
+
+The helicopters were drawn twice true size like the jets: far too big. Now `HELI_SCALE`
+(1.25) x true size (`texM` = HELI_SCALE / 32 in `HELI_COMMON`, `src/data/aircraft.js`). The
+sea rescue's people, raft and frigate use the same scale (frigate deck now ~27 m long, ~6 m
+above the sea). Physics points (hoist, rotor, wheels) follow from texture px x texM.
+
 ## Landing
 
 Anywhere flat: a field, a base, the runway.
-- Crash: harder than `hardFpm` (750 ft/min), tilted more than `maxTouchDeg` (rotor strike),
+- Crash: harder than `hardFpm` (750 ft/min), tilted more than `maxTouchDeg` (14) at the first wheel's touch (rotor strike),
   or faster than `maxTouchKt` along the ground (tips over).
 - Otherwise it rolls to a stop (`groundBrake`).
   - At the destination base: the flight ends, graded like the jets (`perfectFpm` etc.).
@@ -156,9 +179,10 @@ same winch as before. Still Mi-17 and AW139, rope and people drawn in code, ligh
 
 ## Next (owner 2026-12-12)
 
-- **Flood supply drop** next (Mi-17 over flooded Sindh: people on rooftops and dry patches,
-  Space drops supply bundles). Ask the details before building.
-- Pitched, not chosen yet: Z-10ME attack, forest fire water bucket, mountain rescue.
+- **Attack mission** (Z-10ME) next (owner, 2026-12-12). Ask the details before building.
+- Then the **flood supply drop** (Mi-17 over flooded Sindh: people on rooftops and dry
+  patches, Space drops supply bundles).
+- Pitched, not chosen yet: forest fire water bucket, mountain rescue.
 
 ## Earlier next steps
 

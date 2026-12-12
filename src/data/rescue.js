@@ -6,7 +6,9 @@
 // (PNS Tughril, F261, the owner's art) whose deck rises and falls on the swell.
 // Owner's choices: a survival clock (the pilot is tiring), a rolling deck, the same winch;
 // Mi-17 and AW139; rope and people drawn in code; light gusts.
-// Distances in m from the home base's threshold; speeds m/s.
+// Distances in m from the home base's threshold; speeds m/s. Sizes: HELI_SCALE x true size,
+// like the helicopters (owner 2026-12-12: smaller, more realistic).
+import { HELI_SCALE } from './aircraft.js';
 
 export const SEA_RESCUE = {
   base: 'masroor',       // take off from here (on the coast), whatever the helicopter's home
@@ -19,8 +21,8 @@ export const SEA_RESCUE = {
     maxM: 45,            // cable length
     trail: 0.6,          // the hook trails behind as you move: s x speed (m) ...
     trailMaxM: 8,        // ... at most this far
-    reachM: 4,           // the hook this close to the pilot (along the water) ...
-    grabM: 3,            // ... and this low above the raft: the pilot clips on
+    reachM: 3,           // the hook this close to the pilot (along the water) ...
+    grabM: 2,            // ... and this low above the raft: the pilot clips on
   },
   // Steady enough to hook on and winch: slower than kt along, |V/S| under fpm.
   steady: { kt: 6, fpm: 350 },
@@ -35,7 +37,7 @@ export const SEA_RESCUE = {
   ship: {
     name: 'PNS TUGHRIL', full: 'PNS Tughril (F261)',
     sprite: 'frigate_body',
-    texM: 0.11237,       // m per texture px (134 m, drawn twice true size like the aircraft)
+    texM: 134 * HELI_SCALE / 2385, // m per texture px (134 m long, sprite 2385 px wide)
     h: 636,              // sprite height (px); its bottom row sits on the waterline
     deck: [52, 442, 539], // the stern helideck: x from, x to, surface y
     // Solid outline (masts, rails, aerials left out): top y per 40 px column, for collisions.
@@ -43,15 +45,15 @@ export const SEA_RESCUE = {
     skyline: [442, 439, 512, 512, 513, 513, 514, 514, 514, 515, 519, 400, 351, 353, 380, 334, 329, 359, 359, 403, 403, 382, 316, 313, 309, 205, 188, 191, 380, 380, 438, 82, 27, 27, 75, 78, 156, 277, 317, 314, 307, 316, 339, 495, 488, 488, 489, 492, 430, 430, 440, 470, 470, 471, 478, 476, 474, 473, 423, 423],
     // The deck rises and falls on the swell (owner: time the touchdown).
     heave: { ampM: 1.0, periodS: 9 },
-    sinkM: 1.2,          // the sprite drawn this far down into the water (the hull's draught line)
+    sinkM: 0.6 * HELI_SCALE, // the sprite drawn this far down into the water (the hull's draught line)
   },
   // Score on top of the landing: rescued, each second of the pilot's time to spare, and
   // the share of the winching you held steady.
   score: { rescued: 1000, perSecondLeft: 3, steadyMax: 300 },
   look: {
-    personM: 4,          // people's height (m, ~2.2x true like the aircraft and the scramble crew)
+    personM: 1.8 * HELI_SCALE, // people's height (m)
     // The pilot: the scramble pilot's flight suit (src/data/scramble.js look.pilot).
-    raft: { tube: '#e8731f', tubeDark: '#b9541a', canopy: '#f08a2a', lenM: 5, tubeM: 0.9 },
+    raft: { tube: '#e8731f', tubeDark: '#b9541a', canopy: '#f08a2a', lenM: 2.4 * HELI_SCALE, tubeM: 0.45 * HELI_SCALE },
     chute: ['#f2efe6', '#e2702e'],   // the parachute floating by the raft: white and orange panels
     smoke: [238, 122, 44],           // orange smoke marker (rgb)
     cable: '#2a2a2a', hook: '#c9a227',

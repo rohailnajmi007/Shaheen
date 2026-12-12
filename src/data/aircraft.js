@@ -8,6 +8,11 @@
 export const SONIC = { boomAt: 1, resetBelow: 0.96, coneFrom: 0.92, conePeak: 0.995, coneTo: 1.05, coneAlpha: 0.75,
   muffleFrom: 1, muffleHz: 260, muffleGain: 0.35, boom: { vol: 2.2, gapMs: 130 } };
 
+// Helicopter size (owner 2026-12-12: they were drawn twice true size like the jets, far too
+// big): this many times true size. Their sprites are 32 px per true metre. The sea rescue's
+// people, raft and ship use the same scale (src/data/rescue.js).
+export const HELI_SCALE = 1.25;
+
 // Locked aircraft (the J-35 and KAAN: unlock in each entry). false unlocks everything
 // (owner 2026-12-10 used that for testing; back on at that day's final push).
 export const LOCKS_ON = true;
@@ -187,10 +192,17 @@ const HELI_COMMON = {
   // (tiltEase, 1/s): no overshoot, pressing or letting go. flareGain: leaning back while
   // moving forward brakes this much harder. backDragMult: flying backwards drags this much
   // more (a slow crawl, ~25 kt at most).
-  maxTiltDeg: 35, backTiltDeg: 30, tiltRateDeg: 30, tiltAccelDeg: 40, tiltEase: 2.4, // owner 2026-12-10: much quicker (full lean ~1.5 s), more back lean
+  // Owner 2026-12-12: far more active (full lean ~0.9 s, was ~1.7 s), still never overshooting.
+  maxTiltDeg: 35, backTiltDeg: 30, tiltRateDeg: 55, tiltAccelDeg: 140, tiltEase: 4.5,
   flareGain: 1.4, backDragMult: 4,
   coastDrag: 0.06,          // keys let go, level: slows down by itself (per s)
   groundBrake: 0.35,        // on the wheels: braking, in g
+  // On the wheels (owner 2026-12-12): it can't lean freely, it rocks on its wheels. Right lifts
+  // the rear wheels and puts it on the front ones (up to rockFwdDeg), Left the other way
+  // (rockBackDeg); the more the rotor carries (lift share from rockFrom to 1), the further.
+  // It rocks at rockRateDeg (deg/s) and settles back onto all its wheels at settleRateDeg.
+  // In the air it leans about its centre of mass (cg), not its wheels.
+  rockFwdDeg: 5, rockBackDeg: 4, rockFrom: 0.5, rockRateDeg: 14, settleRateDeg: 30,
   // Touchdown: vertical speed grades (ft/min), and what wrecks it.
   perfectFpm: 120, goodFpm: 250, firmFpm: 450, hardFpm: 750,
   maxTouchKt: 30,           // rolling faster than this on touchdown: it tips over
@@ -198,6 +210,7 @@ const HELI_COMMON = {
   stallKt: 60,              // crash severity scale only (no stall)
   serviceCeilingM: 4500, ceilingFadeM: 1500, gaugeVsiMaxFpm: 2000,
   camZoom: 1, cockpitStyle: 'analog',
+  texM: HELI_SCALE / 32,     // m per texture px (owner 2026-12-12: smaller, HELI_SCALE)
   strikeCapable: false, nozzle: null, flameLength: 0, flameWidth: 0,
   kit: '',                  // aircraft card: what it carries
 };
@@ -832,6 +845,7 @@ export const AIRCRAFT = [
     massKg: 2200, fuelKg: 460, burnFullKgS: 0.09, maxSpeedKt: 113,
     liftMax: 1.45, sinkMs: 4.2,
     sprite: 'alouette3_body', cardSprite: 'alouette3_card', pivot: [227.8, 119.9],
+    wheels: { rear: [227.8, 119.9], front: [338, 119.9] }, cg: [258, 78], // texture px
     rotor: { hub: [263.4, 9.0], r: 176, blades: 3, chord: 5, revS: 5.9, droop: 7, color: '#3b4237', tip: '#c99a3c' },
     tailRotor: { hub: [24.7, 45.2], r: 36, blades: 3, chord: 6, revS: 11, color: '#46523f', tip: null },
     lights: { navNear: [215, 75], navFar: [222, 72], tail: [4, 42], beacon: [262, 30], landing: [345, 100] },
@@ -844,10 +858,11 @@ export const AIRCRAFT = [
     rank: 'SQN LDR', rankCall: 'Squadron Leader', rankFull: 'Squadron Leader', rankBadge: 'blue', homeBase: 'nurkhan',
     stats: { speed: 0.3, agility: 0.3, difficulty: 0.45 },
     massKg: 11100, fuelKg: 1800, burnFullKgS: 0.22, maxSpeedKt: 135,
-    liftMax: 1.32, sinkMs: 4.8, engineSpoolS: 10, tiltRateDeg: 25, maxTiltDeg: 30,
+    liftMax: 1.32, sinkMs: 4.8, engineSpoolS: 10, tiltRateDeg: 46, tiltAccelDeg: 100, tiltEase: 3.8, maxTiltDeg: 30, // heavy: full lean ~1.1 s
     camZoom: 0.85,
     hoist: [601, 111],        // rescue hoist over the cabin door (texture px)
     sprite: 'mi17_body', cardSprite: 'mi17_card', pivot: [430.5, 235.2],
+    wheels: { rear: [430.5, 235.2], front: [624, 235.2] }, cg: [476, 140],
     rotor: { hub: [476.0, 14.8], r: 341, blades: 5, chord: 8, revS: 3.2, droop: 16, color: '#565c60', tip: '#d6ad40' },
     tailRotor: { hub: [-3.4, 31.8], r: 79, blades: 3, chord: 13, revS: 9, color: '#b9bfc5', tip: '#c8302a' },
     lights: { navNear: [480, 150], navFar: [490, 146], tail: [40, 60], beacon: [470, 60], landing: [690, 200] },
@@ -860,8 +875,9 @@ export const AIRCRAFT = [
     rank: 'MAJ', rankCall: 'Major', rankFull: 'Major', rankBadge: 'blue', homeBase: 'kamra',
     stats: { speed: 0.4, agility: 0.7, difficulty: 0.55 },
     massKg: 5800, fuelKg: 1000, burnFullKgS: 0.16, maxSpeedKt: 162,
-    liftMax: 1.6, sinkMs: 4.6, tiltRateDeg: 34, tiltAccelDeg: 50, maxTiltDeg: 40,
+    liftMax: 1.6, sinkMs: 4.6, tiltRateDeg: 62, tiltAccelDeg: 170, tiltEase: 4.8, maxTiltDeg: 40, // nimble: ~0.8 s
     sprite: 'z10me_body', cardSprite: 'z10me_card', pivot: [369.7, 144.6],
+    wheels: { rear: [70, 144.6], front: [369.7, 144.6] }, cg: [338, 85], // a tail wheel at the back, the mains in front
     rotor: { hub: [337.6, 6.4], r: 208, blades: 5, chord: 6, revS: 4.8, droop: 9, color: '#2a2d31', tip: '#4a4f55' },
     tailRotor: { hub: [22.1, 18.5], r: 48, blades: 4, chord: 8, revS: 10, color: '#33373b', tip: '#8a9096' },
     lights: { navNear: [330, 95], navFar: [338, 92], tail: [8, 40], beacon: [337, 20], landing: [470, 120] },
@@ -874,9 +890,10 @@ export const AIRCRAFT = [
     rank: 'FLT LT', rankCall: 'Flight Lieutenant', rankFull: 'Flight Lieutenant', rankBadge: 'white', homeBase: 'nurkhan',
     stats: { speed: 0.45, agility: 0.55, difficulty: 0.4 },
     massKg: 6400, fuelKg: 1250, burnFullKgS: 0.17, maxSpeedKt: 167,
-    liftMax: 1.5, sinkMs: 4.4, tiltRateDeg: 31, maxTiltDeg: 36,
+    liftMax: 1.5, sinkMs: 4.4, tiltRateDeg: 58, tiltAccelDeg: 150, tiltEase: 4.6, maxTiltDeg: 36,
     hoist: [316, 33],         // rescue hoist over the cabin door (texture px)
     sprite: 'aw139_body', cardSprite: 'aw139_card', pivot: [268.6, 146.5],
+    wheels: { rear: [268.6, 146.5], front: [434, 146.5] }, cg: [355, 85],
     rotor: { hub: [360.6, 0.7], r: 221, blades: 5, chord: 6, revS: 4.9, droop: 9, color: '#4a5157', tip: '#d4a043' },
     tailRotor: { hub: [22.1, 11.8], r: 46, blades: 4, chord: 8, revS: 10, color: '#ebebe8', tip: '#e0a030', stripes: '#c83232' },
     lights: { navNear: [330, 95], navFar: [338, 92], tail: [8, 30], beacon: [360, 14], landing: [470, 125] },

@@ -73,18 +73,49 @@ export class Heli extends Aircraft {
 
   updatePitch(dt) {
     const d = this.data;
-    // Lean: forward up to maxTiltDeg, back up to backTiltDeg. The lean rate builds up
-    // (tiltAccelDeg), never passes tiltRateDeg, and eases off as the lean arrives
-    // (tiltEase), so it never overshoots: on pressing and on letting go alike.
-    const target = this.onGround ? 0 : this.cyclic * (this.cyclic > 0 ? d.maxTiltDeg : d.backTiltDeg) * D2R;
-    const want = clamp((target - this.tilt) * d.tiltEase, -d.tiltRateDeg * D2R, d.tiltRateDeg * D2R);
-    this.tiltVel = moveToward(this.tiltVel, want, d.tiltAccelDeg * D2R * dt);
-    this.tilt += this.tiltVel * dt;
-    // Nose down leaning forward, up leaning back.
-    const prev = this.pitch;
-    this.pitch = -this.tilt;
+    if (this.onGround) {
+      // On the wheels (owner 2026-12-12): no free lean, it rocks on them. Right lifts the
+      // rear wheels onto the front ones, Left the front onto the rear, further the more the
+      // rotor carries; let go and it settles back onto all its wheels.
+      const light = clamp((this.liftShare - d.rockFrom) / (1 - d.rockFrom), 0, 1);
+      const target = this.cyclic * (this.cyclic > 0 ? d.rockFwdDeg : d.rockBackDeg) * D2R * light;
+      const out = target !== 0 && Math.sign(target) === Math.sign(target - this.tilt);
+      this.tilt = moveToward(this.tilt, target, (out ? d.rockRateDeg : d.settleRateDeg) * D2R * dt);
+      this.tiltVel = 0;
+    } else {
+      // Lean: forward up to maxTiltDeg, back up to backTiltDeg. The lean rate builds up
+      // (tiltAccelDeg), never passes tiltRateDeg, and eases off as the lean arrives
+      // (tiltEase), so it never overshoots: on pressing and on letting go alike.
+      const target = this.cyclic * (this.cyclic > 0 ? d.maxTiltDeg : d.backTiltDeg) * D2R;
+      const want = clamp((target - this.tilt) * d.tiltEase, -d.tiltRateDeg * D2R, d.tiltRateDeg * D2R);
+      this.tiltVel = moveToward(this.tiltVel, want, d.tiltAccelDeg * D2R * dt);
+      this.tilt += this.tiltVel * dt;
+    }
+    // Nose down leaning forward, up leaning back. In the air it turns about its centre of
+    // mass; on the ground about the wheel it rocks on (that wheel stays put, the others lift).
+    const prev = this.pitch, next = -this.tilt;
+    if (!this.onGround) {
+      this.rotateAbout(d.cg, next);
+      // Just off the ground it can't lean into it: the lean waits until a wheel is clear.
+      const fl = this.floorAt ? this.floorAt(this.pos.x) : FLAT;
+      if (this.wheelLowY < fl.y && Math.abs(next) > Math.abs(prev)) { this.rotateAbout(d.cg, prev); this.tilt = -prev; this.tiltVel = 0; }
+    } else this.rotateAbout(next < 0 || (next === 0 && prev < 0) ? d.wheels.front : d.wheels.rear, next);
     this.pitchRate = (this.pitch - prev) / Math.max(dt, 1e-6);
     this.elevator = 0;
+  }
+
+  // Turn the body to a new pitch about a point on it (texture px), which stays where it is.
+  rotateAbout(tp, pitch) {
+    const a = this.pointM(tp[0], tp[1]);
+    this.pitch = pitch;
+    const b = this.pointM(tp[0], tp[1]);
+    this.pos.x += a.x - b.x; this.pos.y += a.y - b.y;
+  }
+
+  // Height of the lowest wheel (m).
+  get wheelLowY() {
+    const w = this.data.wheels;
+    return Math.min(this.pointM(w.rear[0], w.rear[1]).y, this.pointM(w.front[0], w.front[1]).y);
   }
 
   checkTailStrike() {}
@@ -109,7 +140,7 @@ export class Heli extends Aircraft {
 
     const fl = this.floorAt ? this.floorAt(this.pos.x) : FLAT;
     this.floor = fl;
-    if (this.onGround && this.pos.y > fl.y + 0.05) { this.onGround = false; this.landingRoll = false; } // rolled off the deck
+    if (this.onGround && this.wheelLowY > fl.y + 0.05) { this.onGround = false; this.landingRoll = false; } // rolled off the deck
     if (this.onGround) {
       if (ay > 0 && this.rpm > 0.5) {
         this.onGround = false;
@@ -123,7 +154,7 @@ export class Heli extends Aircraft {
         const dv = d.groundBrake * G * dt;
         v = Math.abs(v) <= dv ? 0 : v - Math.sign(v) * dv;
         this.vel.x = v; this.vel.y = 0;
-        this.pos.x += v * dt; this.pos.y = fl.y; // a heaving deck carries it up and down
+        this.pos.x += v * dt; this.pos.y += fl.y - this.wheelLowY; // on its lowest wheel (a heaving deck carries it)
         return;
       }
     }
@@ -133,15 +164,16 @@ export class Heli extends Aircraft {
     this.pos.x += this.vel.x * dt;
     this.pos.y += this.vel.y * dt;
 
-    if (this.pos.y <= fl.y) {
+    const low = this.wheelLowY;
+    if (low <= fl.y) {
       const vy = this.vel.y - fl.vy; // against a rising deck it lands harder
-      this.pos.y = fl.y;
+      this.pos.y += fl.y - low;      // the first wheel to touch; it then settles onto the others
       this.vel.y = 0;
       this.onGround = true;
       this.landingRoll = true;
       this.touchdownPitch = this.pitch;
       this.touchVx = this.vel.x;
-      this.tilt = 0; this.tiltVel = 0; this.pitch = 0;
+      this.tiltVel = 0;
       this.events.push({ type: 'touchdown', vy });
     }
   }
